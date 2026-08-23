@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
+import { HomeDashboard } from './components/HomeDashboard';
 import {
   getIndexCandles,
   getInvestorNet,
@@ -1985,34 +1986,8 @@ export function App() {
         {/* 우측 메인 컨텐츠 영역 (모바일에서는 하단 퀵 네비게이션 공간 확보 pb-24) */}
         <main className="flex-1 flex flex-col p-2.5 sm:p-4 lg:p-4 overflow-y-auto pb-24 lg:pb-4">
           {activeCategory === 'HOME' ? (
-            /* HOME 탭 */
-            <div className="flex-1 flex flex-col items-center justify-center relative min-h-[450px] sm:min-h-[500px]">
-              <div className="absolute w-[300px] sm:w-[450px] h-[300px] sm:h-[450px] bg-gradient-to-tr from-rose-500/20 via-amber-500/20 to-indigo-600/20 rounded-full blur-3xl -z-10 pointer-events-none animate-pulse"></div>
-
-              <div className="glass-card max-w-lg w-full p-6 sm:p-10 rounded-3xl border border-slate-800 text-center shadow-2xl space-y-6 sm:space-y-8">
-                <div className="mx-auto w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-tr from-amber-500 via-rose-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-rose-500/30">
-                  <TrendingUp className="w-8 h-8 sm:w-9 sm:h-9 text-white" />
-                </div>
-
-                <div className="space-y-2 sm:space-y-3">
-                  <h1 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight font-outfit">
-                    지표추적자 (HOME)
-                  </h1>
-                  <p className="text-slate-400 text-xs sm:text-sm leading-relaxed">
-                    주체별 수급 현황, 4대 시장 지수, 거시경제 금리 및 관심 종목을 실시간으로 추적합니다.
-                  </p>
-                </div>
-
-                <div>
-                  <button
-                    onClick={() => handleSelectMenuItem('INVESTOR', 'FOREIGNER_2Y_CUM', 'FOREIGNER')}
-                    className="w-full py-3.5 sm:py-4 px-6 bg-gradient-to-r from-amber-500 via-rose-500 to-indigo-600 text-white font-bold text-sm sm:text-base rounded-2xl shadow-xl shadow-rose-500/20 hover:opacity-95 hover:scale-[1.02] active:scale-[0.98] transition duration-200 cursor-pointer"
-                  >
-                    시작하기 (1번 외국인 2년 누적 이동)
-                  </button>
-                </div>
-              </div>
-            </div>
+            /* HOME 탭: 주요 데이터 요약 대시보드 */
+            <HomeDashboard onNavigate={handleSelectMenuItem} theme={theme} />
           ) : (
             /* 지표 분석 대시보드 화면 */
             <div className="flex items-start justify-center gap-2 lg:gap-3 w-full max-w-[1536px] mx-auto">

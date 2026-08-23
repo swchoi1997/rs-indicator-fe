@@ -177,12 +177,15 @@ html.light ::-webkit-scrollbar-thumb {
     display: inline-flex !important;
     align-items: center !important;
   }
-  .recharts-legend-item-text {
-    font-size: 9.5px !important;
-    margin-left: 3px !important;
-  }
-  .recharts-legend-wrapper svg {
-    width: 9px !important;
-    height: 9px !important;
-  }
 }
+
+/* No Scrollbar Utility */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+
