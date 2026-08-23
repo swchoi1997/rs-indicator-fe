@@ -1446,23 +1446,49 @@ export function App() {
     }
   }, [theme]);
 
-  const [activeCategory, setActiveCategory] = useState<string>(
-    () => localStorage.getItem('activeCategory') || 'INVESTOR'
-  );
+  // URL 쿼리 파라미터 우선 확인, 없으면 localStorage 확인
+  const getInitialNavigation = () => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const urlCategory = params.get('category');
+      const urlItem = params.get('item');
+      const urlSymbol = params.get('symbol');
+
+      if (urlCategory) {
+        return {
+          category: urlCategory,
+          item: urlItem || (urlCategory === 'HOME' ? 'HOME' : 'FOREIGNER_2Y_CUM'),
+          symbol: urlSymbol || urlItem || 'FOREIGNER',
+        };
+      }
+    } catch {
+      // fallback
+    }
+
+    const storedCategory = localStorage.getItem('activeCategory') || 'HOME';
+    const storedItem = localStorage.getItem('activeItemCode') || (storedCategory === 'HOME' ? 'HOME' : 'FOREIGNER_2Y_CUM');
+    const storedSymbol = localStorage.getItem('targetSymbol') || storedItem;
+
+    return {
+      category: storedCategory,
+      item: storedItem,
+      symbol: storedSymbol,
+    };
+  };
+
+  const initialNav = getInitialNavigation();
+  const [activeCategory, setActiveCategory] = useState<string>(initialNav.category);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
   const [isMobileDateModalOpen, setIsMobileDateModalOpen] = useState<boolean>(false);
-  const [activeItemCode, setActiveItemCode] = useState<string>(
-    () => localStorage.getItem('activeItemCode') || 'FOREIGNER_2Y_CUM'
-  );
-  const [targetSymbol, setTargetSymbol] = useState<string>(
-    () => localStorage.getItem('targetSymbol') || 'FOREIGNER'
-  );
+  const [activeItemCode, setActiveItemCode] = useState<string>(initialNav.item);
+  const [targetSymbol, setTargetSymbol] = useState<string>(initialNav.symbol);
 
   // 외국인 2년 누적, 외국인/개인/연기금 누적은 주봉 고정
   const [periodType, setPeriodType] = useState<'D' | 'W'>(() => {
-    const item = localStorage.getItem('activeItemCode') || 'FOREIGNER_2Y_CUM';
+    const item = initialNav.item;
     return item === 'FOREIGNER_2Y_CUM' || item === 'MAIN_3SUB_CUM' ? 'W' : 'D';
   });
+
 
   const [startDate, setStartDate] = useState<string>(() => {
     const category = localStorage.getItem('activeCategory') || 'INVESTOR';
@@ -1869,7 +1895,13 @@ export function App() {
     fetchData();
   }, [activeCategory, activeItemCode, targetSymbol, periodType, startDate, endDate, intradayMarket, intradayDate, stockMarketSource]);
 
-  const handleSelectMenuItem = (categoryCode: string, itemCode: string, symbol?: string) => {
+  // 브라우저 뒤로가기/앞으로가기 (popstate) 및 URL/히스토리 상태 동기화 함수
+  const applyMenuItemSelection = (
+    categoryCode: string,
+    itemCode: string,
+    symbol?: string,
+    pushToHistory: boolean = true
+  ) => {
     const nextSymbol = symbol || itemCode;
     setActiveCategory(categoryCode);
     setActiveItemCode(itemCode);
@@ -1879,6 +1911,34 @@ export function App() {
     localStorage.setItem('activeCategory', categoryCode);
     localStorage.setItem('activeItemCode', itemCode);
     localStorage.setItem('targetSymbol', nextSymbol);
+
+    // URL 쿼리 파라미터 및 브라우저 히스토리 스택 동기화
+    try {
+      const params = new URLSearchParams();
+      params.set('category', categoryCode);
+      params.set('item', itemCode);
+      if (nextSymbol) params.set('symbol', nextSymbol);
+      const newQuery = `?${params.toString()}`;
+      const newUrl = `${window.location.pathname}${newQuery}`;
+
+      if (pushToHistory) {
+        if (window.location.search !== newQuery) {
+          window.history.pushState(
+            { category: categoryCode, item: itemCode, symbol: nextSymbol },
+            '',
+            newUrl
+          );
+        }
+      } else {
+        window.history.replaceState(
+          { category: categoryCode, item: itemCode, symbol: nextSymbol },
+          '',
+          newUrl
+        );
+      }
+    } catch (e) {
+      console.warn('Failed to update browser history:', e);
+    }
 
     // 1번 및 2번 누적 메뉴는 주봉(W) 고정 및 2년 설정, 그 외 일반 페이지 이동 시 일봉('D')이 기본값
     if (itemCode === 'FOREIGNER_2Y_CUM' || itemCode === 'MAIN_3SUB_CUM') {
@@ -1895,6 +1955,51 @@ export function App() {
       }
     }
   };
+
+  const handleSelectMenuItem = (categoryCode: string, itemCode: string, symbol?: string) => {
+    applyMenuItemSelection(categoryCode, itemCode, symbol, true);
+  };
+
+  // 브라우저 뒤로가기 / 앞으로가기(popstate) 이벤트 핸들러 등록
+  useEffect(() => {
+    try {
+      // 앱 초기 진입 시 히스토리 첫 항목의 state를 명시적으로 저장
+      const params = new URLSearchParams(window.location.search);
+      const curCategory = params.get('category') || activeCategory;
+      const curItem = params.get('item') || activeItemCode;
+      const curSymbol = params.get('symbol') || targetSymbol;
+
+      const initParams = new URLSearchParams();
+      initParams.set('category', curCategory);
+      initParams.set('item', curItem);
+      if (curSymbol) initParams.set('symbol', curSymbol);
+      window.history.replaceState(
+        { category: curCategory, item: curItem, symbol: curSymbol },
+        '',
+        `${window.location.pathname}?${initParams.toString()}`
+      );
+    } catch {
+      // fallback
+    }
+
+    const handlePopState = (event: PopStateEvent) => {
+      try {
+        const urlParams = new URLSearchParams(window.location.search);
+        const category = urlParams.get('category') || event.state?.category || 'HOME';
+        const item = urlParams.get('item') || event.state?.item || (category === 'HOME' ? 'HOME' : 'FOREIGNER_2Y_CUM');
+        const symbol = urlParams.get('symbol') || event.state?.symbol || item;
+
+        // 히스토리 push 없이 직전 메뉴로 상태 복원
+        applyMenuItemSelection(category, item, symbol, false);
+      } catch (err) {
+        console.error('Error handling popstate:', err);
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
 
   const handleQuickPeriodSelect = (amount: number, unit: 'month' | 'year' | 'day') => {
     const today = dayjs().format('YYYYMMDD');
