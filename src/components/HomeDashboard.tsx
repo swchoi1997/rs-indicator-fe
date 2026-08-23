@@ -9,7 +9,6 @@ import {
   ArrowRight,
   Sun,
   Moon,
-  Clock,
   ExternalLink,
   ChevronRight,
   TrendingDown,
@@ -188,8 +187,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate }) => {
             if (candles && candles.length > 0) {
               const latest = candles[candles.length - 1];
               const prev = candles.length > 1 ? candles[candles.length - 2] : latest;
-              const cur = latest.close;
-              const prevClose = prev.close;
+              const cur = latest.close ?? 0;
+              const prevClose = prev.close ?? cur;
               const change = cur - prevClose;
               const changePct = prevClose !== 0 ? (change / prevClose) * 100 : 0;
 
@@ -230,8 +229,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate }) => {
             if (items && items.length > 0) {
               const latest = items[items.length - 1];
               const prev = items.length > 1 ? items[items.length - 2] : latest;
-              const cur = latest.close ?? latest.value;
-              const prevClose = prev.close ?? prev.value;
+              const cur = (latest.close ?? latest.value) ?? 0;
+              const prevClose = (prev.close ?? prev.value) ?? cur;
               const change = cur - prevClose;
               const changePct = prevClose !== 0 ? (change / Math.abs(prevClose)) * 100 : 0;
 
