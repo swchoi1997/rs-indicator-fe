@@ -37,6 +37,8 @@ import type {
   TrackedStock,
   StockCandle,
 } from './api/types';
+import { sendAnalyticsPing } from './utils/analytics';
+
 
 import {
   ResponsiveContainer,
@@ -1954,6 +1956,9 @@ export function App() {
         setStartDate(dayjs().subtract(1, 'year').format('YYYYMMDD'));
       }
     }
+
+    // 접속 및 페이지뷰 통계 비동기 전송
+    sendAnalyticsPing(newUrl);
   };
 
   const handleSelectMenuItem = (categoryCode: string, itemCode: string, symbol?: string) => {
@@ -1982,6 +1987,9 @@ export function App() {
       // fallback
     }
 
+    // 초기 접속 통계 핑 전송
+    sendAnalyticsPing();
+
     const handlePopState = (event: PopStateEvent) => {
       try {
         const urlParams = new URLSearchParams(window.location.search);
@@ -1999,6 +2007,7 @@ export function App() {
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
+
 
 
   const handleQuickPeriodSelect = (amount: number, unit: 'month' | 'year' | 'day') => {
