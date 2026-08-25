@@ -1915,13 +1915,15 @@ export function App() {
     localStorage.setItem('targetSymbol', nextSymbol);
 
     // URL 쿼리 파라미터 및 브라우저 히스토리 스택 동기화
+    let newUrl = window.location.pathname;
     try {
       const params = new URLSearchParams();
       params.set('category', categoryCode);
       params.set('item', itemCode);
       if (nextSymbol) params.set('symbol', nextSymbol);
       const newQuery = `?${params.toString()}`;
-      const newUrl = `${window.location.pathname}${newQuery}`;
+      newUrl = `${window.location.pathname}${newQuery}`;
+
 
       if (pushToHistory) {
         if (window.location.search !== newQuery) {
