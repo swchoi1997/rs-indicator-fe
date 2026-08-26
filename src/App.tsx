@@ -1389,6 +1389,7 @@ const ORDERED_MENU_ITEMS: FlatMenuItem[] = [
   { categoryCode: 'MACRO', itemCode: 'KR_BOND_3Y', symbol: 'KR_BOND_3Y', title: '거시 경제 > 한국 국고채 3년물 금리' },
   { categoryCode: 'MACRO', itemCode: 'WTI', symbol: 'WTI', title: '거시 경제 > WTI 유가 선물' },
   { categoryCode: 'MACRO', itemCode: 'USDJPY', symbol: 'USDJPY', title: '거시 경제 > 달러/엔 환율' },
+  { categoryCode: 'MACRO', itemCode: 'GOLD', symbol: 'GOLD', title: '거시 경제 > 금 선물(GOLD)' },
 
   // 시장 지수
   { categoryCode: 'MARKET', itemCode: 'KOSPI', symbol: 'KOSPI', title: '시장 지수 > 코스피' },
