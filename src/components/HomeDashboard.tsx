@@ -212,14 +212,16 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate }) => {
       );
       setIndicesData(newIndicesData);
 
-      // 4. 거시경제 지표 데이터 (원/달러, 달러/엔, 미10년, 한3년, WTI)
+      // 4. 거시경제 지표 데이터 (원/달러, 달러/엔, 미10년, 한3년, WTI, 금)
       const macroSymbols = [
         { symbol: 'USDKRW', name: '원/달러', unit: '원', flag: '💵' },
         { symbol: 'USDJPY', name: '달러/엔', unit: '엔', flag: '💴' },
         { symbol: 'US10Y', name: '미국채 10Y', unit: '%', flag: '🇺🇸' },
         { symbol: 'KR_BOND_3Y', name: '국고채 3Y', unit: '%', flag: '🇰🇷' },
         { symbol: 'WTI', name: 'WTI 유가', unit: '$', flag: '🛢️' },
+        { symbol: 'GOLD', name: '금 선물', unit: '$', flag: '🥇' },
       ];
+
 
       const newMacroData: Record<string, SummaryCardData> = {};
       await Promise.allSettled(
@@ -279,7 +281,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate }) => {
     if (symbol === 'USDJPY') return `${val.toFixed(2)}엔`;
     if (symbol === 'US10Y' || symbol === 'KR_BOND_3Y') return `${val.toFixed(3)}%`;
     if (symbol === 'WTI') return `$${val.toFixed(2)}`;
+    if (symbol === 'GOLD') return `$${val.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     return val.toLocaleString(undefined, { maximumFractionDigits: 2 });
+
   };
 
   const domesticStocks = trackedStocks.filter(

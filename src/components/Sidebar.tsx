@@ -79,7 +79,9 @@ export function Sidebar({ activeCategory, activeItemCode, onSelectMenuItem, isMo
         { id: 9, item_code: 'KR_BOND_3Y', item_name: '한국 국고채 3년물 금리', target_symbol: 'KR_BOND_3Y' },
         { id: 10, item_code: 'WTI', item_name: 'WTI 유가 선물', target_symbol: 'WTI' },
         { id: 26, item_code: 'USDJPY', item_name: '달러/엔 환율', target_symbol: 'USDJPY' },
+        { id: 27, item_code: 'GOLD', item_name: '금 선물 (GOLD)', target_symbol: 'GOLD' },
       ],
+
     },
     {
       category_code: 'MARKET',
