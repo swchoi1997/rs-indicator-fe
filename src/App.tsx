@@ -27,6 +27,7 @@ import {
   getMacroIndicators,
   getTrackedStocks,
   getStockCandles,
+  getPolicyRates,
 } from './api/client';
 import type {
   MarketIndexCandle,
@@ -36,8 +37,10 @@ import type {
   MacroIndicatorItem,
   TrackedStock,
   StockCandle,
+  PolicyRatesResponse,
 } from './api/types';
 import { sendAnalyticsPing } from './utils/analytics';
+
 
 
 import {
@@ -1384,14 +1387,17 @@ const ORDERED_MENU_ITEMS: FlatMenuItem[] = [
   { categoryCode: 'INVESTOR', itemCode: 'INVESTOR_NET', symbol: 'ALL', title: '수급 분석 > 4. 주체별 순매수' },
 
   // 거시 경제
-  { categoryCode: 'MACRO', itemCode: 'USDKRW', symbol: 'USDKRW', title: '거시 경제 > 원/달러 환율' },
   { categoryCode: 'MACRO', itemCode: 'US10Y', symbol: 'US10Y', title: '거시 경제 > 미국채 10년물 금리' },
   { categoryCode: 'MACRO', itemCode: 'KR_BOND_3Y', symbol: 'KR_BOND_3Y', title: '거시 경제 > 한국 국고채 3년물 금리' },
-  { categoryCode: 'MACRO', itemCode: 'WTI', symbol: 'WTI', title: '거시 경제 > WTI 유가 선물' },
-  { categoryCode: 'MACRO', itemCode: 'USDJPY', symbol: 'USDJPY', title: '거시 경제 > 달러/엔 환율' },
   { categoryCode: 'MACRO', itemCode: 'GOLD', symbol: 'GOLD', title: '거시 경제 > 금 선물(GOLD)' },
+  { categoryCode: 'MACRO', itemCode: 'WTI', symbol: 'WTI', title: '거시 경제 > WTI 유가 선물' },
+  { categoryCode: 'MACRO', itemCode: 'USDKRW', symbol: 'USDKRW', title: '거시 경제 > 원/달러 환율' },
+  { categoryCode: 'MACRO', itemCode: 'USDJPY', symbol: 'USDJPY', title: '거시 경제 > 달러/엔 환율' },
+  { categoryCode: 'MACRO', itemCode: 'POLICY_RATES', symbol: 'ALL', title: '거시 경제 > 주요국 기준금리 비교' },
+
 
   // 시장 지수
+
   { categoryCode: 'MARKET', itemCode: 'KOSPI', symbol: 'KOSPI', title: '시장 지수 > 코스피' },
   { categoryCode: 'MARKET', itemCode: 'KOSDAQ', symbol: 'KOSDAQ', title: '시장 지수 > 코스닥' },
   { categoryCode: 'MARKET', itemCode: 'NASDAQ', symbol: '^IXIC', title: '시장 지수 > 나스닥' },
@@ -1407,6 +1413,17 @@ const ORDERED_MENU_ITEMS: FlatMenuItem[] = [
   { categoryCode: 'STOCK_US', itemCode: 'GOOGL', symbol: 'GOOGL', title: '관심 종목 (미국) > 구글 (GOOGL)' },
   { categoryCode: 'STOCK_US', itemCode: 'ORCL', symbol: 'ORCL', title: '관심 종목 (미국) > 오라클 (ORCL)' },
 ];
+
+// 주요국 기준금리 6개국 정의 및 엄격한 순서 (미국 -> 한국 -> 일본 -> 유로존 -> 영국 -> 중국)
+const POLICY_RATE_COUNTRIES = [
+  { code: 'RATE_US', name: '미국 (FED)', flag: '🇺🇸', color: '#3B82F6', textCol: 'text-blue-400', borderActive: 'border-blue-500 bg-blue-500/20 text-blue-300' },
+  { code: 'RATE_KR', name: '한국 (BOK)', flag: '🇰🇷', color: '#EF4444', textCol: 'text-rose-400', borderActive: 'border-rose-500 bg-rose-500/20 text-rose-300' },
+  { code: 'RATE_JP', name: '일본 (BOJ)', flag: '🇯🇵', color: '#06B6D4', textCol: 'text-cyan-400', borderActive: 'border-cyan-500 bg-cyan-500/20 text-cyan-300' },
+  { code: 'RATE_EU', name: '유로존 (ECB)', flag: '🇪🇺', color: '#10B981', textCol: 'text-emerald-400', borderActive: 'border-emerald-500 bg-emerald-500/20 text-emerald-300' },
+  { code: 'RATE_GB', name: '영국 (BOE)', flag: '🇬🇧', color: '#F59E0B', textCol: 'text-amber-400', borderActive: 'border-amber-500 bg-amber-500/20 text-amber-300' },
+  { code: 'RATE_CN', name: '중국 (PBOC)', flag: '🇨🇳', color: '#A855F7', textCol: 'text-purple-400', borderActive: 'border-purple-500 bg-purple-500/20 text-purple-300' },
+];
+
 
 const ALL_INVESTOR_SUBJECTS: InvestorSubjectOption[] = [
   { key: 'foreigner_net', label: '외국인', color: '#F59E0B' },
@@ -1525,7 +1542,19 @@ export function App() {
   const [tablePage, setTablePage] = useState<number>(1);
   const [cumInvestorData, setCumInvestorData] = useState<InvestorNetCumulativeItem[]>([]);
 
+  // 주요국 기준금리 비교 상태
+  const [policyRatesData, setPolicyRatesData] = useState<PolicyRatesResponse | null>(null);
+  const [selectedRateCountries, setSelectedRateCountries] = useState<string[]>([
+    'RATE_US',
+    'RATE_KR',
+    'RATE_JP',
+    'RATE_EU',
+  ]);
+
+
+
   // 1일 누적 장중 수급 데이터 상태 (tb_investor_daily_net)
+
   const [intradayData, setIntradayData] = useState<InvestorDailyNetItem[]>([]);
   const [intradayMarket, setIntradayMarket] = useState<'KOSPI' | 'KOSDAQ'>('KOSPI');
   const [intradayDate, setIntradayDate] = useState<string>(() => dayjs().format('YYYY-MM-DD'));
@@ -1631,8 +1660,10 @@ export function App() {
       return '평일 15분 간격 (08:00~20:00)';
     }
     if (category === 'MACRO') {
+      if (itemCode === 'POLICY_RATES') return '1시간 간격 정기 수집';
       if (itemCode === 'USDKRW' || itemCode === 'USDJPY') return '평일 15분 간격';
       if (itemCode === 'WTI') return '평일 30분 간격';
+
       if (itemCode === 'KR_BOND_3Y' || itemCode === 'KR3Y') return '평일 30분 간격 (09:00~16:00)';
       if (itemCode === 'US10Y') return '평일 10분 간격 수집';
       return '평일 정기 수집';
@@ -1813,12 +1844,18 @@ export function App() {
         const data = await getIndexCandles(fetchStart, endDate, symbolCode, periodType);
         setIndexData(data);
       } else if (activeCategory === 'MACRO') {
-        const symbolCode = targetSymbol || activeItemCode;
-        // 보조지표(200이평 등)가 시작일 첫 캔들부터 선명하게 연결되도록 조회 시작일 + 1년 전 데이터를 추가 요청
-        const fetchStart = dayjs(toInputDate(startDate)).subtract(1, 'year').format('YYYYMMDD');
-        const data = await getMacroIndicators(fetchStart, endDate, symbolCode, periodType);
-        setMacroData(data);
+        if (activeItemCode === 'POLICY_RATES') {
+          const data = await getPolicyRates(startDate, endDate);
+          setPolicyRatesData(data);
+        } else {
+          const symbolCode = targetSymbol || activeItemCode;
+          // 보조지표(200이평 등)가 시작일 첫 캔들부터 선명하게 연결되도록 조회 시작일 + 1년 전 데이터를 추가 요청
+          const fetchStart = dayjs(toInputDate(startDate)).subtract(1, 'year').format('YYYYMMDD');
+          const data = await getMacroIndicators(fetchStart, endDate, symbolCode, periodType);
+          setMacroData(data);
+        }
       } else if (activeCategory === 'STOCK' || activeCategory === 'STOCK_US') {
+
         const stocks = await getTrackedStocks();
         setTrackedStocksList(stocks);
 
@@ -1954,10 +1991,14 @@ export function App() {
       if (itemCode === 'INVESTOR_NET') {
         // 주체별 순매수 기본 2주 (14일) 설정
         setStartDate(dayjs().subtract(14, 'day').format('YYYYMMDD'));
+      } else if (itemCode === 'POLICY_RATES') {
+        // 기준금리는 기본 1년 설정 (프리셋: 6달, 1년, 2년, 3년, 5년)
+        setStartDate(dayjs().subtract(1, 'year').format('YYYYMMDD'));
       } else if (categoryCode === 'MACRO' || categoryCode === 'MARKET' || categoryCode === 'STOCK' || categoryCode === 'STOCK_US') {
         // 거시 경제, 시장 지수, 관심 종목 기본 1년 설정 (2년 캔들밀림 보정)
         setStartDate(dayjs().subtract(1, 'year').format('YYYYMMDD'));
       }
+
     }
 
     // 접속 및 페이지뷰 통계 비동기 전송
@@ -2034,6 +2075,8 @@ export function App() {
 
   const isFixedWeekly = activeItemCode === 'FOREIGNER_2Y_CUM' || activeItemCode === 'MAIN_3SUB_CUM';
   const isIntradayDaily = activeItemCode === 'INVESTOR_DAILY_NET';
+  const isPolicyRates = activeCategory === 'MACRO' && activeItemCode === 'POLICY_RATES';
+
 
   // 전체 메뉴 순서 인덱스 탐색 및 이전/다음 버튼 정보 계산
   const currentIndex = ORDERED_MENU_ITEMS.findIndex(
@@ -2103,8 +2146,12 @@ export function App() {
         {/* 우측 메인 컨텐츠 영역 (모바일에서는 하단 퀵 네비게이션 공간 확보 pb-24) */}
         <main className="flex-1 flex flex-col p-2.5 sm:p-4 lg:p-4 overflow-y-auto pb-24 lg:pb-4">
           {activeCategory === 'HOME' ? (
-            /* HOME 탭: 주요 데이터 요약 대시보드 */
-            <HomeDashboard onNavigate={handleSelectMenuItem} theme={theme} />
+            /* HOME 탭: 주요 데이터 요약 대시보드 (선택 vs 전체 요약 뷰) */
+            <HomeDashboard
+              onNavigate={handleSelectMenuItem}
+              theme={theme}
+              initialView={activeItemCode === 'SUMMARY' ? 'SUMMARY' : 'CHOICE'}
+            />
           ) : (
             /* 지표 분석 대시보드 화면 */
             <div className="flex items-start justify-center gap-2 lg:gap-3 w-full max-w-[1536px] mx-auto">
@@ -2136,8 +2183,9 @@ export function App() {
                     {activeItemCode === 'INVESTOR_DAILY_NET' && '수급 분석 > 3. 주체별 순매수 (1일 누적)'}
                     {activeItemCode === 'INVESTOR_NET' && '수급 분석 > 4. 주체별 순매수'}
                     {activeCategory === 'MARKET' && `시장 지수 > ${activeItemCode} (${targetSymbol})`}
-                    {activeCategory === 'MACRO' && `거시 경제 > ${activeItemCode} (${targetSymbol})`}
+                    {activeCategory === 'MACRO' && (activeItemCode === 'POLICY_RATES' ? '거시 경제 > 주요국 기준금리 비교' : `거시 경제 > ${activeItemCode} (${targetSymbol})`)}
                     {activeCategory === 'STOCK' && `관심 종목 (국내) > ${activeItemCode}`}
+
                     {activeCategory === 'STOCK_US' && `관심 종목 (미국) > ${activeItemCode}`}
                   </span>
                 </div>
@@ -2164,7 +2212,7 @@ export function App() {
                     <div className="px-2.5 py-1 rounded-xl bg-slate-950/80 border border-amber-500/30 text-amber-400 text-[11px] font-bold shadow-inner">
                       주봉 고정
                     </div>
-                  ) : isIntradayDaily ? null : (
+                  ) : (isIntradayDaily || isPolicyRates) ? null : (
                     <div
                       onClick={() => setPeriodType((prev) => (prev === 'D' ? 'W' : 'D'))}
                       className="w-22 sm:w-24 h-7.5 sm:h-8 rounded-full bg-slate-950 border border-slate-700/80 p-0.5 flex items-center justify-between relative cursor-pointer select-none shadow-inner"
@@ -2183,6 +2231,7 @@ export function App() {
                       ></div>
                     </div>
                   )}
+
 
                   {/* 새로고침 */}
                   <button
@@ -2234,6 +2283,14 @@ export function App() {
                                 { label: '7일', amount: 7, unit: 'day' },
                                 { label: '1달', amount: 1, unit: 'month' },
                               ]
+                            : isPolicyRates
+                            ? [
+                                { label: '6달', amount: 6, unit: 'month' },
+                                { label: '1년', amount: 1, unit: 'year' },
+                                { label: '2년', amount: 2, unit: 'year' },
+                                { label: '3년', amount: 3, unit: 'year' },
+                                { label: '5년', amount: 5, unit: 'year' },
+                              ]
                             : [
                                 { label: '1달', amount: 1, unit: 'month' },
                                 { label: '3달', amount: 3, unit: 'month' },
@@ -2242,6 +2299,7 @@ export function App() {
                                 { label: '2년', amount: 2, unit: 'year' },
                               ]
                           ).map((preset) => {
+
                             const targetStart = dayjs().subtract(preset.amount, preset.unit as any).format('YYYYMMDD');
                             const todayEnd = dayjs().format('YYYYMMDD');
                             const isActive = startDate === targetStart && endDate === todayEnd;
@@ -2270,7 +2328,7 @@ export function App() {
                     <div className="px-4 py-2 rounded-full bg-slate-950/90 border border-amber-500/40 text-amber-400 text-xs font-bold shadow-inner flex items-center gap-1.5">
                       <span>주봉 고정</span>
                     </div>
-                  ) : isIntradayDaily ? null : (
+                  ) : (isIntradayDaily || isPolicyRates) ? null : (
                     <div
                       onClick={() => setPeriodType((prev) => (prev === 'D' ? 'W' : 'D'))}
                       className="w-28 h-9 rounded-full bg-slate-950 border border-slate-700/80 p-1 flex items-center justify-between relative cursor-pointer select-none shadow-inner"
@@ -2289,6 +2347,7 @@ export function App() {
                       ></div>
                     </div>
                   )}
+
 
                   <button
                     onClick={fetchData}
@@ -2349,6 +2408,14 @@ export function App() {
                               { label: '7일', amount: 7, unit: 'day' },
                               { label: '1달', amount: 1, unit: 'month' },
                             ]
+                          : isPolicyRates
+                          ? [
+                              { label: '6달', amount: 6, unit: 'month' },
+                              { label: '1년', amount: 1, unit: 'year' },
+                              { label: '2년', amount: 2, unit: 'year' },
+                              { label: '3년', amount: 3, unit: 'year' },
+                              { label: '5년', amount: 5, unit: 'year' },
+                            ]
                           : [
                               { label: '1달', amount: 1, unit: 'month' },
                               { label: '3달', amount: 3, unit: 'month' },
@@ -2357,6 +2424,7 @@ export function App() {
                               { label: '2년', amount: 2, unit: 'year' },
                             ]
                         ).map((preset) => {
+
                           const targetStart = dayjs().subtract(preset.amount, preset.unit as any).format('YYYYMMDD');
                           const todayEnd = dayjs().format('YYYYMMDD');
                           const isActive = startDate === targetStart && endDate === todayEnd;
@@ -3280,9 +3348,277 @@ export function App() {
                     </div>
                   )}
 
-                  {/* 3. 거시 경제 (봉차트 기본, 옵션 라인차트 선택 기능 지원, 상시 최신 데이터 요약 카드 연동) */}
-                  {activeCategory === 'MACRO' && (
+                  {/* 3.1 거시 경제: 주요국 기준금리 비교 (6개국 토글 칩, 스프레드 요약 카드, 계단식 멀티라인 차트) */}
+                  {activeCategory === 'MACRO' && activeItemCode === 'POLICY_RATES' && (
+                    <div className="bg-slate-900/90 rounded-2xl p-2.5 sm:p-4 lg:p-4 border border-slate-700/80 shadow-xl shadow-slate-950/60 space-y-2.5 sm:space-y-3.5">
+                      {/* 상단 헤더 & 동기화 뱃지 */}
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center space-x-2 min-w-0">
+                          <h3 className="text-xs sm:text-base font-bold text-white flex items-center gap-1.5 truncate">
+                            <Globe className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400 shrink-0" />
+                            <span className="truncate">글로벌 주요 6개국 기준금리 비교 (Policy Rates)</span>
+                          </h3>
+                          <div className="hidden xs:inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] sm:text-xs font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/20 shadow-sm shrink-0">
+                            <span className="relative flex h-1.5 w-1.5">
+                              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                              <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
+                            </span>
+                            <span>{getSyncBadgeText(activeCategory, activeItemCode)}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* 6개국 인터랙티브 토글 칩 (클릭 시 ON/OFF) */}
+                      {(() => {
+                        const latestRates = policyRatesData?.latest_rates || {};
+                        const countries = POLICY_RATE_COUNTRIES;
+
+                        const toggleCountry = (code: string) => {
+                          if (selectedRateCountries.includes(code)) {
+                            if (selectedRateCountries.length > 1) {
+                              setSelectedRateCountries(selectedRateCountries.filter((c) => c !== code));
+                            }
+                          } else {
+                            setSelectedRateCountries([...selectedRateCountries, code]);
+                          }
+                        };
+
+
+                        return (
+                          <div className="space-y-1.5 sm:space-y-2">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[11px] font-semibold text-slate-400">국가 선택 (클릭하여 차트 표시/숨김):</span>
+                              <div className="flex space-x-1.5">
+                                <button
+                                  onClick={() => setSelectedRateCountries(['RATE_US', 'RATE_KR', 'RATE_JP', 'RATE_EU', 'RATE_GB', 'RATE_CN'])}
+                                  className="text-[10px] sm:text-[11px] text-amber-400 hover:text-amber-300 underline cursor-pointer"
+                                >
+                                  전체 선택
+                                </button>
+                                <span className="text-slate-600 text-[10px]">|</span>
+                                <button
+                                  onClick={() => setSelectedRateCountries(['RATE_US', 'RATE_KR', 'RATE_JP'])}
+                                  className="text-[10px] sm:text-[11px] text-slate-400 hover:text-slate-200 underline cursor-pointer"
+                                >
+                                  한·미·일 기본
+                                </button>
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-6 gap-1.5 sm:gap-2">
+                              {countries.map((c) => {
+                                const isSelected = selectedRateCountries.includes(c.code);
+                                const rateVal = latestRates[c.code]?.value;
+                                return (
+                                  <button
+                                    key={c.code}
+                                    onClick={() => toggleCountry(c.code)}
+                                    className={`p-1.5 sm:py-2 sm:px-2 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
+                                      isSelected
+                                        ? `${c.borderActive} shadow-md shadow-slate-950/50`
+                                        : 'bg-slate-950/60 border-slate-800 text-slate-500 hover:border-slate-700'
+                                    }`}
+                                  >
+                                    <div className="flex items-center justify-between text-[11px] font-bold">
+                                      <span className="truncate">{c.flag} {c.name}</span>
+                                      <span className="w-2 h-2 rounded-full shrink-0 ml-1" style={{ backgroundColor: isSelected ? c.color : '#475569' }} />
+                                    </div>
+                                    <div className="mt-1 flex items-baseline justify-between font-mono">
+                                      <span className={`text-xs sm:text-sm font-black ${isSelected ? 'text-white' : 'text-slate-600'}`}>
+                                        {rateVal !== undefined ? `${rateVal.toFixed(2)}%` : '-'}
+                                      </span>
+                                      <span className="text-[9px] text-slate-500">{isSelected ? 'ON' : 'OFF'}</span>
+                                    </div>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        );
+                      })()}
+
+
+
+                      {/* 주요국 핵심 금리차(스프레드) 하이라이트 카드 (모바일 3열 그리드) */}
+                      {(() => {
+                        const latestRates = policyRatesData?.latest_rates || {};
+                        const usRate = latestRates['RATE_US']?.value;
+                        const krRate = latestRates['RATE_KR']?.value;
+                        const jpRate = latestRates['RATE_JP']?.value;
+                        const euRate = latestRates['RATE_EU']?.value;
+
+                        const spreadKrUs = krRate !== undefined && usRate !== undefined ? krRate - usRate : null;
+                        const spreadUsJp = usRate !== undefined && jpRate !== undefined ? usRate - jpRate : null;
+                        const spreadUsEu = usRate !== undefined && euRate !== undefined ? usRate - euRate : null;
+
+                        return (
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 sm:gap-2.5 pt-1">
+                            {/* 한·미 금리차 */}
+                            <div className="p-2 sm:p-3 rounded-xl bg-slate-950/90 border border-slate-800 space-y-1">
+                              <div className="flex items-center justify-between text-[11px] font-bold text-slate-300">
+                                <span className="flex items-center gap-1">🇰🇷🇺🇸 한·미 금리차 (한국 - 미국)</span>
+                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-400 font-mono">
+                                  {spreadKrUs !== null && spreadKrUs < 0 ? '역전 지속' : '정상'}
+                                </span>
+                              </div>
+                              <div className="flex items-baseline justify-between font-mono">
+                                <span className={`text-sm sm:text-lg font-black ${spreadKrUs !== null && spreadKrUs < 0 ? 'text-rose-400' : 'text-blue-400'}`}>
+                                  {spreadKrUs !== null ? `${spreadKrUs > 0 ? '+' : ''}${spreadKrUs.toFixed(2)}%` : '-'}
+                                </span>
+                                <span className="text-[10px] text-slate-400">
+                                  한국 {krRate !== undefined ? `${krRate.toFixed(2)}%` : '-'} vs 미국 {usRate !== undefined ? `${usRate.toFixed(2)}%` : '-'}
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* 미·일 금리차 */}
+                            <div className="p-2 sm:p-3 rounded-xl bg-slate-950/90 border border-slate-800 space-y-1">
+                              <div className="flex items-center justify-between text-[11px] font-bold text-slate-300">
+                                <span className="flex items-center gap-1">🇺🇸🇯🇵 미·일 금리차 (미국 - 일본)</span>
+                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-400 font-mono">엔 캐리 척도</span>
+                              </div>
+                              <div className="flex items-baseline justify-between font-mono">
+                                <span className="text-sm sm:text-lg font-black text-cyan-400">
+                                  {spreadUsJp !== null ? `${spreadUsJp > 0 ? '+' : ''}${spreadUsJp.toFixed(2)}%` : '-'}
+                                </span>
+                                <span className="text-[10px] text-slate-400">
+                                  미국 {usRate !== undefined ? `${usRate.toFixed(2)}%` : '-'} vs 일본 {jpRate !== undefined ? `${jpRate.toFixed(2)}%` : '-'}
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* 미·유럽 금리차 */}
+                            <div className="p-2 sm:p-3 rounded-xl bg-slate-950/90 border border-slate-800 space-y-1">
+                              <div className="flex items-center justify-between text-[11px] font-bold text-slate-300">
+                                <span className="flex items-center gap-1">🇺🇸🇪🇺 미·유럽 금리차 (미국 - 유럽)</span>
+                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 font-mono">DXY 달러 인덱스</span>
+                              </div>
+                              <div className="flex items-baseline justify-between font-mono">
+                                <span className="text-sm sm:text-lg font-black text-emerald-400">
+                                  {spreadUsEu !== null ? `${spreadUsEu > 0 ? '+' : ''}${spreadUsEu.toFixed(2)}%` : '-'}
+                                </span>
+                                <span className="text-[10px] text-slate-400">
+                                  미국 {usRate !== undefined ? `${usRate.toFixed(2)}%` : '-'} vs 유럽 {euRate !== undefined ? `${euRate.toFixed(2)}%` : '-'}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })()}
+
+                      {/* 3개월(분기) 단위 X축 틱 계산 & 인터랙티브 계단식 멀티라인 차트 */}
+                      {(() => {
+                        const timeline = policyRatesData?.timeline || [];
+                        const quarterTicks: string[] = [];
+                        for (const item of timeline) {
+                          const dt = item.date;
+                          if (!dt || dt.length !== 8) continue;
+                          const md = dt.slice(4, 8);
+                          if (['0101', '0401', '0701', '1001'].includes(md)) {
+                            quarterTicks.push(dt);
+                          }
+                        }
+
+
+                        return (
+                          <div className="h-[320px] sm:h-[540px] lg:h-[580px] xl:h-[620px]">
+                            <ResponsiveContainer width="100%" height="100%">
+                              <LineChart data={timeline}>
+                                <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
+                                <XAxis
+                                  dataKey="date"
+                                  ticks={quarterTicks.length > 0 ? quarterTicks : undefined}
+                                  interval={quarterTicks.length > 0 ? 0 : 'equidistantPreserveStart'}
+                                  stroke="#CBD5E1"
+                                  fontSize={isMobileScreen ? 11 : 13}
+                                  tick={{ fill: '#CBD5E1', fontSize: isMobileScreen ? 11 : 13 }}
+                                  tickFormatter={(val) => (val && val.length === 8 ? `${val.slice(2, 4)}.${val.slice(4, 6)}` : val)}
+                                />
+                                <YAxis
+                                  stroke="#CBD5E1"
+                                  fontSize={isMobileScreen ? 11 : 13}
+                                  tick={{ fill: '#CBD5E1', fontSize: isMobileScreen ? 11 : 13 }}
+                                  tickFormatter={(v) => `${Number(v).toFixed(1)}%`}
+                                  domain={[(dataMin: number) => (dataMin < 0 ? Math.floor(dataMin) : 0), 'auto']}
+                                />
+                                <ReferenceLine y={0} stroke="#64748B" strokeDasharray="3 3" strokeWidth={1.5} />
+                                <Tooltip
+                                  cursor={{ stroke: '#64748B', strokeDasharray: '3 3' }}
+                                  content={({ active, payload, label }) => {
+                                    if (!active || !payload || !payload.length) return null;
+                                    const countryOrder = POLICY_RATE_COUNTRIES.map((c) => c.code);
+                                    const sortedPayload = [...payload].sort((a, b) => {
+                                      const idxA = countryOrder.indexOf(String(a.dataKey));
+                                      const idxB = countryOrder.indexOf(String(b.dataKey));
+                                      return (idxA !== -1 ? idxA : 999) - (idxB !== -1 ? idxB : 999);
+                                    });
+                                    const dateStr = typeof label === 'string' && label.length === 8 ? `${label.slice(0, 4)}-${label.slice(4, 6)}-${label.slice(6, 8)} 기준금리` : String(label || '');
+
+                                    return (
+                                      <div className={`p-2.5 sm:p-3 rounded-xl border shadow-xl backdrop-blur-md ${
+                                        theme === 'light' ? 'bg-white/95 border-slate-300 text-slate-900' : 'bg-slate-900/95 border-slate-700 text-slate-100'
+                                      }`}>
+                                        <div className="font-bold text-xs pb-1.5 mb-1.5 border-b border-slate-700/50 text-amber-400">
+                                          {dateStr}
+                                        </div>
+                                        <div className="space-y-1.5 text-xs">
+                                          {sortedPayload.map((item: any) => (
+                                            <div key={item.dataKey} className="flex items-center justify-between gap-4 font-mono">
+                                              <span className="flex items-center gap-1.5">
+                                                <span className="w-2.5 h-2.5 rounded-full inline-block shrink-0" style={{ backgroundColor: item.color }} />
+                                                <span className="font-sans font-medium">{item.name}</span>
+                                              </span>
+                                              <span className="font-bold">
+                                                {item.value !== null && item.value !== undefined ? `${Number(item.value).toFixed(2)}%` : '-'}
+                                              </span>
+                                            </div>
+                                          ))}
+                                        </div>
+                                      </div>
+                                    );
+                                  }}
+                                />
+                                <Legend
+                                  content={() => (
+                                    <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-4 pt-2.5">
+                                      {POLICY_RATE_COUNTRIES.filter((c) => selectedRateCountries.includes(c.code)).map((c) => (
+                                        <div key={c.code} className="flex items-center gap-1.5 text-[11px] sm:text-xs text-slate-300 font-medium">
+                                          <span className="w-3 sm:w-4 h-0.5 inline-block rounded-full" style={{ backgroundColor: c.color }} />
+                                          <span>{c.flag} {c.name}</span>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  )}
+                                />
+
+                                {POLICY_RATE_COUNTRIES.map((c) =>
+                                  selectedRateCountries.includes(c.code) ? (
+                                    <Line
+                                      key={c.code}
+                                      type="stepAfter"
+                                      dataKey={c.code}
+                                      name={`${c.flag} ${c.name}`}
+                                      stroke={c.color}
+                                      strokeWidth={isMobileScreen ? 1.2 : 1.8}
+                                      dot={false}
+                                      activeDot={{ r: isMobileScreen ? 3.5 : 5 }}
+                                    />
+                                  ) : null
+                                )}
+                              </LineChart>
+
+                            </ResponsiveContainer>
+                          </div>
+                        );
+                      })()}
+
+                    </div>
+                  )}
+
+                  {/* 3.2 일반 거시 경제 단일 지표 (봉차트 기본, 옵션 라인차트 선택 기능 지원, 상시 최신 데이터 요약 카드 연동) */}
+                  {activeCategory === 'MACRO' && activeItemCode !== 'POLICY_RATES' && (
                     <div className="bg-slate-900/90 rounded-2xl p-2.5 sm:p-4 lg:p-4 border border-slate-700/80 shadow-xl shadow-slate-950/60 space-y-2 sm:space-y-2.5">
+
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center space-x-2 min-w-0">
                           <h3 className="text-xs sm:text-base font-bold text-white flex items-center gap-1.5 truncate">

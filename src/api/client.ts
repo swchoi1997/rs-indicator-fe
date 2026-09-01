@@ -7,7 +7,9 @@ import type {
   MacroIndicatorItem,
   TrackedStock,
   StockCandle,
+  PolicyRatesResponse,
 } from './types';
+
 
 
 const api = axios.create({
@@ -122,7 +124,21 @@ export const getStockCandles = async (
   return data;
 };
 
+export const getPolicyRates = async (
+  startDate: string,
+  endDate: string
+): Promise<PolicyRatesResponse> => {
+  const { data } = await api.get<PolicyRatesResponse>('/market/policy-rates', {
+    params: {
+      start_date: startDate,
+      end_date: endDate,
+    },
+  });
+  return data;
+};
+
 export const getBatchSchedules = async (): Promise<any[]> => {
+
   const { data } = await api.get<any[]>('/market/batch-schedules');
   return data;
 };

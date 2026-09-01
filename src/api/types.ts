@@ -111,3 +111,22 @@ export interface StockCandle {
   currency?: string;
   updated_at?: string;
 }
+
+export interface PolicyRateTimelineItem {
+  date: string;
+  RATE_US?: number | null;
+  RATE_KR?: number | null;
+  RATE_JP?: number | null;
+  RATE_EU?: number | null;
+  RATE_GB?: number | null;
+  RATE_CN?: number | null;
+  spread_kr_us?: number | null;
+  spread_us_jp?: number | null;
+  spread_us_eu?: number | null;
+}
+
+export interface PolicyRatesResponse {
+  latest_rates: Record<string, { symbol: string; date: string; value: number }>;
+  timeline: PolicyRateTimelineItem[];
+}
+

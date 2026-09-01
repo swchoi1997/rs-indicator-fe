@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Home, Activity, Briefcase, Globe, Layers, ChevronDown, ChevronRight, Bug, Mail, Copy, Check, X, Sun, Moon } from 'lucide-react';
+import { Home, Activity, Briefcase, Globe, Layers, ChevronDown, ChevronRight, Bug, Mail, Copy, Check, X, Sun, Moon, LayoutDashboard } from 'lucide-react';
+
 import { getMenuTree } from '../api/menu';
 import type { MenuCategory } from '../api/menu';
 import { getTrackedStocks } from '../api/client';
@@ -74,13 +75,16 @@ export function Sidebar({ activeCategory, activeItemCode, onSelectMenuItem, isMo
       category_name: '거시 경제',
       icon: 'globe',
       items: [
-        { id: 7, item_code: 'USDKRW', item_name: '원/달러 환율', target_symbol: 'USDKRW' },
         { id: 8, item_code: 'US10Y', item_name: '미국채 10년물 금리', target_symbol: 'US10Y' },
         { id: 9, item_code: 'KR_BOND_3Y', item_name: '한국 국고채 3년물 금리', target_symbol: 'KR_BOND_3Y' },
-        { id: 10, item_code: 'WTI', item_name: 'WTI 유가 선물', target_symbol: 'WTI' },
-        { id: 26, item_code: 'USDJPY', item_name: '달러/엔 환율', target_symbol: 'USDJPY' },
         { id: 27, item_code: 'GOLD', item_name: '금 선물 (GOLD)', target_symbol: 'GOLD' },
+        { id: 10, item_code: 'WTI', item_name: 'WTI 유가 선물', target_symbol: 'WTI' },
+        { id: 7, item_code: 'USDKRW', item_name: '원/달러 환율', target_symbol: 'USDKRW' },
+        { id: 26, item_code: 'USDJPY', item_name: '달러/엔 환율', target_symbol: 'USDJPY' },
+        { id: 28, item_code: 'POLICY_RATES', item_name: '주요국 기준금리 비교', target_symbol: 'ALL' },
       ],
+
+
 
     },
     {
@@ -205,12 +209,12 @@ export function Sidebar({ activeCategory, activeItemCode, onSelectMenuItem, isMo
       </div>
 
       <nav className="flex-1 p-3 space-y-2 overflow-y-auto">
-        {/* HOME 메뉴 */}
+        {/* HOME 메뉴 (시작/요약 선택 화면) */}
         <button
           onClick={() => handleItemClick('HOME', 'HOME')}
-          className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition ${
-            activeCategory === 'HOME'
-              ? 'bg-amber-500/10 text-amber-400 border border-amber-500/30'
+          className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition cursor-pointer ${
+            activeCategory === 'HOME' && activeItemCode !== 'SUMMARY'
+              ? 'bg-amber-500/10 text-amber-400 border border-amber-500/30 font-bold'
               : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
           }`}
         >
@@ -219,6 +223,22 @@ export function Sidebar({ activeCategory, activeItemCode, onSelectMenuItem, isMo
             <span>HOME</span>
           </div>
         </button>
+
+        {/* 전체 요약 메뉴 (HOME 아래 배치) */}
+        <button
+          onClick={() => handleItemClick('HOME', 'SUMMARY')}
+          className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition cursor-pointer ${
+            activeCategory === 'HOME' && activeItemCode === 'SUMMARY'
+              ? 'bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 font-bold'
+              : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
+          }`}
+        >
+          <div className="flex items-center space-x-3">
+            <LayoutDashboard className="w-4 h-4 text-indigo-400" />
+            <span>전체 요약</span>
+          </div>
+        </button>
+
 
         {/* 대카테고리 & 소카테고리 리스트 */}
         {menuList.map((cat: any) => {
