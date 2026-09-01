@@ -2177,16 +2177,12 @@ export function App() {
                   {activeCategory === 'MARKET' && <Activity className="w-4 h-4 sm:w-5 sm:h-5 text-amber-400 shrink-0" />}
                   {activeCategory === 'MACRO' && <Globe className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400 shrink-0" />}
                   {(activeCategory === 'STOCK' || activeCategory === 'STOCK_US') && <Layers className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-400 shrink-0" />}
-                  <span className="font-outfit truncate">
-                    {activeItemCode === 'FOREIGNER_2Y_CUM' && '수급 분석 > 1. 외국인 2년 누적 (주봉 고정)'}
-                    {activeItemCode === 'MAIN_3SUB_CUM' && '수급 분석 > 2. 외국인, 개인, 기관, 연기금 누적 (주봉 고정)'}
-                    {activeItemCode === 'INVESTOR_DAILY_NET' && '수급 분석 > 3. 주체별 순매수 (1일 누적)'}
-                    {activeItemCode === 'INVESTOR_NET' && '수급 분석 > 4. 주체별 순매수'}
-                    {activeCategory === 'MARKET' && `시장 지수 > ${activeItemCode} (${targetSymbol})`}
-                    {activeCategory === 'MACRO' && (activeItemCode === 'POLICY_RATES' ? '거시 경제 > 주요국 기준금리 비교' : `거시 경제 > ${activeItemCode} (${targetSymbol})`)}
-                    {activeCategory === 'STOCK' && `관심 종목 (국내) > ${activeItemCode}`}
-
-                    {activeCategory === 'STOCK_US' && `관심 종목 (미국) > ${activeItemCode}`}
+                  <span className="font-outfit font-bold truncate text-sm sm:text-base text-white">
+                    {activeCategory === 'INVESTOR' && '수급 분석'}
+                    {activeCategory === 'MACRO' && '거시 경제'}
+                    {activeCategory === 'MARKET' && '시장 지수'}
+                    {activeCategory === 'STOCK' && '관심 종목 (국내)'}
+                    {activeCategory === 'STOCK_US' && '관심 종목 (미국)'}
                   </span>
                 </div>
 
@@ -3405,7 +3401,8 @@ export function App() {
                               </div>
                             </div>
 
-                            <div className="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-6 gap-1.5 sm:gap-2">
+                            {/* 한 줄 가로 스크롤/그리드 국가 선택 바 */}
+                            <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1 sm:pb-0 sm:grid sm:grid-cols-6 no-scrollbar">
                               {countries.map((c) => {
                                 const isSelected = selectedRateCountries.includes(c.code);
                                 const rateVal = latestRates[c.code]?.value;
@@ -3413,21 +3410,21 @@ export function App() {
                                   <button
                                     key={c.code}
                                     onClick={() => toggleCountry(c.code)}
-                                    className={`p-1.5 sm:py-2 sm:px-2 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
+                                    className={`shrink-0 px-2 py-1.5 sm:px-2.5 sm:py-2 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-1.5 sm:gap-2 ${
                                       isSelected
                                         ? `${c.borderActive} shadow-md shadow-slate-950/50`
                                         : 'bg-slate-950/60 border-slate-800 text-slate-500 hover:border-slate-700'
                                     }`}
                                   >
-                                    <div className="flex items-center justify-between text-[11px] font-bold">
-                                      <span className="truncate">{c.flag} {c.name}</span>
-                                      <span className="w-2 h-2 rounded-full shrink-0 ml-1" style={{ backgroundColor: isSelected ? c.color : '#475569' }} />
+                                    <div className="flex items-center gap-1 text-[11px] font-bold">
+                                      <span>{c.flag}</span>
+                                      <span className="whitespace-nowrap">{c.name.split(' ')[0]}</span>
                                     </div>
-                                    <div className="mt-1 flex items-baseline justify-between font-mono">
-                                      <span className={`text-xs sm:text-sm font-black ${isSelected ? 'text-white' : 'text-slate-600'}`}>
+                                    <div className="flex items-center gap-1 font-mono">
+                                      <span className={`text-[11px] sm:text-xs font-black ${isSelected ? 'text-white' : 'text-slate-600'}`}>
                                         {rateVal !== undefined ? `${rateVal.toFixed(2)}%` : '-'}
                                       </span>
-                                      <span className="text-[9px] text-slate-500">{isSelected ? 'ON' : 'OFF'}</span>
+                                      <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: isSelected ? c.color : '#475569' }} />
                                     </div>
                                   </button>
                                 );
@@ -3437,9 +3434,7 @@ export function App() {
                         );
                       })()}
 
-
-
-                      {/* 주요국 핵심 금리차(스프레드) 하이라이트 카드 (모바일 3열 그리드) */}
+                      {/* 주요국 핵심 금리차 바 (깨짐 없는 간결하고 직관적인 3열 바) */}
                       {(() => {
                         const latestRates = policyRatesData?.latest_rates || {};
                         const usRate = latestRates['RATE_US']?.value;
@@ -3452,54 +3447,41 @@ export function App() {
                         const spreadUsEu = usRate !== undefined && euRate !== undefined ? usRate - euRate : null;
 
                         return (
-                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 sm:gap-2.5 pt-1">
-                            {/* 한·미 금리차 */}
-                            <div className="p-2 sm:p-3 rounded-xl bg-slate-950/90 border border-slate-800 space-y-1">
-                              <div className="flex items-center justify-between text-[11px] font-bold text-slate-300">
-                                <span className="flex items-center gap-1">🇰🇷🇺🇸 한·미 금리차 (한국 - 미국)</span>
-                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-400 font-mono">
-                                  {spreadKrUs !== null && spreadKrUs < 0 ? '역전 지속' : '정상'}
-                                </span>
-                              </div>
-                              <div className="flex items-baseline justify-between font-mono">
-                                <span className={`text-sm sm:text-lg font-black ${spreadKrUs !== null && spreadKrUs < 0 ? 'text-rose-400' : 'text-blue-400'}`}>
-                                  {spreadKrUs !== null ? `${spreadKrUs > 0 ? '+' : ''}${spreadKrUs.toFixed(2)}%` : '-'}
-                                </span>
-                                <span className="text-[10px] text-slate-400">
-                                  한국 {krRate !== undefined ? `${krRate.toFixed(2)}%` : '-'} vs 미국 {usRate !== undefined ? `${usRate.toFixed(2)}%` : '-'}
-                                </span>
-                              </div>
+                          <div className="p-2 sm:p-2.5 rounded-xl bg-slate-950/80 border border-slate-800/90 space-y-1.5">
+                            <div className="flex items-center justify-between px-1 text-[11px] font-semibold text-slate-400">
+                              <span>주요국 금리차 (스프레드)</span>
+                              <span className="text-[10px] text-slate-500 font-mono">단위: %p</span>
                             </div>
 
-                            {/* 미·일 금리차 */}
-                            <div className="p-2 sm:p-3 rounded-xl bg-slate-950/90 border border-slate-800 space-y-1">
-                              <div className="flex items-center justify-between text-[11px] font-bold text-slate-300">
-                                <span className="flex items-center gap-1">🇺🇸🇯🇵 미·일 금리차 (미국 - 일본)</span>
-                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-400 font-mono">엔 캐리 척도</span>
+                            <div className="grid grid-cols-3 divide-x divide-slate-800/80 text-center">
+                              {/* 한·미 */}
+                              <div className="px-1 py-0.5">
+                                <div className="text-[11px] sm:text-xs font-bold text-slate-300">
+                                  🇰🇷🇺🇸 한·미
+                                </div>
+                                <div className={`text-xs sm:text-base font-black font-mono mt-0.5 ${spreadKrUs !== null && spreadKrUs < 0 ? 'text-rose-400' : 'text-blue-400'}`}>
+                                  {spreadKrUs !== null ? `${spreadKrUs > 0 ? '+' : ''}${spreadKrUs.toFixed(2)}%p` : '-'}
+                                </div>
                               </div>
-                              <div className="flex items-baseline justify-between font-mono">
-                                <span className="text-sm sm:text-lg font-black text-cyan-400">
-                                  {spreadUsJp !== null ? `${spreadUsJp > 0 ? '+' : ''}${spreadUsJp.toFixed(2)}%` : '-'}
-                                </span>
-                                <span className="text-[10px] text-slate-400">
-                                  미국 {usRate !== undefined ? `${usRate.toFixed(2)}%` : '-'} vs 일본 {jpRate !== undefined ? `${jpRate.toFixed(2)}%` : '-'}
-                                </span>
-                              </div>
-                            </div>
 
-                            {/* 미·유럽 금리차 */}
-                            <div className="p-2 sm:p-3 rounded-xl bg-slate-950/90 border border-slate-800 space-y-1">
-                              <div className="flex items-center justify-between text-[11px] font-bold text-slate-300">
-                                <span className="flex items-center gap-1">🇺🇸🇪🇺 미·유럽 금리차 (미국 - 유럽)</span>
-                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 font-mono">DXY 달러 인덱스</span>
+                              {/* 미·일 */}
+                              <div className="px-1 py-0.5">
+                                <div className="text-[11px] sm:text-xs font-bold text-slate-300">
+                                  🇺🇸🇯🇵 미·일
+                                </div>
+                                <div className="text-xs sm:text-base font-black font-mono text-cyan-400 mt-0.5">
+                                  {spreadUsJp !== null ? `${spreadUsJp > 0 ? '+' : ''}${spreadUsJp.toFixed(2)}%p` : '-'}
+                                </div>
                               </div>
-                              <div className="flex items-baseline justify-between font-mono">
-                                <span className="text-sm sm:text-lg font-black text-emerald-400">
-                                  {spreadUsEu !== null ? `${spreadUsEu > 0 ? '+' : ''}${spreadUsEu.toFixed(2)}%` : '-'}
-                                </span>
-                                <span className="text-[10px] text-slate-400">
-                                  미국 {usRate !== undefined ? `${usRate.toFixed(2)}%` : '-'} vs 유럽 {euRate !== undefined ? `${euRate.toFixed(2)}%` : '-'}
-                                </span>
+
+                              {/* 미·유럽 */}
+                              <div className="px-1 py-0.5">
+                                <div className="text-[11px] sm:text-xs font-bold text-slate-300">
+                                  🇺🇸🇪🇺 미·유럽
+                                </div>
+                                <div className="text-xs sm:text-base font-black font-mono text-emerald-400 mt-0.5">
+                                  {spreadUsEu !== null ? `${spreadUsEu > 0 ? '+' : ''}${spreadUsEu.toFixed(2)}%p` : '-'}
+                                </div>
                               </div>
                             </div>
                           </div>
@@ -3523,21 +3505,30 @@ export function App() {
                         return (
                           <div className="h-[320px] sm:h-[540px] lg:h-[580px] xl:h-[620px]">
                             <ResponsiveContainer width="100%" height="100%">
-                              <LineChart data={timeline}>
+                              <LineChart
+                                data={timeline}
+                                margin={{
+                                  top: 10,
+                                  right: isMobileScreen ? 14 : 20,
+                                  left: 0,
+                                  bottom: 5,
+                                }}
+                              >
                                 <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
                                 <XAxis
                                   dataKey="date"
                                   ticks={quarterTicks.length > 0 ? quarterTicks : undefined}
                                   interval={quarterTicks.length > 0 ? 0 : 'equidistantPreserveStart'}
                                   stroke="#CBD5E1"
-                                  fontSize={isMobileScreen ? 11 : 13}
-                                  tick={{ fill: '#CBD5E1', fontSize: isMobileScreen ? 11 : 13 }}
+                                  fontSize={isMobileScreen ? 10.5 : 13}
+                                  tick={{ fill: '#CBD5E1', fontSize: isMobileScreen ? 10.5 : 13 }}
                                   tickFormatter={(val) => (val && val.length === 8 ? `${val.slice(2, 4)}.${val.slice(4, 6)}` : val)}
                                 />
                                 <YAxis
+                                  width={isMobileScreen ? 44 : 55}
                                   stroke="#CBD5E1"
-                                  fontSize={isMobileScreen ? 11 : 13}
-                                  tick={{ fill: '#CBD5E1', fontSize: isMobileScreen ? 11 : 13 }}
+                                  fontSize={isMobileScreen ? 10.5 : 13}
+                                  tick={{ fill: '#CBD5E1', fontSize: isMobileScreen ? 10.5 : 13 }}
                                   tickFormatter={(v) => `${Number(v).toFixed(1)}%`}
                                   domain={[(dataMin: number) => (dataMin < 0 ? Math.floor(dataMin) : 0), 'auto']}
                                 />
