@@ -541,7 +541,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate, initia
   }
 
   return (
-    <div className="w-full max-w-[1536px] mx-auto space-y-3 sm:space-y-6 animate-fadeIn pb-4 sm:pb-12">
+    <div className="w-full max-w-[1536px] mx-auto space-y-3 sm:space-y-6 animate-fadeIn pb-10 sm:pb-12">
       {/* 🌟 1. 전체 요약보기 모드 상단 헤더 & 뒤로가기 네비게이션 */}
       <div className="relative rounded-2xl bg-[#FFFFFF] dark:bg-[#1E1E1E] p-3 sm:p-5 border border-[#DADCE0] dark:border-[#333333] shadow-sm overflow-hidden transition-colors">
         <div className="flex flex-col gap-2 sm:gap-3.5">
@@ -634,7 +634,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate, initia
                 <div className="flex items-center gap-1 sm:gap-1.5">
                   {foreign2YCum && (
                     <span
-                      className={`text-[9px] sm:text-[11px] font-bold font-mono px-2 py-0.5 rounded-full border ${
+                      className={`text-[9px] sm:text-[11px] font-bold font-mono px-2 py-0.5 rounded-full border whitespace-nowrap shrink-0 inline-flex items-center leading-none ${
                         foreign2YCum.weeklyDiff >= 0
                           ? 'bg-[#F9DEDC] text-[#B3261E] border-[#F9DEDC] dark:bg-red-500/15 dark:text-red-400 dark:border-red-500/25'
                           : 'bg-[#D3E3FD] text-[#0B57D0] border-[#D3E3FD] dark:bg-blue-500/15 dark:text-blue-400 dark:border-blue-500/25'
@@ -913,14 +913,14 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate, initia
                 }`}
               >
                 <div className="p-3 sm:p-4 pb-0">
-                  <div className="flex items-center justify-between mb-1 sm:mb-1.5">
-                    <span className="text-[11px] sm:text-sm font-semibold text-[#1F1F1F] dark:text-[#E3E3E3] group-hover:text-[#0B57D0] dark:group-hover:text-[#A8C7FA] transition-colors flex items-center gap-1 truncate">
+                  <div className="flex items-center justify-between mb-1 sm:mb-1.5 gap-1">
+                    <span className="text-[11px] sm:text-sm font-semibold text-[#1F1F1F] dark:text-[#E3E3E3] group-hover:text-[#0B57D0] dark:group-hover:text-[#A8C7FA] transition-colors flex items-center gap-1 truncate min-w-0 flex-1">
                       <span>{data?.flag || (code.startsWith('K') ? '🇰🇷' : '🇺🇸')}</span>
-                      <span>{data?.title || code}</span>
+                      <span className="truncate">{data?.title || code}</span>
                     </span>
                     {data ? (
                       <span
-                        className={`text-[8.5px] sm:text-[10px] font-bold font-mono px-2 py-0.5 rounded-full border ${
+                        className={`text-[8.5px] sm:text-[10px] font-bold font-mono px-1.5 sm:px-2 py-0.5 rounded-full border whitespace-nowrap shrink-0 inline-flex items-center leading-none ${
                           isUp
                             ? 'bg-[#F9DEDC] text-[#B3261E] border-[#F9DEDC] dark:bg-red-500/15 dark:text-red-400 dark:border-red-500/25'
                             : 'bg-[#D3E3FD] text-[#0B57D0] border-[#D3E3FD] dark:bg-blue-500/15 dark:text-blue-400 dark:border-blue-500/25'
@@ -929,7 +929,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate, initia
                         {isUp ? '▲ +' : '▼ '}{data.changePct.toFixed(2)}%
                       </span>
                     ) : isHighPriority ? (
-                      <span className="text-[8px] sm:text-[9px] font-semibold px-1.5 py-0.2 rounded-full bg-[#D3E3FD] text-[#041E49] dark:bg-blue-500/15 dark:text-[#A8C7FA] border border-[#A8C7FA]/40 dark:border-blue-500/20">
+                      <span className="text-[8px] sm:text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-[#D3E3FD] text-[#041E49] dark:bg-blue-500/15 dark:text-[#A8C7FA] border border-[#A8C7FA]/40 dark:border-blue-500/20 whitespace-nowrap shrink-0 inline-flex items-center leading-none">
                         MAIN
                       </span>
                     ) : null}
@@ -1006,14 +1006,14 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate, initia
                 onClick={() => onNavigate('MACRO', symbol, symbol)}
                 className="min-w-0 sm:min-w-[195px] sm:flex-1 shrink-0 snap-start bg-[#FFFFFF] dark:bg-[#1E1E1E] hover:bg-[#F8F9FA] dark:hover:bg-[#242424] rounded-2xl border border-[#DADCE0] dark:border-[#333333] shadow-sm hover:shadow-md transition-all cursor-pointer group flex flex-col justify-between overflow-hidden"
               >
-                <div className="p-2.5 sm:p-3.5 pb-0">
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-[10px] sm:text-xs font-semibold text-[#1F1F1F] dark:text-[#E3E3E3] group-hover:text-[#0B57D0] dark:group-hover:text-[#A8C7FA] transition-colors truncate">
+                <div className="p-2 sm:p-3.5 pb-0">
+                  <div className="flex items-center justify-between mb-1 gap-1">
+                    <span className="text-[10px] sm:text-xs font-semibold text-[#1F1F1F] dark:text-[#E3E3E3] group-hover:text-[#0B57D0] dark:group-hover:text-[#A8C7FA] transition-colors truncate min-w-0 flex-1">
                       {data?.flag} {data?.title || symbol}
                     </span>
                     {data ? (
                       <span
-                        className={`text-[8px] sm:text-[9.5px] font-bold font-mono px-1.5 py-0.2 sm:px-2 rounded-full border ${
+                        className={`text-[7.5px] sm:text-[9.5px] font-bold font-mono px-1 sm:px-1.5 py-0.5 rounded-full border whitespace-nowrap shrink-0 inline-flex items-center leading-none ${
                           isUp
                             ? 'bg-[#F9DEDC] text-[#B3261E] border-[#F9DEDC] dark:bg-red-500/15 dark:text-red-400 dark:border-red-500/25'
                             : 'bg-[#D3E3FD] text-[#0B57D0] border-[#D3E3FD] dark:bg-blue-500/15 dark:text-blue-400 dark:border-blue-500/25'
@@ -1033,7 +1033,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate, initia
                   <div className="flex items-center justify-between text-[8.5px] sm:text-[10px]">
                     <span className="text-[#747775] dark:text-[#8E918F] font-mono">전일 변동</span>
                     <span
-                      className={`font-semibold font-mono ${
+                      className={`font-semibold font-mono whitespace-nowrap shrink-0 ${
                         isUp ? 'text-red-600 dark:text-red-400' : 'text-blue-600 dark:text-blue-400'
                       }`}
                     >
@@ -1099,11 +1099,11 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate, initia
                 className="rounded-2xl border border-[#DADCE0] dark:border-[#333333] bg-[#FFFFFF] dark:bg-[#1E1E1E] hover:bg-[#F8F9FA] dark:hover:bg-[#242424] shadow-sm hover:shadow-md transition-all cursor-pointer group flex flex-col justify-between overflow-hidden"
               >
                 <div className="p-2 sm:p-3 pb-0">
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-[10px] sm:text-xs font-semibold text-[#1F1F1F] dark:text-[#E3E3E3] group-hover:text-[#0B57D0] dark:group-hover:text-[#A8C7FA] transition-colors truncate">
+                  <div className="flex items-center justify-between mb-1 gap-1">
+                    <span className="text-[10px] sm:text-xs font-semibold text-[#1F1F1F] dark:text-[#E3E3E3] group-hover:text-[#0B57D0] dark:group-hover:text-[#A8C7FA] transition-colors truncate min-w-0 flex-1">
                       {flag} {name}
                     </span>
-                    <span className="text-[8px] sm:text-[9px] font-mono px-1.5 py-0.2 rounded-full bg-[#F1F3F4] text-[#444746] dark:bg-white/10 dark:text-[#C4C7C5]">
+                    <span className="text-[8px] sm:text-[9px] font-mono px-1.5 py-0.5 rounded-full bg-[#F1F3F4] text-[#444746] dark:bg-white/10 dark:text-[#C4C7C5] whitespace-nowrap shrink-0 inline-flex items-center leading-none">
                       {bank}
                     </span>
                   </div>

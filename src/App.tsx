@@ -13,8 +13,10 @@ import {
   ChevronDown,
   Check,
   Table as TableIcon,
-  Menu,
   X,
+  Home,
+  LayoutDashboard,
+  Users,
 } from 'lucide-react';
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
@@ -1499,6 +1501,7 @@ export function App() {
   const initialNav = getInitialNavigation();
   const [activeCategory, setActiveCategory] = useState<string>(initialNav.category);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
+  const [isSubMenuOpen, setIsSubMenuOpen] = useState<boolean>(false);
   const [isMobileDateModalOpen, setIsMobileDateModalOpen] = useState<boolean>(false);
   const [activeItemCode, setActiveItemCode] = useState<string>(initialNav.item);
   const [targetSymbol, setTargetSymbol] = useState<string>(initialNav.symbol);
@@ -1946,6 +1949,7 @@ export function App() {
     setActiveCategory(categoryCode);
     setActiveItemCode(itemCode);
     setTargetSymbol(nextSymbol);
+    setIsSubMenuOpen(false);
 
     // 새로고침 대비 선택 메뉴 localStorage에 상태 저장
     localStorage.setItem('activeCategory', categoryCode);
@@ -2088,6 +2092,34 @@ export function App() {
   const prevItem = hasPrev ? ORDERED_MENU_ITEMS[currentIndex - 1] : null;
   const nextItem = hasNext ? ORDERED_MENU_ITEMS[currentIndex + 1] : null;
 
+  // 현재 활성 대 카테고리에 속한 하위 세부 지표 목록
+  const currentCategorySubItems = useMemo(() => {
+    if (activeCategory === 'HOME') return [];
+    if (activeCategory === 'STOCK' || activeCategory === 'STOCK_US') {
+      return ORDERED_MENU_ITEMS.filter(
+        (item) => item.categoryCode === 'STOCK' || item.categoryCode === 'STOCK_US'
+      );
+    }
+    return ORDERED_MENU_ITEMS.filter((item) => item.categoryCode === activeCategory);
+  }, [activeCategory]);
+
+  // 현재 활성 대 카테고리 메타 정보 (명칭, 아이콘, 설명)
+  const currentCategoryMeta = useMemo(() => {
+    switch (activeCategory) {
+      case 'INVESTOR':
+        return { name: '수급 분석', icon: Users, desc: '주체별 수급 동향 지표' };
+      case 'MACRO':
+        return { name: '거시 경제', icon: Globe, desc: '금리·환율·원자재 거시 지표' };
+      case 'MARKET':
+        return { name: '시장 지수', icon: TrendingUp, desc: '국내 및 미국 핵심 시장 지수' };
+      case 'STOCK':
+      case 'STOCK_US':
+        return { name: '관심 종목', icon: Layers, desc: '국내외 핵심 주도 종목' };
+      default:
+        return { name: '지표 목록', icon: Activity, desc: '세부 지표 선택' };
+    }
+  }, [activeCategory]);
+
   // 거시 경제 OHLC 캔들 데이터 가공 (전일 종가 기반 시가/고가/저가/종가 및 양봉/음봉 보정)
   const processedMacroData = macroData.map((d, i) => {
     const prevClose = i > 0 ? (macroData[i - 1].close ?? macroData[i - 1].value) : d.value;
@@ -2145,8 +2177,8 @@ export function App() {
           onToggleTheme={toggleTheme}
         />
 
-        {/* 우측 메인 컨텐츠 영역 (모바일에서는 하단 퀵 네비게이션 공간 확보 pb-24) */}
-        <main className="flex-1 flex flex-col p-2.5 sm:p-4 lg:p-4 overflow-y-auto pb-24 lg:pb-4">
+        {/* 우측 메인 컨텐츠 영역 (모바일에서는 하단 퀵 네비게이션 공간 확보 pb-32 sm:pb-36) */}
+        <main className="flex-1 flex flex-col p-2.5 sm:p-4 lg:p-4 overflow-y-auto pb-32 sm:pb-36 lg:pb-4">
           {activeCategory === 'HOME' ? (
             /* HOME 탭: 주요 데이터 요약 대시보드 (선택 vs 전체 요약 뷰) */
             <HomeDashboard
@@ -4088,44 +4120,226 @@ export function App() {
             </div>
           )}
 
-          {/* 모바일 전용 하단 고정 지표 네비게이터 바 (화면 < 1024px, HOME 제외) */}
-          {activeCategory !== 'HOME' && (
-            <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#FFFFFF]/95 dark:bg-[#1E1E1E]/95 border-t border-[#DADCE0] dark:border-[#333333] px-3 py-2.5 backdrop-blur-md flex items-center justify-between gap-2 shadow-lg dark:shadow-2xl">
-              <button
-                disabled={!hasPrev}
-                onClick={() => prevItem && handleSelectMenuItem(prevItem.categoryCode, prevItem.itemCode, prevItem.symbol)}
-                className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition ${
-                  hasPrev
-                    ? 'bg-[#D3E3FD] text-[#041E49] border border-[#A8C7FA]/40 hover:bg-[#C2E7FF] dark:bg-slate-800 dark:text-amber-300 dark:border-slate-700 dark:hover:bg-slate-700 active:scale-95'
-                    : 'opacity-40 bg-[#F1F3F4] text-[#747775] border border-[#DADCE0] dark:bg-slate-950 dark:text-slate-600 dark:border-slate-800 cursor-not-allowed'
-                }`}
-              >
-                <ChevronLeft className="w-4 h-4" />
-                <span className="truncate">{prevItem ? '이전 지표' : '첫 지표'}</span>
-              </button>
+          {/* 모바일 화면 하단 여백 스페이서 (하단 퀵 독이 본문 최하단 요소를 가리지 않도록 보장) */}
+          <div className="lg:hidden h-6 shrink-0" aria-hidden="true" />
 
-              <button
-                onClick={() => setIsMobileMenuOpen(true)}
-                className="px-3.5 py-2.5 rounded-xl text-xs font-extrabold bg-[#0B57D0] hover:bg-[#174EA6] text-white shadow-md dark:bg-gradient-to-r dark:from-amber-500 dark:to-amber-600 dark:text-slate-950 flex items-center gap-1.5 shrink-0 active:scale-95 transition"
-              >
-                <Menu className="w-4 h-4" />
-                <span>지표 메뉴</span>
-              </button>
+          {/* 모바일 전용 2단 M3 스마트 독 (안 A: 지표 이전/다음 스위처 + 6대 카테고리 퀵 탭 바) */}
+          {(() => {
+            const mobileQuickTabs = [
+              {
+                id: 'HOME',
+                label: '홈',
+                icon: Home,
+                action: () => handleSelectMenuItem('HOME', 'HOME', 'HOME'),
+                isActive: activeCategory === 'HOME' && activeItemCode !== 'SUMMARY',
+              },
+              {
+                id: 'SUMMARY',
+                label: '요약',
+                icon: LayoutDashboard,
+                action: () => handleSelectMenuItem('HOME', 'SUMMARY', 'SUMMARY'),
+                isActive: activeCategory === 'HOME' && activeItemCode === 'SUMMARY',
+              },
+              {
+                id: 'INVESTOR',
+                label: '수급',
+                icon: Users,
+                action: () => handleSelectMenuItem('INVESTOR', 'FOREIGNER_2Y_CUM', 'FOREIGNER'),
+                isActive: activeCategory === 'INVESTOR',
+              },
+              {
+                id: 'MACRO',
+                label: '거시',
+                icon: Globe,
+                action: () => handleSelectMenuItem('MACRO', 'US10Y', 'US10Y'),
+                isActive: activeCategory === 'MACRO',
+              },
+              {
+                id: 'MARKET',
+                label: '지수',
+                icon: TrendingUp,
+                action: () => handleSelectMenuItem('MARKET', 'KOSPI', 'KOSPI'),
+                isActive: activeCategory === 'MARKET',
+              },
+              {
+                id: 'STOCK',
+                label: '종목',
+                icon: Layers,
+                action: () => handleSelectMenuItem('STOCK', '005930', '005930'),
+                isActive: activeCategory === 'STOCK' || activeCategory === 'STOCK_US',
+              },
+            ];
 
-              <button
-                disabled={!hasNext}
-                onClick={() => nextItem && handleSelectMenuItem(nextItem.categoryCode, nextItem.itemCode, nextItem.symbol)}
-                className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition ${
-                  hasNext
-                    ? 'bg-[#D3E3FD] text-[#041E49] border border-[#A8C7FA]/40 hover:bg-[#C2E7FF] dark:bg-slate-800 dark:text-amber-300 dark:border-slate-700 dark:hover:bg-slate-700 active:scale-95'
-                    : 'opacity-40 bg-[#F1F3F4] text-[#747775] border border-[#DADCE0] dark:bg-slate-950 dark:text-slate-600 dark:border-slate-800 cursor-not-allowed'
-                }`}
-              >
-                <span className="truncate">{nextItem ? '다음 지표' : '마지막'}</span>
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          )}
+            return (
+              <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#FFFFFF]/95 dark:bg-[#1E1E1E]/95 border-t border-[#DADCE0] dark:border-[#333333] backdrop-blur-md shadow-[0_-4px_20px_rgba(0,0,0,0.06)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.45)] transition-colors pb-[env(safe-area-inset-bottom)]">
+                {/* 1단: 지표 이전 / 다음 스위처 (개별 지표 상세 뷰에서만 노출) */}
+                {activeCategory !== 'HOME' && (
+                  <div className="flex items-center justify-between px-3 pt-2 pb-1.5 gap-2 border-b border-[#E0E2EC]/80 dark:border-[#333333]/80">
+                    <button
+                      disabled={!hasPrev}
+                      onClick={() => prevItem && handleSelectMenuItem(prevItem.categoryCode, prevItem.itemCode, prevItem.symbol)}
+                      className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition shrink-0 ${
+                        hasPrev
+                          ? 'bg-[#F1F3F4] text-[#1F1F1F] hover:bg-[#E0E2EC] dark:bg-[#242424] dark:text-[#E3E3E3] dark:hover:bg-[#2D2D2D] active:scale-95 cursor-pointer'
+                          : 'opacity-30 bg-[#F1F3F4] text-[#747775] dark:bg-[#242424] dark:text-[#8E918F] cursor-not-allowed'
+                      }`}
+                      title={prevItem ? `이전: ${prevItem.title}` : '첫 지표'}
+                    >
+                      <ChevronLeft className="w-4 h-4 text-[#0B57D0] dark:text-[#A8C7FA]" />
+                      <span>이전</span>
+                    </button>
+
+                    {/* 현재 지표명 뱃지 (터치 시 해당 대 카테고리의 하위 지표 목록 바텀 시트 열기) */}
+                    <button
+                      onClick={() => setIsSubMenuOpen((prev) => !prev)}
+                      className="flex-1 min-w-0 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#F8F9FA] hover:bg-[#F1F3F4] dark:bg-[#161616] dark:hover:bg-[#242424] border border-[#DADCE0] dark:border-[#333333] transition text-center cursor-pointer group active:scale-95"
+                      title={`${currentCategoryMeta.name} 세부 지표 목록 열기`}
+                    >
+                      <span className="text-xs font-bold text-[#1F1F1F] dark:text-[#E3E3E3] truncate group-hover:text-[#0B57D0] dark:group-hover:text-[#A8C7FA]">
+                        {currentIndex >= 0 && ORDERED_MENU_ITEMS[currentIndex]
+                          ? ORDERED_MENU_ITEMS[currentIndex].title.replace(/^[^>]+>\s*/, '')
+                          : '지표 선택'}
+                      </span>
+                      <ChevronDown
+                        className={`w-3.5 h-3.5 text-[#747775] dark:text-[#8E918F] shrink-0 transition-transform duration-200 group-hover:text-[#0B57D0] dark:group-hover:text-[#A8C7FA] ${
+                          isSubMenuOpen ? 'rotate-180 text-[#0B57D0] dark:text-[#A8C7FA]' : ''
+                        }`}
+                      />
+                    </button>
+
+                    <button
+                      disabled={!hasNext}
+                      onClick={() => nextItem && handleSelectMenuItem(nextItem.categoryCode, nextItem.itemCode, nextItem.symbol)}
+                      className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition shrink-0 ${
+                        hasNext
+                          ? 'bg-[#F1F3F4] text-[#1F1F1F] hover:bg-[#E0E2EC] dark:bg-[#242424] dark:text-[#E3E3E3] dark:hover:bg-[#2D2D2D] active:scale-95 cursor-pointer'
+                          : 'opacity-30 bg-[#F1F3F4] text-[#747775] dark:bg-[#242424] dark:text-[#8E918F] cursor-not-allowed'
+                      }`}
+                      title={nextItem ? `다음: ${nextItem.title}` : '마지막 지표'}
+                    >
+                      <span>다음</span>
+                      <ChevronRight className="w-4 h-4 text-[#0B57D0] dark:text-[#A8C7FA]" />
+                    </button>
+                  </div>
+                )}
+
+                {/* 2단: 6대 카테고리 퀵 탭 바 (Google M3 Bottom Navigation) */}
+                <nav className="grid grid-cols-6 px-1.5 py-1.5 gap-1 items-center">
+                  {mobileQuickTabs.map((tab) => {
+                    const IconComp = tab.icon;
+                    return (
+                      <button
+                        key={tab.id}
+                        onClick={tab.action}
+                        className="flex flex-col items-center justify-center py-1 px-0.5 rounded-xl transition-all cursor-pointer active:scale-95 group"
+                      >
+                        <div
+                          className={`px-3 py-1 rounded-full transition-all flex items-center justify-center ${
+                            tab.isActive
+                              ? 'bg-[#D3E3FD] text-[#041E49] dark:bg-blue-500/25 dark:text-[#A8C7FA] shadow-xs'
+                              : 'text-[#444746] group-hover:bg-[#F1F3F4] dark:text-[#8E918F] dark:group-hover:bg-[#242424]'
+                          }`}
+                        >
+                          <IconComp className="w-4 h-4" />
+                        </div>
+                        <span
+                          className={`text-[11px] mt-0.5 tracking-tight transition-colors ${
+                            tab.isActive
+                              ? 'font-bold text-[#0B57D0] dark:text-[#A8C7FA]'
+                              : 'font-medium text-[#747775] dark:text-[#8E918F] group-hover:text-[#1F1F1F] dark:group-hover:text-[#E3E3E3]'
+                          }`}
+                        >
+                          {tab.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </nav>
+
+                {/* 팝오버 열림 시 독 위쪽 본문 영역 클릭 시 닫기 백드롭 (독 자체는 덮지 않음) */}
+                {isSubMenuOpen && activeCategory !== 'HOME' && (
+                  <div
+                    className="fixed top-0 left-0 right-0 bottom-[104px] z-30 bg-black/15 dark:bg-black/35 backdrop-blur-[1px] transition-opacity"
+                    onClick={() => setIsSubMenuOpen(false)}
+                  />
+                )}
+
+                {/* 모바일 대 카테고리 전용 하위 지표 컴팩트 플로팅 카드 (독 위쪽으로 띄워 대카테고리/이전/다음 가리지 않음) */}
+                {isSubMenuOpen && activeCategory !== 'HOME' && (
+                  <div className="absolute bottom-full left-2.5 right-2.5 mb-2.5 bg-[#FFFFFF] dark:bg-[#202124] rounded-2xl border border-[#DADCE0] dark:border-[#3C4043] shadow-[0_8px_30px_rgba(0,0,0,0.18)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.65)] p-3 max-h-[300px] flex flex-col transition-colors animate-slideUp z-50">
+                    {/* 상단 헤더 (현재 대 카테고리 명칭 + 닫기 버튼) */}
+                    <div className="flex items-center justify-between pb-2 mb-1.5 border-b border-[#E0E2EC] dark:border-[#3C4043] shrink-0">
+                      <div className="flex items-center gap-1.5">
+                        <div className="w-5 h-5 rounded-md bg-[#D3E3FD] dark:bg-blue-500/20 text-[#041E49] dark:text-[#A8C7FA] flex items-center justify-center">
+                          {(() => {
+                            const IconComp = currentCategoryMeta.icon;
+                            return <IconComp className="w-3.5 h-3.5" />;
+                          })()}
+                        </div>
+                        <span className="text-xs font-bold text-[#1F1F1F] dark:text-[#E3E3E3]">
+                          {currentCategoryMeta.name} 세부 지표
+                        </span>
+                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#F1F3F4] dark:bg-[#2D2D2D] text-[#747775] dark:text-[#8E918F]">
+                          {currentCategorySubItems.length}
+                        </span>
+                      </div>
+                      <button
+                        onClick={() => setIsSubMenuOpen(false)}
+                        className="p-1 rounded-md text-[#747775] hover:text-[#1F1F1F] hover:bg-[#F1F3F4] dark:text-[#8E918F] dark:hover:text-[#FFFFFF] dark:hover:bg-[#242424] transition cursor-pointer"
+                        aria-label="닫기"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    {/* 하위 카테고리 지표 목록 (컴팩트 스크롤 리스트 & 현재 선택 항목 하이라이트) */}
+                    <div className="overflow-y-auto space-y-1 max-h-[220px] pr-0.5">
+                      {currentCategorySubItems.map((item) => {
+                        const isSelected = activeItemCode === item.itemCode;
+                        const cleanTitle = item.title.replace(/^[^>]+>\s*/, '');
+
+                        return (
+                          <button
+                            key={item.itemCode}
+                            onClick={() => {
+                              handleSelectMenuItem(item.categoryCode, item.itemCode, item.symbol);
+                              setIsSubMenuOpen(false);
+                            }}
+                            className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-left transition cursor-pointer active:scale-[0.99] ${
+                              isSelected
+                                ? 'bg-[#D3E3FD] text-[#041E49] dark:bg-blue-500/25 dark:text-[#A8C7FA] font-bold border border-[#A8C7FA]/60 shadow-xs'
+                                : 'bg-[#F8F9FA] text-[#1F1F1F] hover:bg-[#F1F3F4] dark:bg-[#161616] dark:text-[#E3E3E3] dark:hover:bg-[#242424] border border-[#DADCE0]/50 dark:border-[#333333]/50'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              {item.categoryCode === 'STOCK' && (
+                                <span className="text-xs shrink-0">🇰🇷</span>
+                              )}
+                              {item.categoryCode === 'STOCK_US' && (
+                                <span className="text-xs shrink-0">🇺🇸</span>
+                              )}
+                              <span className="text-xs truncate">
+                                {cleanTitle}
+                              </span>
+                            </div>
+
+                            {isSelected ? (
+                              <div className="flex items-center gap-1 text-[#0B57D0] dark:text-[#A8C7FA] shrink-0 font-bold text-xs">
+                                <span>선택됨</span>
+                                <Check className="w-3.5 h-3.5" />
+                              </div>
+                            ) : (
+                              <ChevronRight className="w-3.5 h-3.5 text-[#747775] dark:text-[#8E918F] shrink-0" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </main>
       </div>
     </div>
