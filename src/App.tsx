@@ -2177,8 +2177,8 @@ export function App() {
           onToggleTheme={toggleTheme}
         />
 
-        {/* 우측 메인 컨텐츠 영역 (모바일에서는 하단 퀵 네비게이션 공간 확보 pb-32 sm:pb-36) */}
-        <main className="flex-1 flex flex-col p-2.5 sm:p-4 lg:p-4 overflow-y-auto pb-32 sm:pb-36 lg:pb-4">
+        {/* 우측 메인 컨텐츠 영역 (모바일에서는 하단 퀵 네비게이션 공간 확보 pb-24 sm:pb-28) */}
+        <main className="flex-1 flex flex-col p-2.5 sm:p-4 lg:p-4 overflow-y-auto pb-24 sm:pb-28 lg:pb-4">
           {activeCategory === 'HOME' ? (
             /* HOME 탭: 주요 데이터 요약 대시보드 (선택 vs 전체 요약 뷰) */
             <HomeDashboard
@@ -4174,28 +4174,28 @@ export function App() {
               <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#FFFFFF]/95 dark:bg-[#1E1E1E]/95 border-t border-[#DADCE0] dark:border-[#333333] backdrop-blur-md shadow-[0_-4px_20px_rgba(0,0,0,0.06)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.45)] transition-colors pb-[env(safe-area-inset-bottom)]">
                 {/* 1단: 지표 이전 / 다음 스위처 (개별 지표 상세 뷰에서만 노출) */}
                 {activeCategory !== 'HOME' && (
-                  <div className="flex items-center justify-between px-3 pt-2 pb-1.5 gap-2 border-b border-[#E0E2EC]/80 dark:border-[#333333]/80">
+                  <div className="flex items-center justify-between px-2.5 pt-1.5 pb-1 gap-1.5 border-b border-[#E0E2EC]/80 dark:border-[#333333]/80">
                     <button
                       disabled={!hasPrev}
                       onClick={() => prevItem && handleSelectMenuItem(prevItem.categoryCode, prevItem.itemCode, prevItem.symbol)}
-                      className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition shrink-0 ${
+                      className={`flex items-center gap-0.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition shrink-0 ${
                         hasPrev
                           ? 'bg-[#F1F3F4] text-[#1F1F1F] hover:bg-[#E0E2EC] dark:bg-[#242424] dark:text-[#E3E3E3] dark:hover:bg-[#2D2D2D] active:scale-95 cursor-pointer'
                           : 'opacity-30 bg-[#F1F3F4] text-[#747775] dark:bg-[#242424] dark:text-[#8E918F] cursor-not-allowed'
                       }`}
                       title={prevItem ? `이전: ${prevItem.title}` : '첫 지표'}
                     >
-                      <ChevronLeft className="w-4 h-4 text-[#0B57D0] dark:text-[#A8C7FA]" />
+                      <ChevronLeft className="w-3.5 h-3.5 text-[#0B57D0] dark:text-[#A8C7FA]" />
                       <span>이전</span>
                     </button>
 
                     {/* 현재 지표명 뱃지 (터치 시 해당 대 카테고리의 하위 지표 목록 바텀 시트 열기) */}
                     <button
                       onClick={() => setIsSubMenuOpen((prev) => !prev)}
-                      className="flex-1 min-w-0 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#F8F9FA] hover:bg-[#F1F3F4] dark:bg-[#161616] dark:hover:bg-[#242424] border border-[#DADCE0] dark:border-[#333333] transition text-center cursor-pointer group active:scale-95"
+                      className="flex-1 min-w-0 flex items-center justify-center gap-1 px-2 py-1 rounded-lg bg-[#F8F9FA] hover:bg-[#F1F3F4] dark:bg-[#161616] dark:hover:bg-[#242424] border border-[#DADCE0] dark:border-[#333333] transition text-center cursor-pointer group active:scale-95"
                       title={`${currentCategoryMeta.name} 세부 지표 목록 열기`}
                     >
-                      <span className="text-xs font-bold text-[#1F1F1F] dark:text-[#E3E3E3] truncate group-hover:text-[#0B57D0] dark:group-hover:text-[#A8C7FA]">
+                      <span className="text-[11px] font-bold text-[#1F1F1F] dark:text-[#E3E3E3] truncate group-hover:text-[#0B57D0] dark:group-hover:text-[#A8C7FA]">
                         {currentIndex >= 0 && ORDERED_MENU_ITEMS[currentIndex]
                           ? ORDERED_MENU_ITEMS[currentIndex].title.replace(/^[^>]+>\s*/, '')
                           : '지표 선택'}
@@ -4210,7 +4210,7 @@ export function App() {
                     <button
                       disabled={!hasNext}
                       onClick={() => nextItem && handleSelectMenuItem(nextItem.categoryCode, nextItem.itemCode, nextItem.symbol)}
-                      className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition shrink-0 ${
+                      className={`flex items-center gap-0.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition shrink-0 ${
                         hasNext
                           ? 'bg-[#F1F3F4] text-[#1F1F1F] hover:bg-[#E0E2EC] dark:bg-[#242424] dark:text-[#E3E3E3] dark:hover:bg-[#2D2D2D] active:scale-95 cursor-pointer'
                           : 'opacity-30 bg-[#F1F3F4] text-[#747775] dark:bg-[#242424] dark:text-[#8E918F] cursor-not-allowed'
@@ -4218,32 +4218,32 @@ export function App() {
                       title={nextItem ? `다음: ${nextItem.title}` : '마지막 지표'}
                     >
                       <span>다음</span>
-                      <ChevronRight className="w-4 h-4 text-[#0B57D0] dark:text-[#A8C7FA]" />
+                      <ChevronRight className="w-3.5 h-3.5 text-[#0B57D0] dark:text-[#A8C7FA]" />
                     </button>
                   </div>
                 )}
 
                 {/* 2단: 6대 카테고리 퀵 탭 바 (Google M3 Bottom Navigation) */}
-                <nav className="grid grid-cols-6 px-1.5 py-1.5 gap-1 items-center">
+                <nav className="grid grid-cols-6 px-1 py-1 gap-0.5 items-center">
                   {mobileQuickTabs.map((tab) => {
                     const IconComp = tab.icon;
                     return (
                       <button
                         key={tab.id}
                         onClick={tab.action}
-                        className="flex flex-col items-center justify-center py-1 px-0.5 rounded-xl transition-all cursor-pointer active:scale-95 group"
+                        className="flex flex-col items-center justify-center py-0.5 px-0.5 rounded-xl transition-all cursor-pointer active:scale-95 group"
                       >
                         <div
-                          className={`px-3 py-1 rounded-full transition-all flex items-center justify-center ${
+                          className={`px-2.5 py-0.5 rounded-full transition-all flex items-center justify-center ${
                             tab.isActive
                               ? 'bg-[#D3E3FD] text-[#041E49] dark:bg-blue-500/25 dark:text-[#A8C7FA] shadow-xs'
                               : 'text-[#444746] group-hover:bg-[#F1F3F4] dark:text-[#8E918F] dark:group-hover:bg-[#242424]'
                           }`}
                         >
-                          <IconComp className="w-4 h-4" />
+                          <IconComp className="w-3.5 h-3.5" />
                         </div>
                         <span
-                          className={`text-[11px] mt-0.5 tracking-tight transition-colors ${
+                          className={`text-[10px] mt-0 tracking-tight transition-colors ${
                             tab.isActive
                               ? 'font-bold text-[#0B57D0] dark:text-[#A8C7FA]'
                               : 'font-medium text-[#747775] dark:text-[#8E918F] group-hover:text-[#1F1F1F] dark:group-hover:text-[#E3E3E3]'
@@ -4259,7 +4259,7 @@ export function App() {
                 {/* 팝오버 열림 시 독 위쪽 본문 영역 클릭 시 닫기 백드롭 (독 자체는 덮지 않음) */}
                 {isSubMenuOpen && activeCategory !== 'HOME' && (
                   <div
-                    className="fixed top-0 left-0 right-0 bottom-[104px] z-30 bg-black/15 dark:bg-black/35 backdrop-blur-[1px] transition-opacity"
+                    className="fixed top-0 left-0 right-0 bottom-[82px] z-30 bg-black/15 dark:bg-black/35 backdrop-blur-[1px] transition-opacity"
                     onClick={() => setIsSubMenuOpen(false)}
                   />
                 )}

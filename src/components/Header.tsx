@@ -15,16 +15,16 @@ export function Header({ onToggleMobileMenu, isMobileMenuOpen, onGoHome, theme, 
 
   return (
     <>
-      <header className="h-16 bg-[#FFFFFF]/95 dark:bg-[#1E1E1E]/95 border-b border-[#DADCE0] dark:border-[#333333] backdrop-blur-md px-3 sm:px-6 flex items-center justify-between sticky top-0 z-50 transition-colors shadow-sm">
+      <header className="h-12 lg:h-16 bg-[#FFFFFF]/95 dark:bg-[#1E1E1E]/95 border-b border-[#DADCE0] dark:border-[#333333] backdrop-blur-md px-2.5 sm:px-6 flex items-center justify-between sticky top-0 z-50 transition-colors shadow-sm">
         <div className="flex items-center space-x-2 sm:space-x-3">
           {/* 모바일 햄버거 메뉴 토글 버튼 (화면 < 1024px 시 노출) */}
           <button
             onClick={onToggleMobileMenu}
-            className="lg:hidden p-2 rounded-xl bg-[#F1F3F4] hover:bg-[#E8EAED] text-[#444746] dark:bg-[#242424] dark:hover:bg-[#2D2D2D] dark:text-[#E3E3E3] border border-[#DADCE0] dark:border-[#333333] transition cursor-pointer shrink-0"
+            className="lg:hidden p-1.5 rounded-lg bg-[#F1F3F4] hover:bg-[#E8EAED] text-[#444746] dark:bg-[#242424] dark:hover:bg-[#2D2D2D] dark:text-[#E3E3E3] border border-[#DADCE0] dark:border-[#333333] transition cursor-pointer shrink-0"
             aria-label="메뉴 열기/닫기"
             title="메뉴 열기/닫기"
           >
-            {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            {isMobileMenuOpen ? <X className="w-4 h-4 lg:w-5 lg:h-5" /> : <Menu className="w-4 h-4 lg:w-5 lg:h-5" />}
           </button>
 
           {/* 로고 & 타이틀 (클릭 시 HOME으로 이동) */}
@@ -33,7 +33,7 @@ export function Header({ onToggleMobileMenu, isMobileMenuOpen, onGoHome, theme, 
             className="flex items-center space-x-2.5 sm:space-x-3 cursor-pointer select-none group"
             title="HOME 대시보드로 이동"
           >
-            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-tr from-[#0B57D0] via-indigo-600 to-cyan-500 flex items-center justify-center shadow-md shadow-blue-500/20 shrink-0 group-hover:scale-105 transition-transform">
+            <div className="w-7 h-7 sm:w-8 sm:h-8 lg:w-9 lg:h-9 rounded-lg lg:rounded-xl bg-gradient-to-tr from-[#0B57D0] via-indigo-600 to-cyan-500 flex items-center justify-center shadow-md shadow-blue-500/20 shrink-0 group-hover:scale-105 transition-transform">
               <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
             </div>
             <div className="flex items-baseline space-x-1.5 sm:space-x-2">
@@ -51,7 +51,7 @@ export function Header({ onToggleMobileMenu, isMobileMenuOpen, onGoHome, theme, 
             <button
               id="header-theme-toggle-btn"
               onClick={onToggleTheme}
-              className="p-2 rounded-xl bg-[#F1F3F4] hover:bg-[#E8EAED] text-[#444746] dark:bg-[#242424] dark:hover:bg-[#2D2D2D] dark:text-[#E3E3E3] border border-[#DADCE0] dark:border-[#333333] transition cursor-pointer flex items-center justify-center shadow-sm"
+              className="p-1.5 lg:p-2 rounded-lg lg:rounded-xl bg-[#F1F3F4] hover:bg-[#E8EAED] text-[#444746] dark:bg-[#242424] dark:hover:bg-[#2D2D2D] dark:text-[#E3E3E3] border border-[#DADCE0] dark:border-[#333333] transition cursor-pointer flex items-center justify-center shadow-sm"
               title={theme === 'dark' ? '라이트 모드로 전환' : '다크 모드로 전환'}
               aria-label="테마 전환"
             >
@@ -66,10 +66,10 @@ export function Header({ onToggleMobileMenu, isMobileMenuOpen, onGoHome, theme, 
           {/* 버그 제보 팝업창 모달 버튼 */}
           <button
             onClick={() => setIsModalOpen(true)}
-            className="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#FCE8E6] hover:bg-[#FAD2CF] text-[#B3261E] border border-[#FAD2CF] dark:bg-rose-500/10 dark:hover:bg-rose-500/20 dark:text-rose-300 dark:border-rose-500/20 transition cursor-pointer shadow-sm"
+            className="flex items-center space-x-1 px-2.5 py-1 lg:px-3.5 lg:py-1.5 rounded-full text-[11px] lg:text-xs font-semibold bg-[#FCE8E6] hover:bg-[#FAD2CF] text-[#B3261E] border border-[#FAD2CF] dark:bg-rose-500/10 dark:hover:bg-rose-500/20 dark:text-rose-300 dark:border-rose-500/20 transition cursor-pointer shadow-sm"
             title="버그 제보 및 문의 팝업창 띄우기"
           >
-            <Bug className="w-4 h-4 text-rose-500 dark:text-rose-400 shrink-0" />
+            <Bug className="w-3.5 h-3.5 lg:w-4 lg:h-4 text-rose-500 dark:text-rose-400 shrink-0" />
             <span className="hidden xs:inline">버그 제보</span>
           </button>
         </div>
