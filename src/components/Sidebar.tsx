@@ -192,15 +192,15 @@ export function Sidebar({ activeCategory, activeItemCode, onSelectMenuItem, isMo
 
   const renderContent = () => (
     <>
-      <div className="p-4 border-b border-slate-800/80 flex items-center justify-between">
-        <h2 className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+      <div className="p-4 border-b border-[#DADCE0] dark:border-[#333333] flex items-center justify-between">
+        <h2 className="text-xs font-semibold text-[#444746] dark:text-[#8E918F] uppercase tracking-wider">
           지표 메뉴 탐색
         </h2>
         {/* 모바일 닫기 버튼 */}
         {onCloseMobile && (
           <button
             onClick={onCloseMobile}
-            className="lg:hidden p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition cursor-pointer"
+            className="lg:hidden p-1.5 rounded-lg hover:bg-[#F1F3F4] dark:hover:bg-white/10 text-[#747775] hover:text-[#1F1F1F] dark:text-[#8E918F] dark:hover:text-[#FFFFFF] transition cursor-pointer"
             aria-label="메뉴 닫기"
           >
             <X className="w-5 h-5" />
@@ -208,18 +208,18 @@ export function Sidebar({ activeCategory, activeItemCode, onSelectMenuItem, isMo
         )}
       </div>
 
-      <nav className="flex-1 p-3 space-y-2 overflow-y-auto">
+      <nav className="flex-1 p-3 space-y-1.5 overflow-y-auto">
         {/* HOME 메뉴 (시작/요약 선택 화면) */}
         <button
           onClick={() => handleItemClick('HOME', 'HOME')}
-          className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition cursor-pointer ${
+          className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-full text-sm font-medium transition cursor-pointer ${
             activeCategory === 'HOME' && activeItemCode !== 'SUMMARY'
-              ? 'bg-amber-500/10 text-amber-400 border border-amber-500/30 font-bold'
-              : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
+              ? 'bg-[#D3E3FD] text-[#041E49] border border-[#A8C7FA]/50 dark:bg-blue-500/15 dark:text-[#A8C7FA] dark:border-blue-500/25 font-semibold shadow-sm'
+              : 'text-[#444746] hover:bg-[#F1F3F4] hover:text-[#1F1F1F] dark:text-[#C4C7C5] dark:hover:bg-[#242424] dark:hover:text-[#FFFFFF]'
           }`}
         >
           <div className="flex items-center space-x-3">
-            <Home className="w-4 h-4 text-amber-400" />
+            <Home className="w-4 h-4 text-[#0B57D0] dark:text-[#A8C7FA]" />
             <span>HOME</span>
           </div>
         </button>
@@ -227,14 +227,14 @@ export function Sidebar({ activeCategory, activeItemCode, onSelectMenuItem, isMo
         {/* 전체 요약 메뉴 (HOME 아래 배치) */}
         <button
           onClick={() => handleItemClick('HOME', 'SUMMARY')}
-          className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition cursor-pointer ${
+          className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-full text-sm font-medium transition cursor-pointer ${
             activeCategory === 'HOME' && activeItemCode === 'SUMMARY'
-              ? 'bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 font-bold'
-              : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
+              ? 'bg-[#D3E3FD] text-[#041E49] border border-[#A8C7FA]/50 dark:bg-blue-500/15 dark:text-[#A8C7FA] dark:border-blue-500/25 font-semibold shadow-sm'
+              : 'text-[#444746] hover:bg-[#F1F3F4] hover:text-[#1F1F1F] dark:text-[#C4C7C5] dark:hover:bg-[#242424] dark:hover:text-[#FFFFFF]'
           }`}
         >
           <div className="flex items-center space-x-3">
-            <LayoutDashboard className="w-4 h-4 text-indigo-400" />
+            <LayoutDashboard className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
             <span>전체 요약</span>
           </div>
         </button>
@@ -253,20 +253,20 @@ export function Sidebar({ activeCategory, activeItemCode, onSelectMenuItem, isMo
               {/* 대카테고리 토글 버튼 */}
               <button
                 onClick={() => toggleCategory(cat.category_code)}
-                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition ${
+                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition cursor-pointer ${
                   isCategoryActive
-                    ? 'bg-slate-800/80 light:bg-slate-200/90 text-amber-400 light:text-amber-700 font-semibold'
-                    : 'text-slate-300 light:text-slate-700 hover:bg-slate-800/40 light:hover:bg-slate-200/60 hover:text-white light:hover:text-slate-900'
+                    ? 'bg-[#F1F3F4] text-[#0B57D0] dark:bg-[#242424] dark:text-[#A8C7FA] font-semibold'
+                    : 'text-[#444746] hover:bg-[#F1F3F4] hover:text-[#1F1F1F] dark:text-[#C4C7C5] dark:hover:bg-[#242424] dark:hover:text-[#FFFFFF]'
                 }`}
               >
                 <div className="flex items-center space-x-3">
-                  <IconComp className="w-4 h-4 text-amber-400" />
+                  <IconComp className="w-4 h-4 text-[#0B57D0] dark:text-[#A8C7FA]" />
                   <span>{cat.category_name}</span>
                 </div>
                 {isOpen ? (
-                  <ChevronDown className="w-4 h-4 text-slate-400 light:text-slate-600" />
+                  <ChevronDown className="w-4 h-4 text-[#747775] dark:text-[#8E918F]" />
                 ) : (
-                  <ChevronRight className="w-4 h-4 text-slate-500 light:text-slate-500" />
+                  <ChevronRight className="w-4 h-4 text-[#747775] dark:text-[#8E918F]" />
                 )}
               </button>
 
@@ -274,14 +274,14 @@ export function Sidebar({ activeCategory, activeItemCode, onSelectMenuItem, isMo
               {isOpen && (
                 cat.isGrouped ? (
                   /* 관심종목 하위 서브 그룹 (국내 증시 / 미국 증시) */
-                  <div className="pl-3.5 pr-1 py-1 space-y-2.5 border-l-2 border-slate-800 light:border-slate-300 ml-4">
+                  <div className="pl-3 pr-1 py-1 space-y-2 border-l border-[#DADCE0] dark:border-[#333333] ml-4">
                     {cat.groups.map((group: any) => (
                       <div key={group.title} className="space-y-1">
                         <div className="flex items-center justify-between px-2 pt-1 pb-0.5">
-                          <span className="text-[11px] font-bold text-indigo-400 light:text-indigo-600 flex items-center gap-1">
+                          <span className="text-[11px] font-semibold text-[#0B57D0] dark:text-[#A8C7FA] flex items-center gap-1">
                             {group.title}
                           </span>
-                          <span className="text-[9px] font-mono font-bold px-1.5 py-0.2 rounded bg-indigo-500/10 text-indigo-300 light:text-indigo-700 border border-indigo-500/20">
+                          <span className="text-[9px] font-mono font-medium px-1.5 py-0.2 rounded-full bg-[#D3E3FD] text-[#041E49] dark:bg-blue-500/10 dark:text-blue-300 border border-[#A8C7FA]/40 dark:border-blue-500/20">
                             {group.badge}
                           </span>
                         </div>
@@ -294,10 +294,10 @@ export function Sidebar({ activeCategory, activeItemCode, onSelectMenuItem, isMo
                                 onClick={() =>
                                   handleItemClick(group.categoryCode, item.item_code, item.target_symbol)
                                 }
-                                className={`text-xs px-3 py-1.5 rounded-lg cursor-pointer transition font-medium flex items-center justify-between ${
+                                className={`text-xs px-3 py-1.5 rounded-full cursor-pointer transition font-medium flex items-center justify-between ${
                                   isItemActive
-                                    ? 'bg-amber-500/20 light:bg-amber-500/20 text-amber-300 light:text-amber-800 font-bold border border-amber-500/40 light:border-amber-500/50 shadow-sm'
-                                    : 'text-slate-400 light:text-slate-600 hover:text-slate-100 light:hover:text-slate-900 hover:bg-slate-800/50 light:hover:bg-slate-200/50'
+                                    ? 'bg-[#D3E3FD] text-[#041E49] border border-[#A8C7FA]/50 dark:bg-blue-500/15 dark:text-[#A8C7FA] dark:border-blue-500/25 font-semibold shadow-sm'
+                                    : 'text-[#444746] hover:bg-[#F1F3F4] hover:text-[#1F1F1F] dark:text-[#C4C7C5] dark:hover:bg-[#242424] dark:hover:text-[#FFFFFF]'
                                 }`}
                               >
                                 <span className="truncate">{item.item_name}</span>
@@ -310,7 +310,7 @@ export function Sidebar({ activeCategory, activeItemCode, onSelectMenuItem, isMo
                   </div>
                 ) : (
                   cat.items && cat.items.length > 0 && (
-                    <div className="pl-6 pr-2 py-1 space-y-1 border-l-2 border-slate-800 light:border-slate-300 ml-4">
+                    <div className="pl-3 pr-1 py-1 space-y-0.5 border-l border-[#DADCE0] dark:border-[#333333] ml-4">
                       {cat.items.map((item: any) => {
                         const isItemActive = activeItemCode === item.item_code;
                         return (
@@ -319,10 +319,10 @@ export function Sidebar({ activeCategory, activeItemCode, onSelectMenuItem, isMo
                             onClick={() =>
                               handleItemClick(cat.category_code, item.item_code, item.target_symbol)
                             }
-                            className={`text-xs px-3 py-2 rounded-lg cursor-pointer transition font-medium flex items-center justify-between ${
+                            className={`text-xs px-3 py-1.5 rounded-full cursor-pointer transition font-medium flex items-center justify-between ${
                               isItemActive
-                                ? 'bg-amber-500/20 light:bg-amber-500/20 text-amber-300 light:text-amber-800 font-bold border border-amber-500/40 light:border-amber-500/50 shadow-sm'
-                                : 'text-slate-400 light:text-slate-600 hover:text-slate-100 light:hover:text-slate-900 hover:bg-slate-800/50 light:hover:bg-slate-200/50'
+                                ? 'bg-[#D3E3FD] text-[#041E49] border border-[#A8C7FA]/50 dark:bg-blue-500/15 dark:text-[#A8C7FA] dark:border-blue-500/25 font-semibold shadow-sm'
+                                : 'text-[#444746] hover:bg-[#F1F3F4] hover:text-[#1F1F1F] dark:text-[#C4C7C5] dark:hover:bg-[#242424] dark:hover:text-[#FFFFFF]'
                             }`}
                           >
                             <span className="truncate">{item.item_name}</span>
@@ -341,8 +341,9 @@ export function Sidebar({ activeCategory, activeItemCode, onSelectMenuItem, isMo
       {/* 라이트 / 다크 테마 전환 토글 버튼 */}
       <div className="px-3 pt-2">
         <button
+          id="theme-toggle-btn"
           onClick={onToggleTheme}
-          className="w-full flex items-center justify-center space-x-2 py-2.5 px-3 rounded-xl text-xs font-bold transition bg-slate-800/90 light:bg-slate-200/90 hover:bg-slate-700 light:hover:bg-slate-300 text-slate-200 light:text-slate-800 border border-slate-700 light:border-slate-300 shadow-sm cursor-pointer"
+          className="w-full flex items-center justify-center space-x-2 py-2.5 px-4 rounded-full text-xs font-semibold transition bg-[#F1F3F4] hover:bg-[#E8EAED] text-[#1F1F1F] border border-[#DADCE0] dark:bg-[#242424] dark:hover:bg-[#2D2D2D] dark:text-[#E3E3E3] dark:border-[#333333] shadow-sm cursor-pointer"
           title="라이트/다크 테마 모드 전환"
         >
           {theme === 'dark' ? (
@@ -352,7 +353,7 @@ export function Sidebar({ activeCategory, activeItemCode, onSelectMenuItem, isMo
             </>
           ) : (
             <>
-              <Moon className="w-4 h-4 text-indigo-400" />
+              <Moon className="w-4 h-4 text-[#0B57D0]" />
               <span>🌙 다크 모드로 전환</span>
             </>
           )}
@@ -360,25 +361,25 @@ export function Sidebar({ activeCategory, activeItemCode, onSelectMenuItem, isMo
       </div>
 
       {/* 버그 제보 안내 카드 */}
-      <div className="p-3.5 m-3 bg-slate-950/80 rounded-2xl border border-slate-800 space-y-2">
+      <div className="p-3.5 m-3 bg-[#F8F9FA] dark:bg-[#1E1E1E] rounded-2xl border border-[#DADCE0] dark:border-[#333333] space-y-2 shadow-sm">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-bold text-amber-400 flex items-center gap-1.5">
-            <Bug className="w-3.5 h-3.5 text-rose-400" /> 버그 제보 & 문의
+          <span className="text-[11px] font-semibold text-[#0B57D0] dark:text-[#A8C7FA] flex items-center gap-1.5">
+            <Bug className="w-3.5 h-3.5 text-rose-500 dark:text-rose-400" /> 버그 제보 & 문의
           </span>
-          <span className="text-[9px] bg-rose-500/20 text-rose-300 font-bold px-1.5 py-0.5 rounded border border-rose-500/30">
+          <span className="text-[9px] bg-[#D3E3FD] text-[#041E49] dark:bg-blue-500/15 dark:text-[#A8C7FA] font-bold px-2 py-0.5 rounded-full border border-[#A8C7FA]/40 dark:border-blue-500/20">
             HELP
           </span>
         </div>
-        <p className="text-[11px] text-slate-400 leading-snug">
+        <p className="text-[11px] text-[#5F6368] dark:text-[#8E918F] leading-snug">
           기능 이상 또는 버그 발견 시 아래 이메일로 제보해 주세요.
         </p>
         <div className="flex items-center justify-between pt-1 font-mono text-[11px]">
           <a
             href="mailto:choisw1997@gmail.com"
-            className="text-amber-300 hover:text-amber-200 underline underline-offset-2 truncate font-semibold flex items-center gap-1"
+            className="text-[#0B57D0] dark:text-[#A8C7FA] hover:underline underline-offset-2 truncate font-medium flex items-center gap-1"
             title="이메일 보내기 (choisw1997@gmail.com)"
           >
-            <Mail className="w-3 h-3 text-amber-400 shrink-0" />
+            <Mail className="w-3 h-3 text-[#0B57D0] dark:text-[#A8C7FA] shrink-0" />
             <span className="truncate">choisw1997@gmail.com</span>
           </a>
           <button
@@ -387,17 +388,17 @@ export function Sidebar({ activeCategory, activeItemCode, onSelectMenuItem, isMo
               setCopiedEmail(true);
               setTimeout(() => setCopiedEmail(false), 2000);
             }}
-            className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300 transition flex items-center gap-1 shrink-0 cursor-pointer ml-1"
+            className="px-2 py-0.5 rounded-md bg-[#F1F3F4] hover:bg-[#E8EAED] text-[10px] text-[#444746] border border-[#DADCE0] dark:bg-white/10 dark:hover:bg-white/20 dark:text-[#C4C7C5] dark:border-transparent transition flex items-center gap-1 shrink-0 cursor-pointer ml-1"
             title="이메일 주소 복사"
           >
             {copiedEmail ? (
               <>
-                <Check className="w-3 h-3 text-emerald-400" />
-                <span className="text-emerald-400 font-bold">복사됨</span>
+                <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                <span className="text-emerald-600 dark:text-emerald-400 font-semibold">복사됨</span>
               </>
             ) : (
               <>
-                <Copy className="w-3 h-3 text-slate-400" />
+                <Copy className="w-3 h-3 text-[#747775] dark:text-white/60" />
                 <span>복사</span>
               </>
             )}
@@ -410,7 +411,7 @@ export function Sidebar({ activeCategory, activeItemCode, onSelectMenuItem, isMo
   return (
     <>
       {/* 1. PC 데스크탑 고정 사이드바 (화면 >= 1024px) */}
-      <aside className="hidden lg:flex w-64 bg-slate-900/60 border-r border-slate-800 flex-col shrink-0 min-h-[calc(100vh-4rem)]">
+      <aside className="hidden lg:flex w-64 bg-[#FFFFFF] dark:bg-[#161616] border-r border-[#DADCE0] dark:border-[#333333] flex-col shrink-0 min-h-[calc(100vh-4rem)]">
         {renderContent()}
       </aside>
 
@@ -420,11 +421,11 @@ export function Sidebar({ activeCategory, activeItemCode, onSelectMenuItem, isMo
           {/* 어두운 배경 오버레이 (클릭 시 닫힘) */}
           <div
             onClick={onCloseMobile}
-            className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm transition-opacity"
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
           />
 
           {/* 슬라이드 드로어 본체 */}
-          <div className="relative w-72 max-w-[82vw] bg-slate-900 border-r border-slate-800 h-full flex flex-col z-10 shadow-2xl animate-fadeIn">
+          <div className="relative w-72 max-w-[82vw] bg-[#FFFFFF] dark:bg-[#1E1E1E] border-r border-[#DADCE0] dark:border-[#333333] h-full flex flex-col z-10 shadow-2xl animate-fadeIn">
             {renderContent()}
           </div>
         </div>

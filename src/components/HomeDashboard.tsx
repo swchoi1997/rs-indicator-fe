@@ -375,32 +375,28 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate, initia
 
   if (homeView === 'CHOICE') {
     return (
-      <div className="w-full max-w-[1400px] mx-auto space-y-4 sm:space-y-8 animate-fadeIn pb-16 pt-1 sm:pt-4">
-        {/* 상단 브랜딩 & 인트로 헤더 (모바일에서는 아래 설명과 시간만 제외하고 원래 디자인 유지) */}
-        <div className="relative rounded-2xl sm:rounded-3xl bg-gradient-to-br from-slate-900/90 via-[#0D1527]/90 to-indigo-950/70 p-4 sm:p-8 border border-slate-800/80 shadow-xl sm:shadow-2xl overflow-hidden backdrop-blur-xl">
-          <div className="absolute top-0 right-0 w-80 h-80 bg-gradient-to-bl from-amber-500/10 via-rose-500/10 to-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
-
+      <div className="w-full max-w-[1400px] mx-auto space-y-4 sm:space-y-6 animate-fadeIn pb-16 pt-1 sm:pt-4">
+        {/* 상단 브랜딩 & 인트로 헤더 */}
+        <div className="relative rounded-2xl sm:rounded-3xl bg-[#FFFFFF] dark:bg-[#1E1E1E] p-5 sm:p-8 border border-[#DADCE0] dark:border-[#333333] shadow-sm overflow-hidden transition-colors">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 relative z-10">
-            <div className="space-y-1.5 sm:space-y-2 text-center sm:text-left">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-bold">
-                <Sparkles className="w-3.5 h-3.5 text-amber-400 animate-pulse" />
+            <div className="space-y-2 text-center sm:text-left">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D3E3FD] text-[#041E49] dark:bg-blue-500/10 dark:text-[#A8C7FA] border border-[#A8C7FA]/40 dark:border-blue-500/20 text-xs font-semibold">
+                <Sparkles className="w-3.5 h-3.5 text-[#0B57D0] dark:text-[#A8C7FA]" />
                 <span>스마트 마켓 인디케이터 트래커</span>
               </div>
 
-              <h1 className="text-lg sm:text-3xl lg:text-4xl font-black text-white tracking-tight">
-                원하는 방식으로 <span className="bg-clip-text text-transparent bg-gradient-to-r from-amber-400 via-rose-400 to-indigo-400">시장 분석</span>을 진행해 보세요
+              <h1 className="text-xl sm:text-3xl lg:text-4xl font-bold text-[#1F1F1F] dark:text-[#E3E3E3] tracking-tight">
+                원하는 방식으로 <span className="text-[#0B57D0] dark:text-[#A8C7FA]">시장 분석</span>을 진행해 보세요
               </h1>
 
-              {/* 아래 설명: 모바일에서는 숨김 (hidden sm:block) */}
-              <p className="hidden sm:block text-xs sm:text-sm text-slate-400 max-w-xl">
+              <p className="hidden sm:block text-xs sm:text-sm text-[#5F6368] dark:text-[#8E918F] max-w-xl leading-relaxed">
                 체계적인 단계별 정밀 분석을 시작하거나, 오늘 시장의 핵심 지표를 한눈에 요약 브리핑할 수 있습니다.
               </p>
             </div>
 
-            {/* 현재시간 뱃지: 모바일에서는 숨김 (hidden sm:flex) */}
             {lastRefreshedAt && (
-              <div className="hidden sm:flex items-center gap-1.5 bg-slate-950/80 px-3 py-1.5 rounded-xl border border-slate-800 text-xs font-mono text-emerald-400 shrink-0">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              <div className="hidden sm:flex items-center gap-2 bg-[#F1F3F4] dark:bg-[#242424] px-3.5 py-1.5 rounded-full border border-[#DADCE0] dark:border-[#333333] text-xs font-mono text-emerald-700 dark:text-emerald-400 shrink-0">
+                <span className="w-2 h-2 rounded-full bg-emerald-600 dark:bg-emerald-400"></span>
                 <span>현재시간 {lastRefreshedAt}</span>
               </div>
             )}
@@ -408,67 +404,63 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate, initia
         </div>
 
         {/* 2대 메인 선택 카드 그리드 */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-7">
-
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
           {/* Card 1: 1. 분석 시작하기 */}
           <div
             onClick={() => onNavigate('INVESTOR', 'FOREIGNER_2Y_CUM', 'FOREIGNER')}
-            className="group relative rounded-2xl sm:rounded-3xl bg-gradient-to-b from-slate-900/95 via-slate-900/90 to-amber-950/20 hover:to-amber-950/40 p-4 sm:p-8 border border-slate-800 hover:border-amber-500/60 shadow-xl hover:shadow-2xl hover:shadow-amber-500/10 transition-all duration-300 cursor-pointer flex flex-col justify-between overflow-hidden"
+            className="group relative rounded-2xl sm:rounded-3xl bg-[#FFFFFF] dark:bg-[#1E1E1E] hover:bg-[#F8F9FA] dark:hover:bg-[#242424] p-6 sm:p-8 border border-[#DADCE0] dark:border-[#333333] hover:border-[#0B57D0]/40 dark:hover:border-blue-500/40 shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer flex flex-col justify-between"
           >
-
-            <div className="absolute top-0 right-0 w-64 h-64 bg-amber-500/10 group-hover:bg-amber-500/20 rounded-full blur-3xl transition-all duration-300 pointer-events-none -z-0"></div>
-
             <div className="relative z-10 space-y-4 sm:space-y-5">
               <div className="flex items-center justify-between">
-                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-tr from-amber-500 to-rose-500 flex items-center justify-center text-white shadow-lg shadow-amber-500/30 group-hover:scale-110 transition-transform duration-300">
+                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#D3E3FD] dark:bg-blue-500/15 text-[#0B57D0] dark:text-[#A8C7FA] border border-[#A8C7FA]/40 dark:border-blue-500/25 flex items-center justify-center group-hover:scale-105 transition-transform">
                   <PlayCircle className="w-6 h-6 sm:w-7 sm:h-7" />
                 </div>
-                <span className="px-3 py-1 rounded-full text-xs font-extrabold bg-amber-500/15 text-amber-300 border border-amber-500/30 flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+                <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[#D3E3FD] text-[#041E49] dark:bg-blue-500/10 dark:text-[#A8C7FA] border border-[#A8C7FA]/40 dark:border-blue-500/20 flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-[#0B57D0] dark:bg-blue-400"></span>
                   <span>추천 분석 루틴</span>
                 </span>
               </div>
 
               <div className="space-y-1.5 sm:space-y-2">
-                <h2 className="text-xl sm:text-3xl font-black text-white tracking-tight group-hover:text-amber-300 transition-colors">
+                <h2 className="text-xl sm:text-2xl font-bold text-[#1F1F1F] dark:text-[#E3E3E3] tracking-tight group-hover:text-[#0B57D0] dark:group-hover:text-[#A8C7FA] transition-colors">
                   1. 분석 시작하기
                 </h2>
-                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                  국내 메이저 수급부터 거시경제, 시장 지수, 관심종목까지 준비된 <span className="text-amber-400 font-bold">정석적인 분석 루틴</span>을 차례대로 탐색합니다.
+                <p className="text-xs sm:text-sm text-[#5F6368] dark:text-[#8E918F] leading-relaxed">
+                  국내 메이저 수급부터 거시경제, 시장 지수, 관심종목까지 준비된 <span className="text-[#0B57D0] dark:text-[#A8C7FA] font-semibold">정석적인 분석 루틴</span>을 차례대로 탐색합니다.
                 </p>
               </div>
 
-              {/* 4단계 파이프라인 가이드 칩 (모바일에서는 간결함을 위해 숨김 hidden sm:block) */}
+              {/* 4단계 파이프라인 가이드 칩 */}
               <div className="hidden sm:block space-y-2 pt-2">
-                <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">탐색 프로세스</div>
+                <div className="text-[11px] font-semibold text-[#747775] dark:text-[#8E918F] uppercase tracking-wider">탐색 프로세스</div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-950/60 border border-slate-800/80 text-xs text-slate-300">
-                    <span className="w-5 h-5 rounded-full bg-rose-500/20 text-rose-400 font-black text-[11px] flex items-center justify-center shrink-0">1</span>
-                    <span className="font-semibold truncate">수급 분석 (외인 2년 & 4대주체)</span>
+                  <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-[#F1F3F4] dark:bg-[#242424] border border-[#DADCE0] dark:border-[#333333] text-xs text-[#1F1F1F] dark:text-[#E3E3E3]">
+                    <span className="w-5 h-5 rounded-full bg-red-500/15 text-red-600 dark:text-red-400 font-bold text-[11px] flex items-center justify-center shrink-0">1</span>
+                    <span className="font-medium truncate">수급 분석 (외인 2년 & 4대주체)</span>
                   </div>
-                  <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-950/60 border border-slate-800/80 text-xs text-slate-300">
-                    <span className="w-5 h-5 rounded-full bg-blue-500/20 text-blue-400 font-black text-[11px] flex items-center justify-center shrink-0">2</span>
-                    <span className="font-semibold truncate">거시 경제 (금리·환율·유가·금)</span>
+                  <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-[#F1F3F4] dark:bg-[#242424] border border-[#DADCE0] dark:border-[#333333] text-xs text-[#1F1F1F] dark:text-[#E3E3E3]">
+                    <span className="w-5 h-5 rounded-full bg-blue-500/15 text-blue-600 dark:text-blue-400 font-bold text-[11px] flex items-center justify-center shrink-0">2</span>
+                    <span className="font-medium truncate">거시 경제 (금리·환율·유가·금)</span>
                   </div>
-                  <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-950/60 border border-slate-800/80 text-xs text-slate-300">
-                    <span className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 font-black text-[11px] flex items-center justify-center shrink-0">3</span>
-                    <span className="font-semibold truncate">시장 지수 (코스피·나스닥 등)</span>
+                  <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-[#F1F3F4] dark:bg-[#242424] border border-[#DADCE0] dark:border-[#333333] text-xs text-[#1F1F1F] dark:text-[#E3E3E3]">
+                    <span className="w-5 h-5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold text-[11px] flex items-center justify-center shrink-0">3</span>
+                    <span className="font-medium truncate">시장 지수 (코스피·나스닥 등)</span>
                   </div>
-                  <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-950/60 border border-slate-800/80 text-xs text-slate-300">
-                    <span className="w-5 h-5 rounded-full bg-purple-500/20 text-purple-400 font-black text-[11px] flex items-center justify-center shrink-0">4</span>
-                    <span className="font-semibold truncate">관심 종목 (국내외 핵심 주도주)</span>
+                  <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-[#F1F3F4] dark:bg-[#242424] border border-[#DADCE0] dark:border-[#333333] text-xs text-[#1F1F1F] dark:text-[#E3E3E3]">
+                    <span className="w-5 h-5 rounded-full bg-purple-500/15 text-purple-600 dark:text-purple-400 font-bold text-[11px] flex items-center justify-center shrink-0">4</span>
+                    <span className="font-medium truncate">관심 종목 (국내외 핵심 주도주)</span>
                   </div>
                 </div>
               </div>
             </div>
 
-            <div className="relative z-10 pt-4 sm:pt-6 mt-4 sm:mt-6 border-t border-slate-800/80 flex items-center justify-between">
-              <span className="text-xs text-slate-400 font-medium group-hover:text-slate-200 transition-colors">
+            <div className="relative z-10 pt-4 sm:pt-6 mt-4 sm:mt-6 border-t border-[#DADCE0] dark:border-[#333333] flex items-center justify-between">
+              <span className="text-xs text-[#747775] dark:text-[#8E918F] font-medium group-hover:text-[#1F1F1F] dark:group-hover:text-[#FFFFFF] transition-colors">
                 외국인 2년 누적 지표부터 시작
               </span>
-              <div className="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 text-white font-extrabold text-xs sm:text-sm shadow-md shadow-amber-500/20 group-hover:shadow-amber-500/40 group-hover:scale-105 transition-all">
+              <div className="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl bg-[#0B57D0] hover:bg-[#174EA6] text-[#FFFFFF] font-semibold text-xs sm:text-sm shadow-sm group-hover:scale-105 transition-all">
                 <span>1단계부터 시작하기</span>
-                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
               </div>
             </div>
           </div>
@@ -479,55 +471,53 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate, initia
               setHomeView('SUMMARY');
               onNavigate('HOME', 'SUMMARY');
             }}
-            className="group relative rounded-2xl sm:rounded-3xl bg-gradient-to-b from-slate-900/95 via-slate-900/90 to-indigo-950/20 hover:to-indigo-950/40 p-5 sm:p-8 border border-slate-800 hover:border-indigo-500/60 shadow-xl hover:shadow-2xl hover:shadow-indigo-500/10 transition-all duration-300 cursor-pointer flex flex-col justify-between overflow-hidden"
+            className="group relative rounded-2xl sm:rounded-3xl bg-[#FFFFFF] dark:bg-[#1E1E1E] hover:bg-[#F8F9FA] dark:hover:bg-[#242424] p-6 sm:p-8 border border-[#DADCE0] dark:border-[#333333] hover:border-indigo-500/40 shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer flex flex-col justify-between"
           >
-            <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/10 group-hover:bg-indigo-500/20 rounded-full blur-3xl transition-all duration-300 pointer-events-none -z-0"></div>
-
             <div className="relative z-10 space-y-4 sm:space-y-5">
               <div className="flex items-center justify-between">
-                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-tr from-indigo-500 to-cyan-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/30 group-hover:scale-110 transition-transform duration-300">
+                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-500/25 flex items-center justify-center group-hover:scale-105 transition-transform">
                   <LayoutDashboard className="w-6 h-6 sm:w-7 sm:h-7" />
                 </div>
-                <span className="px-3 py-1 rounded-full text-xs font-extrabold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 flex items-center gap-1.5">
+                <span className="px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/20 flex items-center gap-1.5">
                   <span>실시간 모니터링</span>
                 </span>
               </div>
 
               <div className="space-y-1.5 sm:space-y-2">
-                <h2 className="text-xl sm:text-3xl font-black text-white tracking-tight group-hover:text-indigo-300 transition-colors">
+                <h2 className="text-xl sm:text-2xl font-bold text-[#1F1F1F] dark:text-[#E3E3E3] tracking-tight group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
                   2. 전체 요약보기
                 </h2>
-                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                  오늘의 수급 가집계, 주요 시장 지수, 거시경제 환율/금리/유가 및 관심종목의 최신 시세를 <span className="text-indigo-400 font-bold">한 화면에서 종합 브리핑</span>합니다.
+                <p className="text-xs sm:text-sm text-[#5F6368] dark:text-[#8E918F] leading-relaxed">
+                  오늘의 수급 가집계, 주요 시장 지수, 거시경제 환율/금리/유가 및 관심종목의 최신 시세를 <span className="text-indigo-600 dark:text-indigo-400 font-semibold">한 화면에서 종합 브리핑</span>합니다.
                 </p>
               </div>
 
-              {/* 주요 지표 스냅샷 (모바일에서는 간결함을 위해 숨김 hidden sm:block) */}
+              {/* 주요 지표 스냅샷 */}
               <div className="hidden sm:block space-y-2 pt-2">
-                <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">주요 지표 스냅샷</div>
+                <div className="text-[11px] font-semibold text-[#747775] dark:text-[#8E918F] uppercase tracking-wider">주요 지표 스냅샷</div>
 
                 <div className="grid grid-cols-2 gap-2">
-                  <div className="p-2.5 rounded-xl bg-slate-950/60 border border-slate-800/80">
-                    <div className="text-[10px] text-slate-400">코스피 외국인 2년 누적</div>
-                    <div className="text-sm font-black font-mono text-rose-400 truncate mt-0.5">
+                  <div className="p-2.5 rounded-xl bg-[#F1F3F4] dark:bg-[#242424] border border-[#DADCE0] dark:border-[#333333]">
+                    <div className="text-[10px] text-[#747775] dark:text-[#8E918F]">코스피 외국인 2년 누적</div>
+                    <div className="text-sm font-bold font-mono text-red-600 dark:text-red-400 truncate mt-0.5">
                       {foreign2YCum ? formatCurrencyCompact(foreign2YCum.latestCum) : '로딩중...'}
                     </div>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-slate-950/60 border border-slate-800/80">
-                    <div className="text-[10px] text-slate-400">원/달러 환율</div>
-                    <div className="text-sm font-black font-mono text-emerald-400 truncate mt-0.5">
+                  <div className="p-2.5 rounded-xl bg-[#F1F3F4] dark:bg-[#242424] border border-[#DADCE0] dark:border-[#333333]">
+                    <div className="text-[10px] text-[#747775] dark:text-[#8E918F]">원/달러 환율</div>
+                    <div className="text-sm font-bold font-mono text-emerald-600 dark:text-emerald-400 truncate mt-0.5">
                       {macroData['USDKRW'] ? `${Math.round(macroData['USDKRW'].currentValue).toLocaleString()}원` : '로딩중...'}
                     </div>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-slate-950/60 border border-slate-800/80">
-                    <div className="text-[10px] text-slate-400">코스피 (KOSPI)</div>
-                    <div className="text-sm font-black font-mono text-slate-200 truncate mt-0.5">
+                  <div className="p-2.5 rounded-xl bg-[#F1F3F4] dark:bg-[#242424] border border-[#DADCE0] dark:border-[#333333]">
+                    <div className="text-[10px] text-[#747775] dark:text-[#8E918F]">코스피 (KOSPI)</div>
+                    <div className="text-sm font-bold font-mono text-[#1F1F1F] dark:text-[#E3E3E3] truncate mt-0.5">
                       {indicesData['KOSPI'] ? `${indicesData['KOSPI'].currentValue.toLocaleString()}` : '로딩중...'}
                     </div>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-slate-950/60 border border-slate-800/80">
-                    <div className="text-[10px] text-slate-400">나스닥 (NASDAQ)</div>
-                    <div className="text-sm font-black font-mono text-slate-200 truncate mt-0.5">
+                  <div className="p-2.5 rounded-xl bg-[#F1F3F4] dark:bg-[#242424] border border-[#DADCE0] dark:border-[#333333]">
+                    <div className="text-[10px] text-[#747775] dark:text-[#8E918F]">나스닥 (NASDAQ)</div>
+                    <div className="text-sm font-bold font-mono text-[#1F1F1F] dark:text-[#E3E3E3] truncate mt-0.5">
                       {indicesData['NASDAQ'] ? `${indicesData['NASDAQ'].currentValue.toLocaleString()}` : '로딩중...'}
                     </div>
                   </div>
@@ -535,13 +525,13 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate, initia
               </div>
             </div>
 
-            <div className="relative z-10 pt-6 mt-6 border-t border-slate-800/80 flex items-center justify-between">
-              <span className="text-xs text-slate-400 font-medium group-hover:text-slate-200 transition-colors">
+            <div className="relative z-10 pt-6 mt-6 border-t border-[#DADCE0] dark:border-[#333333] flex items-center justify-between">
+              <span className="text-xs text-[#747775] dark:text-[#8E918F] font-medium group-hover:text-[#1F1F1F] dark:group-hover:text-[#FFFFFF] transition-colors">
                 모든 지표 한눈에 브리핑
               </span>
-              <div className="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-600 text-white font-extrabold text-xs sm:text-sm shadow-md shadow-indigo-500/20 group-hover:shadow-indigo-500/40 group-hover:scale-105 transition-all">
+              <div className="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-[#FFFFFF] font-semibold text-xs sm:text-sm shadow-sm group-hover:scale-105 transition-all">
                 <span>전체 요약 펼쳐보기</span>
-                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
               </div>
             </div>
           </div>
@@ -551,34 +541,31 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate, initia
   }
 
   return (
-    <div className="w-full max-w-[1536px] mx-auto space-y-2 sm:space-y-5 animate-fadeIn pb-4 sm:pb-12">
+    <div className="w-full max-w-[1536px] mx-auto space-y-3 sm:space-y-6 animate-fadeIn pb-4 sm:pb-12">
       {/* 🌟 1. 전체 요약보기 모드 상단 헤더 & 뒤로가기 네비게이션 */}
-      <div className="relative rounded-xl sm:rounded-3xl bg-gradient-to-br from-slate-900 via-[#0E1626] to-indigo-950/70 p-2 sm:p-5 border border-slate-800 shadow-xl overflow-hidden">
-        <div className="absolute top-0 right-0 w-60 sm:w-80 h-60 sm:h-80 bg-gradient-to-bl from-rose-500/10 via-amber-500/10 to-transparent rounded-full blur-3xl pointer-events-none -z-10"></div>
-        <div className="absolute bottom-0 left-0 w-40 sm:w-60 h-40 sm:h-60 bg-indigo-500/10 rounded-full blur-2xl pointer-events-none -z-10"></div>
-
-        <div className="flex flex-col gap-1.5 sm:gap-3.5">
+      <div className="relative rounded-2xl bg-[#FFFFFF] dark:bg-[#1E1E1E] p-3 sm:p-5 border border-[#DADCE0] dark:border-[#333333] shadow-sm overflow-hidden transition-colors">
+        <div className="flex flex-col gap-2 sm:gap-3.5">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 sm:gap-3">
+            <div className="flex items-center gap-2 sm:gap-3">
               <button
                 onClick={() => {
                   setHomeView('CHOICE');
                   onNavigate('HOME', 'HOME');
                 }}
-                className="p-1 sm:p-2 rounded-lg sm:rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700/80 transition flex items-center gap-1.5 text-xs font-bold cursor-pointer"
+                className="p-1.5 sm:p-2 rounded-xl bg-[#F1F3F4] hover:bg-[#E8EAED] text-[#444746] dark:bg-[#242424] dark:hover:bg-[#2D2D2D] dark:text-[#E3E3E3] border border-[#DADCE0] dark:border-[#333333] transition flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
                 title="메인 선택 화면으로 돌아가기"
               >
                 <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 <span className="hidden sm:inline">선택 화면으로 돌아가기</span>
               </button>
-              <div className="flex items-center gap-1.5 sm:gap-2">
-                <div className="w-6 h-6 sm:w-9 sm:h-9 rounded-lg sm:rounded-2xl bg-gradient-to-tr from-indigo-500 to-cyan-500 flex items-center justify-center shadow-md shadow-indigo-500/30">
-                  <LayoutDashboard className="w-3 h-3 sm:w-5 sm:h-5 text-white" />
+              <div className="flex items-center gap-2">
+                <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-500/25 flex items-center justify-center">
+                  <LayoutDashboard className="w-3.5 h-3.5 sm:w-5 sm:h-5" />
                 </div>
                 <div>
-                  <h1 className="text-xs sm:text-xl font-extrabold text-white tracking-tight flex items-center gap-1 sm:gap-2">
+                  <h1 className="text-sm sm:text-lg font-bold text-[#1F1F1F] dark:text-[#E3E3E3] tracking-tight flex items-center gap-1.5 sm:gap-2">
                     <span>2. 전체 요약보기</span>
-                    <span className="text-[8.5px] sm:text-[10px] font-bold px-1.5 py-0.2 sm:px-2 sm:py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                    <span className="text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/20">
                       SUMMARY
                     </span>
                   </h1>
@@ -589,24 +576,24 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate, initia
             <div className="flex items-center gap-1.5 sm:gap-2">
               <button
                 onClick={() => onNavigate('INVESTOR', 'FOREIGNER_2Y_CUM', 'FOREIGNER')}
-                className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500/20 to-rose-500/20 hover:from-amber-500/30 hover:to-rose-500/30 border border-amber-500/40 text-amber-300 text-xs font-extrabold transition cursor-pointer"
+                className="hidden md:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#D3E3FD] text-[#041E49] hover:bg-[#C2E7FF] dark:bg-blue-500/10 dark:hover:bg-blue-500/20 dark:text-[#A8C7FA] border border-[#A8C7FA]/40 dark:border-blue-500/25 text-xs font-semibold transition cursor-pointer"
               >
-                <PlayCircle className="w-3.5 h-3.5 text-amber-400" />
+                <PlayCircle className="w-3.5 h-3.5 text-[#0B57D0] dark:text-[#A8C7FA]" />
                 <span>1. 분석 시작하기 바로가기</span>
               </button>
               {lastRefreshedAt && (
-                <div className="flex items-center gap-1 bg-slate-950/80 px-1.5 py-0.5 sm:px-2.5 sm:py-1 rounded-md sm:rounded-xl border border-slate-800 text-[9px] sm:text-[10.5px] font-mono text-emerald-400">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                <div className="flex items-center gap-1.5 bg-[#F1F3F4] dark:bg-[#242424] px-2.5 py-1 rounded-full border border-[#DADCE0] dark:border-[#333333] text-[9.5px] sm:text-[11px] font-mono text-emerald-700 dark:text-emerald-400">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400"></span>
                   <span>{lastRefreshedAt}</span>
                 </div>
               )}
               <button
                 onClick={fetchHomeData}
                 disabled={loading}
-                className="p-1 sm:p-1.5 rounded-md sm:rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700/80 transition cursor-pointer disabled:opacity-50"
+                className="p-1.5 sm:p-2 rounded-xl bg-[#F1F3F4] hover:bg-[#E8EAED] text-[#444746] dark:bg-[#242424] dark:hover:bg-[#2D2D2D] dark:text-[#E3E3E3] border border-[#DADCE0] dark:border-[#333333] transition cursor-pointer disabled:opacity-50"
                 title="데이터 새로고침"
               >
-                <RefreshCw className={`w-3 h-3 sm:w-3.5 sm:h-3.5 ${loading ? 'animate-spin text-amber-400' : ''}`} />
+                <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#0B57D0]' : ''}`} />
               </button>
             </div>
           </div>
@@ -617,64 +604,64 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate, initia
       {/* 📊 2. 수급분석 하이라이트 (외인 2년 누적 & 당일 주체별) */}
       <div className="space-y-1.5 sm:space-y-3">
         <div className="flex items-center justify-between px-0.5">
-          <div className="flex items-center gap-1.5 sm:gap-2">
-            <Briefcase className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-rose-400" />
-            <h2 className="text-xs sm:text-base font-extrabold text-slate-100">
+          <div className="flex items-center gap-2">
+            <Briefcase className="w-4 h-4 text-[#0B57D0] dark:text-[#A8C7FA]" />
+            <h2 className="text-xs sm:text-base font-bold text-[#1F1F1F] dark:text-[#E3E3E3]">
               수급 하이라이트
             </h2>
           </div>
           <button
             onClick={() => onNavigate('INVESTOR', 'FOREIGNER_2Y_CUM', 'FOREIGNER')}
-            className="text-[10px] sm:text-xs text-indigo-400 hover:text-indigo-300 font-bold flex items-center gap-0.5 cursor-pointer"
+            className="text-xs text-[#0B57D0] dark:text-[#A8C7FA] hover:underline font-medium flex items-center gap-0.5 cursor-pointer"
           >
             <span>상세보기</span>
-            <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+            <ChevronRight className="w-3.5 h-3.5" />
           </button>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-1.5 sm:gap-4">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 sm:gap-4">
           {/* 1) 외국인 2년 순 누적금액 (대형 메인 지표) */}
           <div
             onClick={() => onNavigate('INVESTOR', 'FOREIGNER_2Y_CUM', 'FOREIGNER')}
-            className="bg-slate-900/90 hover:bg-slate-850 rounded-xl sm:rounded-3xl border border-slate-800 hover:border-rose-500/40 shadow-lg transition-all cursor-pointer group flex flex-col justify-between overflow-hidden"
+            className="bg-[#FFFFFF] dark:bg-[#1E1E1E] hover:bg-[#F8F9FA] dark:hover:bg-[#242424] rounded-2xl border border-[#DADCE0] dark:border-[#333333] shadow-sm hover:shadow-md transition-all cursor-pointer group flex flex-col justify-between overflow-hidden"
           >
-            <div className="p-2 sm:p-5 pb-0 sm:pb-1">
-              <div className="flex items-center justify-between mb-0.5 sm:mb-2">
-                <span className="text-[10.5px] sm:text-sm font-extrabold text-slate-300 flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-rose-500 animate-pulse"></span>
+            <div className="p-3 sm:p-5 pb-0 sm:pb-1">
+              <div className="flex items-center justify-between mb-1 sm:mb-2">
+                <span className="text-xs sm:text-sm font-semibold text-[#1F1F1F] dark:text-[#E3E3E3] flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-red-500"></span>
                   <span>외국인 2년 누적 순매수 (KOSPI)</span>
                 </span>
                 <div className="flex items-center gap-1 sm:gap-1.5">
                   {foreign2YCum && (
                     <span
-                      className={`text-[8.5px] sm:text-[10.5px] font-bold font-mono px-1.5 py-0.2 sm:px-2 sm:py-0.5 rounded-full border ${
+                      className={`text-[9px] sm:text-[11px] font-bold font-mono px-2 py-0.5 rounded-full border ${
                         foreign2YCum.weeklyDiff >= 0
-                          ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
-                          : 'bg-blue-500/15 text-blue-400 border-blue-500/30'
+                          ? 'bg-[#F9DEDC] text-[#B3261E] border-[#F9DEDC] dark:bg-red-500/15 dark:text-red-400 dark:border-red-500/25'
+                          : 'bg-[#D3E3FD] text-[#0B57D0] border-[#D3E3FD] dark:bg-blue-500/15 dark:text-blue-400 dark:border-blue-500/25'
                       }`}
                     >
                       {foreign2YCum.weeklyDiff >= 0 ? '▲ ' : '▼ '}{formatCurrencyCompact(foreign2YCum.weeklyDiff)}
                     </span>
                   )}
-                  <ExternalLink className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-slate-400 group-hover:text-rose-400" />
+                  <ExternalLink className="w-3 h-3 text-[#747775] dark:text-[#8E918F] group-hover:text-[#0B57D0] dark:group-hover:text-[#A8C7FA]" />
                 </div>
               </div>
 
-              <div className="my-0.5 sm:my-1.5">
-                <div className="text-base sm:text-3xl font-black font-mono text-white tracking-tight">
+              <div className="my-1 sm:my-2">
+                <div className="text-lg sm:text-3xl font-bold font-mono text-[#1F1F1F] dark:text-[#E3E3E3] tracking-tight">
                   {foreign2YCum ? formatCurrencyDetail(foreign2YCum.latestCum) : '-'}
                 </div>
               </div>
 
-              <div className="pt-1 sm:pt-2 border-t border-slate-800/80 flex items-center justify-between text-[9px] sm:text-xs">
-                <span className="text-slate-400 font-mono">지난주 종가 대비</span>
+              <div className="pt-2 border-t border-[#DADCE0] dark:border-[#333333] flex items-center justify-between text-[10px] sm:text-xs">
+                <span className="text-[#747775] dark:text-[#8E918F] font-mono">지난주 종가 대비</span>
                 {foreign2YCum && (
                   <span
-                    className={`font-bold font-mono flex items-center gap-0.5 sm:gap-1 ${
-                      foreign2YCum.weeklyDiff >= 0 ? 'text-rose-400' : 'text-blue-400'
+                    className={`font-semibold font-mono flex items-center gap-1 ${
+                      foreign2YCum.weeklyDiff >= 0 ? 'text-red-600 dark:text-red-400' : 'text-blue-600 dark:text-blue-400'
                     }`}
                   >
-                    {foreign2YCum.weeklyDiff >= 0 ? <TrendingUp className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5" /> : <TrendingDown className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5" />}
+                    {foreign2YCum.weeklyDiff >= 0 ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
                     <span>{formatCurrencyDetail(foreign2YCum.weeklyDiff)}</span>
                   </span>
                 )}
@@ -683,7 +670,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate, initia
 
             {/* Full-width Wave Chart at bottom */}
             {foreign2YCum?.sparkline && (
-              <div className="w-full pt-1 sm:pt-1.5 -mb-1">
+              <div className="w-full pt-2 -mb-1">
                 <Sparkline
                   data={foreign2YCum.sparkline}
                   width="100%"
@@ -700,40 +687,39 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate, initia
           {/* 2) 오늘 당일 코스피 주체별 순매수 (모바일 4열 컴팩트 배치) */}
           <div
             onClick={() => onNavigate('INVESTOR', 'INVESTOR_DAILY_NET', 'KOSPI')}
-            className="bg-slate-900/90 hover:bg-slate-850 p-2 sm:p-5 rounded-xl sm:rounded-3xl border border-slate-800 hover:border-indigo-500/40 shadow-lg transition-all cursor-pointer group flex flex-col justify-between"
+            className="bg-[#FFFFFF] dark:bg-[#1E1E1E] hover:bg-[#F8F9FA] dark:hover:bg-[#242424] p-3 sm:p-5 rounded-2xl border border-[#DADCE0] dark:border-[#333333] shadow-sm hover:shadow-md transition-all cursor-pointer group flex flex-col justify-between"
           >
-            <div className="flex items-center justify-between mb-1 sm:mb-2">
-              <span className="text-[10.5px] sm:text-sm font-extrabold text-slate-300 flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-indigo-500 animate-pulse"></span>
+            <div className="flex items-center justify-between mb-1.5 sm:mb-2">
+              <span className="text-xs sm:text-sm font-semibold text-[#1F1F1F] dark:text-[#E3E3E3] flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-blue-500"></span>
                 <span>오늘 코스피 주체별 순매수</span>
               </span>
-              <span className="text-[8.5px] sm:text-xs font-mono text-slate-400 flex items-center gap-1">
+              <span className="text-[9px] sm:text-xs font-mono text-[#747775] dark:text-[#8E918F] flex items-center gap-1">
                 <span>{todayNetFlow?.lastSync || todayNetFlow?.dt || '오늘'}</span>
-                <ExternalLink className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-slate-400 group-hover:text-indigo-400" />
+                <ExternalLink className="w-3 h-3 text-[#747775] dark:text-[#8E918F] group-hover:text-[#0B57D0] dark:group-hover:text-[#A8C7FA]" />
               </span>
             </div>
 
-            {/* 4대 주체 4열 분할 그리드 (모바일 1열 4분할로 스크롤 없이 한눈에 조망) */}
-            <div className="grid grid-cols-4 gap-1 sm:gap-2 py-0.5">
+            {/* 4대 주체 4열 분할 그리드 */}
+            <div className="grid grid-cols-4 gap-1.5 sm:gap-2 py-0.5">
               {/* 외국인 */}
               <div
-                className={`rounded-lg sm:rounded-2xl border flex flex-col justify-between overflow-hidden ${
+                className={`rounded-xl border flex flex-col justify-between overflow-hidden ${
                   (todayNetFlow?.foreigner || 0) >= 0
-                    ? 'bg-rose-500/10 border-rose-500/25 text-rose-400'
-                    : 'bg-blue-500/10 border-blue-500/25 text-blue-400'
+                    ? 'bg-[#F9DEDC] border-[#F9DEDC] text-[#B3261E] dark:bg-red-500/10 dark:border-red-500/20 dark:text-red-400'
+                    : 'bg-[#D3E3FD] border-[#D3E3FD] text-[#0B57D0] dark:bg-blue-500/10 dark:border-blue-500/20 dark:text-blue-400'
                 }`}
               >
                 <div className="p-1.5 sm:p-2.5 pb-0">
-                  <div className="text-[9px] sm:text-[11px] font-bold text-slate-300 mb-0.5 truncate">
-                    <span className="sm:hidden">🔴 외인</span>
-                    <span className="hidden sm:inline">🔴 외국인</span>
+                  <div className="text-[9px] sm:text-[11px] font-semibold text-[#444746] dark:text-[#C4C7C5] mb-0.5 truncate">
+                    <span>외인</span>
                   </div>
-                  <span className="text-[9.5px] sm:text-base font-black font-mono truncate block">
+                  <span className="text-[10px] sm:text-base font-bold font-mono truncate block">
                     {todayNetFlow ? formatCurrencyCompact(todayNetFlow.foreigner) : '-'}
                   </span>
                 </div>
                 {todayNetFlow?.sparklines?.foreigner && (
-                  <div className="w-full pt-0.5 sm:pt-1 -mb-0.5">
+                  <div className="w-full pt-1 -mb-0.5">
                     <Sparkline
                       data={todayNetFlow.sparklines.foreigner}
                       width="100%"
@@ -749,22 +735,22 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate, initia
 
               {/* 기관 */}
               <div
-                className={`rounded-lg sm:rounded-2xl border flex flex-col justify-between overflow-hidden ${
+                className={`rounded-xl border flex flex-col justify-between overflow-hidden ${
                   (todayNetFlow?.institution || 0) >= 0
-                    ? 'bg-rose-500/10 border-rose-500/25 text-rose-400'
-                    : 'bg-blue-500/10 border-blue-500/25 text-blue-400'
+                    ? 'bg-[#F9DEDC] border-[#F9DEDC] text-[#B3261E] dark:bg-red-500/10 dark:border-red-500/20 dark:text-red-400'
+                    : 'bg-[#D3E3FD] border-[#D3E3FD] text-[#0B57D0] dark:bg-blue-500/10 dark:border-blue-500/20 dark:text-blue-400'
                 }`}
               >
                 <div className="p-1.5 sm:p-2.5 pb-0">
-                  <div className="text-[9px] sm:text-[11px] font-bold text-slate-300 mb-0.5 truncate">
-                    <span>🏢 기관</span>
+                  <div className="text-[9px] sm:text-[11px] font-semibold text-[#444746] dark:text-[#C4C7C5] mb-0.5 truncate">
+                    <span>기관</span>
                   </div>
-                  <span className="text-[9.5px] sm:text-base font-black font-mono truncate block">
+                  <span className="text-[10px] sm:text-base font-bold font-mono truncate block">
                     {todayNetFlow ? formatCurrencyCompact(todayNetFlow.institution) : '-'}
                   </span>
                 </div>
                 {todayNetFlow?.sparklines?.institution && (
-                  <div className="w-full pt-0.5 sm:pt-1 -mb-0.5">
+                  <div className="w-full pt-1 -mb-0.5">
                     <Sparkline
                       data={todayNetFlow.sparklines.institution}
                       width="100%"
@@ -780,22 +766,22 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate, initia
 
               {/* 개인 */}
               <div
-                className={`rounded-lg sm:rounded-2xl border flex flex-col justify-between overflow-hidden ${
+                className={`rounded-xl border flex flex-col justify-between overflow-hidden ${
                   (todayNetFlow?.individual || 0) >= 0
-                    ? 'bg-rose-500/10 border-rose-500/25 text-rose-400'
-                    : 'bg-blue-500/10 border-blue-500/25 text-blue-400'
+                    ? 'bg-[#F9DEDC] border-[#F9DEDC] text-[#B3261E] dark:bg-red-500/10 dark:border-red-500/20 dark:text-red-400'
+                    : 'bg-[#D3E3FD] border-[#D3E3FD] text-[#0B57D0] dark:bg-blue-500/10 dark:border-blue-500/20 dark:text-blue-400'
                 }`}
               >
                 <div className="p-1.5 sm:p-2.5 pb-0">
-                  <div className="text-[9px] sm:text-[11px] font-bold text-slate-300 mb-0.5 truncate">
-                    <span>👤 개인</span>
+                  <div className="text-[9px] sm:text-[11px] font-semibold text-[#444746] dark:text-[#C4C7C5] mb-0.5 truncate">
+                    <span>개인</span>
                   </div>
-                  <span className="text-[9.5px] sm:text-base font-black font-mono truncate block">
+                  <span className="text-[10px] sm:text-base font-bold font-mono truncate block">
                     {todayNetFlow ? formatCurrencyCompact(todayNetFlow.individual) : '-'}
                   </span>
                 </div>
                 {todayNetFlow?.sparklines?.individual && (
-                  <div className="w-full pt-0.5 sm:pt-1 -mb-0.5">
+                  <div className="w-full pt-1 -mb-0.5">
                     <Sparkline
                       data={todayNetFlow.sparklines.individual}
                       width="100%"
@@ -811,22 +797,22 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate, initia
 
               {/* 연기금 */}
               <div
-                className={`rounded-lg sm:rounded-2xl border flex flex-col justify-between overflow-hidden ${
+                className={`rounded-xl border flex flex-col justify-between overflow-hidden ${
                   (todayNetFlow?.pension || 0) >= 0
-                    ? 'bg-rose-500/10 border-rose-500/25 text-rose-400'
-                    : 'bg-blue-500/10 border-blue-500/25 text-blue-400'
+                    ? 'bg-[#F9DEDC] border-[#F9DEDC] text-[#B3261E] dark:bg-red-500/10 dark:border-red-500/20 dark:text-red-400'
+                    : 'bg-[#D3E3FD] border-[#D3E3FD] text-[#0B57D0] dark:bg-blue-500/10 dark:border-blue-500/20 dark:text-blue-400'
                 }`}
               >
                 <div className="p-1.5 sm:p-2.5 pb-0">
-                  <div className="text-[9px] sm:text-[11px] font-bold text-slate-300 mb-0.5 truncate">
-                    <span>🏛️ 연기금</span>
+                  <div className="text-[9px] sm:text-[11px] font-semibold text-[#444746] dark:text-[#C4C7C5] mb-0.5 truncate">
+                    <span>연기금</span>
                   </div>
-                  <span className="text-[9.5px] sm:text-base font-black font-mono truncate block">
+                  <span className="text-[10px] sm:text-base font-bold font-mono truncate block">
                     {todayNetFlow ? formatCurrencyCompact(todayNetFlow.pension) : '-'}
                   </span>
                 </div>
                 {todayNetFlow?.sparklines?.pension && (
-                  <div className="w-full pt-0.5 sm:pt-1 -mb-0.5">
+                  <div className="w-full pt-1 -mb-0.5">
                     <Sparkline
                       data={todayNetFlow.sparklines.pension}
                       width="100%"
@@ -841,11 +827,11 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate, initia
               </div>
             </div>
 
-            <div className="pt-1 sm:pt-2 border-t border-slate-800/80 flex items-center justify-between text-[8.5px] sm:text-xs">
-              <span className="text-slate-400 font-mono">장중 5분 집계</span>
-              <span className="text-indigo-400 hover:text-indigo-300 font-bold flex items-center gap-0.5">
+            <div className="pt-2 border-t border-[#DADCE0] dark:border-[#333333] flex items-center justify-between text-[9px] sm:text-xs">
+              <span className="text-[#747775] dark:text-[#8E918F] font-mono">장중 5분 집계</span>
+              <span className="text-[#0B57D0] dark:text-[#A8C7FA] hover:underline font-medium flex items-center gap-0.5">
                 <span>당일 차트</span>
-                <ChevronRight className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5" />
+                <ChevronRight className="w-3.5 h-3.5" />
               </span>
             </div>
           </div>
@@ -855,46 +841,46 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate, initia
       {/* 📈 3. 주요 시장 지수 (모바일 2x2 그리드 / PC 가로 스크롤 트랙) */}
       <div className="space-y-1.5 sm:space-y-3">
         <div className="flex flex-col xs:flex-row xs:items-center justify-between gap-1.5 sm:gap-2 px-0.5">
-          <div className="flex items-center gap-1.5 sm:gap-2">
-            <Activity className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400" />
-            <h2 className="text-xs sm:text-base font-extrabold text-slate-100 flex items-center gap-1 sm:gap-1.5">
+          <div className="flex items-center gap-2">
+            <Activity className="w-4 h-4 text-[#0B57D0] dark:text-[#A8C7FA]" />
+            <h2 className="text-xs sm:text-base font-bold text-[#1F1F1F] dark:text-[#E3E3E3] flex items-center gap-1.5">
               <span>주요 시장 지수</span>
-              <span className="text-[9.5px] sm:text-xs font-normal text-slate-400">
+              <span className="text-[10px] sm:text-xs font-normal text-[#747775] dark:text-[#8E918F]">
                 (최근 30일)
               </span>
             </h2>
           </div>
 
           {/* 초깔끔 세그먼트 토글 스위치 */}
-          <div className="flex items-center bg-slate-950 p-0.5 sm:p-1 rounded-lg sm:rounded-2xl border border-slate-800 text-[9.5px] sm:text-xs self-start xs:self-auto shadow-inner">
+          <div className="flex items-center bg-[#F1F3F4] dark:bg-[#242424] p-0.5 sm:p-1 rounded-full border border-[#DADCE0] dark:border-[#333333] text-[10px] sm:text-xs self-start xs:self-auto shadow-sm">
             <button
               onClick={() => setMarketPriorityMode('AUTO')}
-              className={`px-1.5 py-0.2 sm:px-2.5 sm:py-1 rounded-md sm:rounded-xl font-extrabold transition flex items-center gap-1 cursor-pointer ${
+              className={`px-2.5 py-1 rounded-full font-medium transition flex items-center gap-1 cursor-pointer ${
                 marketPriorityMode === 'AUTO'
-                  ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30 shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-[#0B57D0] text-[#FFFFFF] shadow-sm font-semibold'
+                  : 'text-[#444746] dark:text-[#C4C7C5] hover:text-[#1F1F1F] dark:hover:text-[#FFFFFF]'
               }`}
             >
-              {isUsTimeActive ? <Moon className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-indigo-400" /> : <Sun className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-amber-400" />}
+              {isUsTimeActive ? <Moon className="w-3 h-3" /> : <Sun className="w-3 h-3" />}
               <span className="sm:hidden">자동</span>
               <span className="hidden sm:inline">자동 ({isUsTimeActive ? '미국장 🌙' : '한국장 ☀️'})</span>
             </button>
             <button
               onClick={() => setMarketPriorityMode('KR')}
-              className={`px-1.5 py-0.2 sm:px-2.5 sm:py-1 rounded-md sm:rounded-xl font-extrabold transition cursor-pointer ${
+              className={`px-2.5 py-1 rounded-full font-medium transition cursor-pointer ${
                 marketPriorityMode === 'KR'
-                  ? 'bg-indigo-600 text-white shadow-md'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-[#0B57D0] text-[#FFFFFF] shadow-sm font-semibold'
+                  : 'text-[#444746] dark:text-[#C4C7C5] hover:text-[#1F1F1F] dark:hover:text-[#FFFFFF]'
               }`}
             >
               🇰🇷 한국
             </button>
             <button
               onClick={() => setMarketPriorityMode('US')}
-              className={`px-1.5 py-0.2 sm:px-2.5 sm:py-1 rounded-md sm:rounded-xl font-extrabold transition cursor-pointer ${
+              className={`px-2.5 py-1 rounded-full font-medium transition cursor-pointer ${
                 marketPriorityMode === 'US'
-                  ? 'bg-indigo-600 text-white shadow-md'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-[#0B57D0] text-[#FFFFFF] shadow-sm font-semibold'
+                  : 'text-[#444746] dark:text-[#C4C7C5] hover:text-[#1F1F1F] dark:hover:text-[#FFFFFF]'
               }`}
             >
               🇺🇸 미국
@@ -902,8 +888,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate, initia
           </div>
         </div>
 
-        {/* 4대 시장 지수: 모바일에서는 2x2 컴팩트 그리드로 스크롤 없이 4개 지수 동시 조망 */}
-        <div className="grid grid-cols-2 gap-1.5 sm:flex sm:items-stretch sm:gap-3 sm:overflow-x-auto pb-0.5">
+        {/* 4대 시장 지수: 모바일 2x2 / PC 가로 flex */}
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:items-stretch sm:gap-3 sm:overflow-x-auto pb-0.5">
           {(isUsPrioritized
             ? ['NASDAQ', 'SNP500', 'KOSPI', 'KOSDAQ']
             : ['KOSPI', 'KOSDAQ', 'NASDAQ', 'SNP500']
@@ -920,46 +906,46 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate, initia
                   const navItem = code === 'SNP500' ? 'S&P500' : code;
                   onNavigate('MARKET', navItem, navSymbol);
                 }}
-                className={`min-w-0 sm:min-w-[215px] sm:flex-1 shrink-0 snap-start rounded-xl sm:rounded-2xl border transition-all cursor-pointer group flex flex-col justify-between overflow-hidden relative ${
+                className={`min-w-0 sm:min-w-[215px] sm:flex-1 shrink-0 snap-start rounded-2xl border transition-all cursor-pointer group flex flex-col justify-between overflow-hidden relative ${
                   isHighPriority
-                    ? 'bg-slate-900/95 border-indigo-500/40 shadow-xl shadow-indigo-950/20 hover:border-indigo-400'
-                    : 'bg-slate-900/75 border-slate-800/80 hover:border-slate-700 opacity-90 hover:opacity-100'
+                    ? 'bg-[#FFFFFF] dark:bg-[#1E1E1E] border-[#0B57D0]/30 dark:border-blue-500/30 shadow-sm hover:shadow-md hover:border-[#0B57D0]'
+                    : 'bg-[#FFFFFF] dark:bg-[#1E1E1E] border-[#DADCE0] dark:border-[#333333] hover:border-[#BDC1C6] dark:hover:border-white/20 shadow-sm'
                 }`}
               >
-                <div className="p-2 sm:p-4 pb-0">
-                  <div className="flex items-center justify-between mb-0.5 sm:mb-1.5">
-                    <span className="text-[10px] sm:text-sm font-extrabold text-slate-200 group-hover:text-amber-300 transition-colors flex items-center gap-1 truncate">
+                <div className="p-3 sm:p-4 pb-0">
+                  <div className="flex items-center justify-between mb-1 sm:mb-1.5">
+                    <span className="text-[11px] sm:text-sm font-semibold text-[#1F1F1F] dark:text-[#E3E3E3] group-hover:text-[#0B57D0] dark:group-hover:text-[#A8C7FA] transition-colors flex items-center gap-1 truncate">
                       <span>{data?.flag || (code.startsWith('K') ? '🇰🇷' : '🇺🇸')}</span>
                       <span>{data?.title || code}</span>
                     </span>
                     {data ? (
                       <span
-                        className={`text-[8px] sm:text-[10px] font-black font-mono px-1.5 py-0.2 sm:px-2 sm:py-0.5 rounded-full border ${
+                        className={`text-[8.5px] sm:text-[10px] font-bold font-mono px-2 py-0.5 rounded-full border ${
                           isUp
-                            ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
-                            : 'bg-blue-500/15 text-blue-400 border-blue-500/30'
+                            ? 'bg-[#F9DEDC] text-[#B3261E] border-[#F9DEDC] dark:bg-red-500/15 dark:text-red-400 dark:border-red-500/25'
+                            : 'bg-[#D3E3FD] text-[#0B57D0] border-[#D3E3FD] dark:bg-blue-500/15 dark:text-blue-400 dark:border-blue-500/25'
                         }`}
                       >
                         {isUp ? '▲ +' : '▼ '}{data.changePct.toFixed(2)}%
                       </span>
                     ) : isHighPriority ? (
-                      <span className="text-[7.5px] sm:text-[8.5px] font-black px-1 py-0.2 rounded bg-amber-500/15 text-amber-300 border border-amber-500/20">
+                      <span className="text-[8px] sm:text-[9px] font-semibold px-1.5 py-0.2 rounded-full bg-[#D3E3FD] text-[#041E49] dark:bg-blue-500/15 dark:text-[#A8C7FA] border border-[#A8C7FA]/40 dark:border-blue-500/20">
                         MAIN
                       </span>
                     ) : null}
                   </div>
 
-                  <div className="my-0.5 sm:my-1">
-                    <div className="text-sm sm:text-2xl font-black font-mono text-white tracking-tight truncate">
+                  <div className="my-1">
+                    <div className="text-sm sm:text-2xl font-bold font-mono text-[#1F1F1F] dark:text-[#E3E3E3] tracking-tight truncate">
                       {data ? data.currentValue.toLocaleString(undefined, { maximumFractionDigits: 2 }) : '-'}
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between text-[8.5px] sm:text-[10.5px]">
-                    <span className="text-slate-400 font-mono text-[8px] sm:text-[9.5px]">전일 변동</span>
+                  <div className="flex items-center justify-between text-[9px] sm:text-[11px]">
+                    <span className="text-[#747775] dark:text-[#8E918F] font-mono">전일 변동</span>
                     <span
-                      className={`font-black font-mono flex items-center gap-0.5 ${
-                        isUp ? 'text-rose-400' : 'text-blue-400'
+                      className={`font-semibold font-mono flex items-center gap-0.5 ${
+                        isUp ? 'text-red-600 dark:text-red-400' : 'text-blue-600 dark:text-blue-400'
                       }`}
                     >
                       <span>{isUp ? '+' : ''}{data ? data.change.toFixed(2) : '-'}</span>
@@ -969,7 +955,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate, initia
 
                 {/* Full-width Wave Chart */}
                 {data?.sparkline && (
-                  <div className="w-full pt-1 sm:pt-1.5 -mb-1">
+                  <div className="w-full pt-1.5 -mb-1">
                     <Sparkline
                       data={data.sparkline}
                       width="100%"
@@ -990,26 +976,26 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate, initia
       {/* 🌐 4. 거시경제 핵심 지표 (모바일 3x2 그리드 / PC 가로 스크롤 트랙) */}
       <div className="space-y-1.5 sm:space-y-3">
         <div className="flex items-center justify-between px-0.5">
-          <div className="flex items-center gap-1.5 sm:gap-2">
-            <Globe className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-400" />
-            <h2 className="text-xs sm:text-base font-extrabold text-slate-100 flex items-center gap-1 sm:gap-1.5">
+          <div className="flex items-center gap-2">
+            <Globe className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+            <h2 className="text-xs sm:text-base font-bold text-[#1F1F1F] dark:text-[#E3E3E3] flex items-center gap-1.5">
               <span>거시경제 핵심 지표</span>
-              <span className="text-[9.5px] sm:text-xs font-normal text-slate-400">
+              <span className="text-[10px] sm:text-xs font-normal text-[#747775] dark:text-[#8E918F]">
                 (최근 30일)
               </span>
             </h2>
           </div>
           <button
             onClick={() => onNavigate('MACRO', 'US10Y', 'US10Y')}
-            className="text-[10px] sm:text-xs text-indigo-400 hover:text-indigo-300 font-bold flex items-center gap-0.5 cursor-pointer"
+            className="text-xs text-[#0B57D0] dark:text-[#A8C7FA] hover:underline font-medium flex items-center gap-0.5 cursor-pointer"
           >
             <span>전체보기</span>
-            <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+            <ChevronRight className="w-3.5 h-3.5" />
           </button>
         </div>
 
-        {/* 거시경제 6대 지표: 모바일에서는 3x2 컴팩트 그리드로 스크롤 없이 6개 지표를 한 화면에 조망 */}
-        <div className="grid grid-cols-3 gap-1 sm:flex sm:items-stretch sm:gap-3 sm:overflow-x-auto pb-0.5">
+        {/* 거시경제 6대 지표 */}
+        <div className="grid grid-cols-3 gap-1.5 sm:flex sm:items-stretch sm:gap-3 sm:overflow-x-auto pb-0.5">
           {['US10Y', 'KR_BOND_3Y', 'GOLD', 'WTI', 'USDKRW', 'USDJPY'].map((symbol) => {
             const data = macroData[symbol];
             const isUp = (data?.change || 0) >= 0;
@@ -1018,19 +1004,19 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate, initia
               <div
                 key={symbol}
                 onClick={() => onNavigate('MACRO', symbol, symbol)}
-                className="min-w-0 sm:min-w-[195px] sm:flex-1 shrink-0 snap-start bg-slate-900/90 hover:bg-slate-850 hover:border-emerald-500/40 rounded-lg sm:rounded-2xl border border-slate-800 shadow-md transition-all cursor-pointer group flex flex-col justify-between overflow-hidden"
+                className="min-w-0 sm:min-w-[195px] sm:flex-1 shrink-0 snap-start bg-[#FFFFFF] dark:bg-[#1E1E1E] hover:bg-[#F8F9FA] dark:hover:bg-[#242424] rounded-2xl border border-[#DADCE0] dark:border-[#333333] shadow-sm hover:shadow-md transition-all cursor-pointer group flex flex-col justify-between overflow-hidden"
               >
-                <div className="p-1.5 sm:p-3.5 pb-0">
-                  <div className="flex items-center justify-between mb-0.5 sm:mb-1">
-                    <span className="text-[9px] sm:text-xs font-extrabold text-slate-300 group-hover:text-emerald-300 transition-colors truncate">
+                <div className="p-2.5 sm:p-3.5 pb-0">
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-[10px] sm:text-xs font-semibold text-[#1F1F1F] dark:text-[#E3E3E3] group-hover:text-[#0B57D0] dark:group-hover:text-[#A8C7FA] transition-colors truncate">
                       {data?.flag} {data?.title || symbol}
                     </span>
                     {data ? (
                       <span
-                        className={`text-[7.5px] sm:text-[9.5px] font-bold font-mono px-1.5 py-0.2 sm:px-2 rounded-full border ${
+                        className={`text-[8px] sm:text-[9.5px] font-bold font-mono px-1.5 py-0.2 sm:px-2 rounded-full border ${
                           isUp
-                            ? 'bg-rose-500/15 text-rose-400 border-rose-500/25'
-                            : 'bg-blue-500/15 text-blue-400 border-blue-500/25'
+                            ? 'bg-[#F9DEDC] text-[#B3261E] border-[#F9DEDC] dark:bg-red-500/15 dark:text-red-400 dark:border-red-500/25'
+                            : 'bg-[#D3E3FD] text-[#0B57D0] border-[#D3E3FD] dark:bg-blue-500/15 dark:text-blue-400 dark:border-blue-500/25'
                         }`}
                       >
                         {isUp ? '▲ +' : '▼ '}{data.changePct.toFixed(2)}%
@@ -1038,17 +1024,17 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate, initia
                     ) : null}
                   </div>
 
-                  <div className="my-0.5">
-                    <div className="text-[11px] sm:text-lg font-black font-mono text-white tracking-tight truncate">
+                  <div className="my-1">
+                    <div className="text-xs sm:text-lg font-bold font-mono text-[#1F1F1F] dark:text-[#E3E3E3] tracking-tight truncate">
                       {data ? formatValue(data.currentValue, symbol) : '-'}
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between text-[8px] sm:text-[10px]">
-                    <span className="text-slate-400 font-mono text-[7.5px] sm:text-[9px]">전일 변동</span>
+                  <div className="flex items-center justify-between text-[8.5px] sm:text-[10px]">
+                    <span className="text-[#747775] dark:text-[#8E918F] font-mono">전일 변동</span>
                     <span
-                      className={`font-bold font-mono ${
-                        isUp ? 'text-rose-400' : 'text-blue-400'
+                      className={`font-semibold font-mono ${
+                        isUp ? 'text-red-600 dark:text-red-400' : 'text-blue-600 dark:text-blue-400'
                       }`}
                     >
                       <span>{isUp ? '+' : ''}{data ? `${data.change.toFixed(2)}${data.unit || ''}` : '-'}</span>
@@ -1058,7 +1044,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate, initia
 
                 {/* Full-width Wave Chart */}
                 {data?.sparkline && (
-                  <div className="w-full pt-1 sm:pt-1.5 -mb-1">
+                  <div className="w-full pt-1.5 -mb-1">
                     <Sparkline
                       data={data.sparkline}
                       width="100%"
@@ -1079,27 +1065,27 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate, initia
       {/* 🏛️ 5. 주요국 기준금리 (글로벌 6개국 & 핵심 금리차) */}
       <div className="space-y-1.5 sm:space-y-3">
         <div className="flex items-center justify-between px-0.5">
-          <div className="flex items-center gap-1.5 sm:gap-2">
-            <Landmark className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-cyan-400" />
-            <h2 className="text-xs sm:text-base font-extrabold text-slate-100 flex items-center gap-1 sm:gap-1.5">
+          <div className="flex items-center gap-2">
+            <Landmark className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
+            <h2 className="text-xs sm:text-base font-bold text-[#1F1F1F] dark:text-[#E3E3E3] flex items-center gap-1.5">
               <span>주요국 기준금리</span>
-              <span className="text-[9.5px] sm:text-xs font-normal text-slate-400">
+              <span className="text-[10px] sm:text-xs font-normal text-[#747775] dark:text-[#8E918F]">
                 (글로벌 6개국)
               </span>
             </h2>
           </div>
           <button
             onClick={() => onNavigate('MACRO', 'POLICY_RATES', 'POLICY_RATES')}
-            className="text-[10px] sm:text-xs text-indigo-400 hover:text-indigo-300 font-bold flex items-center gap-0.5 cursor-pointer"
+            className="text-xs text-[#0B57D0] dark:text-[#A8C7FA] hover:underline font-medium flex items-center gap-0.5 cursor-pointer"
           >
             <span>금리차 비교</span>
-            <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+            <ChevronRight className="w-3.5 h-3.5" />
           </button>
         </div>
 
-        {/* 6개국 기준금리 카드 그리드 (모바일 3x2 / PC 6열) */}
-        <div className="grid grid-cols-3 sm:grid-cols-6 gap-1 sm:gap-2.5">
-          {POLICY_RATE_CARDS.map(({ code, name, flag, bank, border }) => {
+        {/* 6개국 기준금리 카드 그리드 */}
+        <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 sm:gap-2.5">
+          {POLICY_RATE_CARDS.map(({ code, name, flag, bank }) => {
             const rateObj = policyRates?.latest_rates?.[code];
             const rateVal = rateObj?.value;
             const sparkline = policyRates?.timeline
@@ -1110,25 +1096,25 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate, initia
               <div
                 key={code}
                 onClick={() => onNavigate('MACRO', 'POLICY_RATES', 'POLICY_RATES')}
-                className={`rounded-lg sm:rounded-2xl border border-slate-800 bg-slate-900/90 hover:bg-slate-850 ${border} shadow-md transition-all cursor-pointer group flex flex-col justify-between overflow-hidden`}
+                className="rounded-2xl border border-[#DADCE0] dark:border-[#333333] bg-[#FFFFFF] dark:bg-[#1E1E1E] hover:bg-[#F8F9FA] dark:hover:bg-[#242424] shadow-sm hover:shadow-md transition-all cursor-pointer group flex flex-col justify-between overflow-hidden"
               >
-                <div className="p-1.5 sm:p-3 pb-0">
-                  <div className="flex items-center justify-between mb-0.5 sm:mb-1">
-                    <span className="text-[9px] sm:text-xs font-extrabold text-slate-300 group-hover:text-cyan-300 transition-colors truncate">
+                <div className="p-2 sm:p-3 pb-0">
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-[10px] sm:text-xs font-semibold text-[#1F1F1F] dark:text-[#E3E3E3] group-hover:text-[#0B57D0] dark:group-hover:text-[#A8C7FA] transition-colors truncate">
                       {flag} {name}
                     </span>
-                    <span className="text-[7.5px] sm:text-[9px] font-mono px-1 py-0.2 rounded bg-slate-800 text-slate-400">
+                    <span className="text-[8px] sm:text-[9px] font-mono px-1.5 py-0.2 rounded-full bg-[#F1F3F4] text-[#444746] dark:bg-white/10 dark:text-[#C4C7C5]">
                       {bank}
                     </span>
                   </div>
 
-                  <div className="my-0.5">
-                    <div className="text-[12px] sm:text-lg font-black font-mono text-white tracking-tight">
+                  <div className="my-1">
+                    <div className="text-xs sm:text-lg font-bold font-mono text-[#1F1F1F] dark:text-[#E3E3E3] tracking-tight">
                       {rateVal !== undefined ? `${rateVal.toFixed(2)}%` : '-'}
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between text-[7.5px] sm:text-[9.5px] text-slate-500 font-mono">
+                  <div className="flex items-center justify-between text-[8px] sm:text-[9.5px] text-[#747775] dark:text-[#8E918F] font-mono">
                     <span>최종고시</span>
                     <span>{rateObj?.date ? `${rateObj.date.slice(4, 6)}.${rateObj.date.slice(6, 8)}` : '-'}</span>
                   </div>
@@ -1136,7 +1122,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate, initia
 
                 {/* Full-width Wave Chart */}
                 {sparkline && sparkline.length > 1 && (
-                  <div className="w-full pt-1 sm:pt-1.5 -mb-1">
+                  <div className="w-full pt-1.5 -mb-1">
                     <Sparkline
                       data={sparkline}
                       width="100%"
@@ -1169,34 +1155,34 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate, initia
           return (
             <div
               onClick={() => onNavigate('MACRO', 'POLICY_RATES', 'POLICY_RATES')}
-              className="grid grid-cols-3 gap-1 sm:gap-2.5 p-1.5 sm:p-2.5 rounded-lg sm:rounded-2xl bg-slate-950/80 border border-slate-800/90 hover:border-cyan-500/40 cursor-pointer transition group"
+              className="grid grid-cols-3 gap-1 sm:gap-2.5 p-2 sm:p-3 rounded-2xl bg-[#F1F3F4] dark:bg-[#242424] border border-[#DADCE0] dark:border-[#333333] hover:border-[#0B57D0]/40 dark:hover:border-blue-500/40 cursor-pointer transition shadow-sm group"
             >
               <div className="flex items-center justify-between px-1 sm:px-2">
-                <span className="text-[8.5px] sm:text-xs font-bold text-slate-400 truncate">
+                <span className="text-[9px] sm:text-xs font-semibold text-[#444746] dark:text-[#C4C7C5] truncate">
                   🇰🇷🇺🇸 한·미 금리차
                 </span>
-                <span className={`text-[9px] sm:text-xs font-black font-mono ${spreadKrUs < 0 ? 'text-rose-400' : 'text-blue-400'}`}>
+                <span className={`text-[9.5px] sm:text-xs font-bold font-mono ${spreadKrUs < 0 ? 'text-red-600 dark:text-red-400' : 'text-blue-600 dark:text-blue-400'}`}>
                   {spreadKrUs > 0 ? '+' : ''}{spreadKrUs.toFixed(2)}%p
-                  <span className="hidden xs:inline text-[7.5px] sm:text-[9px] font-normal ml-0.5 opacity-80">
+                  <span className="hidden xs:inline text-[8px] sm:text-[9px] font-normal ml-0.5 opacity-80">
                     ({spreadKrUs < 0 ? '역전' : '정상'})
                   </span>
                 </span>
               </div>
 
-              <div className="flex items-center justify-between px-1 sm:px-2 border-x border-slate-800/80">
-                <span className="text-[8.5px] sm:text-xs font-bold text-slate-400 truncate">
+              <div className="flex items-center justify-between px-1 sm:px-2 border-x border-[#DADCE0] dark:border-[#333333]">
+                <span className="text-[9px] sm:text-xs font-semibold text-[#444746] dark:text-[#C4C7C5] truncate">
                   🇺🇸🇯🇵 미·일 금리차
                 </span>
-                <span className="text-[9px] sm:text-xs font-black font-mono text-cyan-400">
+                <span className="text-[9.5px] sm:text-xs font-bold font-mono text-cyan-700 dark:text-cyan-400">
                   {spreadUsJp !== null ? `${spreadUsJp > 0 ? '+' : ''}${spreadUsJp.toFixed(2)}%p` : '-'}
                 </span>
               </div>
 
               <div className="flex items-center justify-between px-1 sm:px-2">
-                <span className="text-[8.5px] sm:text-xs font-bold text-slate-400 truncate">
+                <span className="text-[9px] sm:text-xs font-semibold text-[#444746] dark:text-[#C4C7C5] truncate">
                   🇺🇸🇪🇺 미·유럽 금리차
                 </span>
-                <span className="text-[9px] sm:text-xs font-black font-mono text-emerald-400">
+                <span className="text-[9.5px] sm:text-xs font-bold font-mono text-emerald-700 dark:text-emerald-400">
                   {spreadUsEu !== null ? `${spreadUsEu > 0 ? '+' : ''}${spreadUsEu.toFixed(2)}%p` : '-'}
                 </span>
               </div>
@@ -1206,33 +1192,33 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate, initia
       </div>
 
       {/* ⚡ 6. 관심 종목 퀵 바로가기 */}
-      <div className="bg-slate-900/80 p-2.5 sm:p-5 rounded-xl sm:rounded-3xl border border-slate-800 shadow-xl space-y-1.5 sm:space-y-3">
+      <div className="bg-[#FFFFFF] dark:bg-[#1E1E1E] p-3.5 sm:p-5 rounded-2xl border border-[#DADCE0] dark:border-[#333333] shadow-sm space-y-2 sm:space-y-3">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5 sm:gap-2">
-            <Layers className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-indigo-400" />
-            <h2 className="text-xs sm:text-base font-extrabold text-slate-100">
+          <div className="flex items-center gap-2">
+            <Layers className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+            <h2 className="text-xs sm:text-base font-bold text-[#1F1F1F] dark:text-[#E3E3E3]">
               관심 종목 퀵 바로가기
             </h2>
           </div>
-          <span className="text-[9.5px] sm:text-xs text-slate-400">클릭 시 차트 이동</span>
+          <span className="text-[10px] sm:text-xs text-[#747775] dark:text-[#8E918F]">클릭 시 차트 이동</span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-3 pt-0.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 pt-0.5">
           {/* 국내 주식 칩 */}
-          <div className="space-y-1 sm:space-y-1.5">
-            <span className="text-[10px] sm:text-xs font-bold text-slate-400 flex items-center gap-1">
+          <div className="space-y-1.5">
+            <span className="text-[10px] sm:text-xs font-semibold text-[#444746] dark:text-[#C4C7C5] flex items-center gap-1">
               <span>🇰🇷 국내 증시</span>
             </span>
-            <div className="flex flex-wrap gap-1 sm:gap-1.5">
+            <div className="flex flex-wrap gap-1.5">
               {domesticStocks.length > 0
                 ? domesticStocks.map((s) => (
                     <button
                       key={s.stock_code}
                       onClick={() => onNavigate('STOCK', s.stock_code, s.stock_code)}
-                      className="px-2 py-0.5 sm:px-3 sm:py-1.5 rounded-lg sm:rounded-xl bg-slate-950 hover:bg-indigo-950/60 border border-slate-800 hover:border-indigo-500/50 text-[10px] sm:text-xs font-bold text-slate-200 hover:text-amber-300 transition cursor-pointer flex items-center gap-1 shadow-sm group"
+                      className="px-2.5 py-1 rounded-xl bg-[#F1F3F4] hover:bg-[#E8EAED] dark:bg-[#242424] dark:hover:bg-[#2D2D2D] border border-[#DADCE0] dark:border-[#333333] text-[10px] sm:text-xs font-medium text-[#1F1F1F] dark:text-[#E3E3E3] hover:text-[#0B57D0] dark:hover:text-[#A8C7FA] transition cursor-pointer flex items-center gap-1 shadow-sm group"
                     >
                       <span>{s.stock_name}</span>
-                      <span className="text-[9px] sm:text-[10px] text-slate-400 font-mono group-hover:text-amber-400">
+                      <span className="text-[9px] sm:text-[10px] text-[#747775] dark:text-[#8E918F] font-mono group-hover:text-[#0B57D0] dark:group-hover:text-[#A8C7FA]">
                         ({s.stock_code})
                       </span>
                     </button>
@@ -1243,7 +1229,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate, initia
                       <button
                         key={code}
                         onClick={() => onNavigate('STOCK', code, code)}
-                        className="px-2 py-0.5 sm:px-3 sm:py-1.5 rounded-lg sm:rounded-xl bg-slate-950 hover:bg-indigo-950/60 border border-slate-800 hover:border-indigo-500/50 text-[10px] sm:text-xs font-bold text-slate-200 hover:text-amber-300 transition cursor-pointer"
+                        className="px-2.5 py-1 rounded-xl bg-[#F1F3F4] hover:bg-[#E8EAED] dark:bg-[#242424] dark:hover:bg-[#2D2D2D] border border-[#DADCE0] dark:border-[#333333] text-[10px] sm:text-xs font-medium text-[#1F1F1F] dark:text-[#E3E3E3] hover:text-[#0B57D0] dark:hover:text-[#A8C7FA] transition cursor-pointer"
                       >
                         {nameCode}
                       </button>
@@ -1253,20 +1239,20 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate, initia
           </div>
 
           {/* 미국 주식 칩 */}
-          <div className="space-y-1 sm:space-y-1.5">
-            <span className="text-[10px] sm:text-xs font-bold text-slate-400 flex items-center gap-1">
+          <div className="space-y-1.5">
+            <span className="text-[10px] sm:text-xs font-semibold text-[#444746] dark:text-[#C4C7C5] flex items-center gap-1">
               <span>🇺🇸 미국 증시</span>
             </span>
-            <div className="flex flex-wrap gap-1 sm:gap-1.5">
+            <div className="flex flex-wrap gap-1.5">
               {usStocks.length > 0
                 ? usStocks.map((s) => (
                     <button
                       key={s.stock_code}
                       onClick={() => onNavigate('STOCK_US', s.stock_code, s.stock_code)}
-                      className="px-2 py-0.5 sm:px-3 sm:py-1.5 rounded-lg sm:rounded-xl bg-slate-950 hover:bg-indigo-950/60 border border-slate-800 hover:border-indigo-500/50 text-[10px] sm:text-xs font-bold text-slate-200 hover:text-amber-300 transition cursor-pointer flex items-center gap-1 shadow-sm group"
+                      className="px-2.5 py-1 rounded-xl bg-[#F1F3F4] hover:bg-[#E8EAED] dark:bg-[#242424] dark:hover:bg-[#2D2D2D] border border-[#DADCE0] dark:border-[#333333] text-[10px] sm:text-xs font-medium text-[#1F1F1F] dark:text-[#E3E3E3] hover:text-[#0B57D0] dark:hover:text-[#A8C7FA] transition cursor-pointer flex items-center gap-1 shadow-sm group"
                     >
                       <span>{s.stock_name}</span>
-                      <span className="text-[9px] sm:text-[10px] text-slate-400 font-mono group-hover:text-amber-400">
+                      <span className="text-[9px] sm:text-[10px] text-[#747775] dark:text-[#8E918F] font-mono group-hover:text-[#0B57D0] dark:group-hover:text-[#A8C7FA]">
                         ({s.stock_code})
                       </span>
                     </button>
@@ -1277,7 +1263,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate, initia
                       <button
                         key={code}
                         onClick={() => onNavigate('STOCK_US', code, code)}
-                        className="px-2 py-0.5 sm:px-3 sm:py-1.5 rounded-lg sm:rounded-xl bg-slate-950 hover:bg-indigo-950/60 border border-slate-800 hover:border-indigo-500/50 text-[10px] sm:text-xs font-bold text-slate-200 hover:text-amber-300 transition cursor-pointer"
+                        className="px-2.5 py-1 rounded-xl bg-[#F1F3F4] hover:bg-[#E8EAED] dark:bg-[#242424] dark:hover:bg-[#2D2D2D] border border-[#DADCE0] dark:border-[#333333] text-[10px] sm:text-xs font-medium text-[#1F1F1F] dark:text-[#E3E3E3] hover:text-[#0B57D0] dark:hover:text-[#A8C7FA] transition cursor-pointer"
                       >
                         {nameCode}
                       </button>
@@ -1288,23 +1274,23 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate, initia
         </div>
       </div>
 
-      {/* 🚀 6. 하단 전체 시작하기 배너 (모바일에서는 불필요한 스크롤 방지를 위해 숨김 처리) */}
-      <div className="hidden sm:block bg-gradient-to-r from-slate-900 via-indigo-950/60 to-slate-900 p-4 sm:p-7 rounded-2xl sm:rounded-3xl border border-slate-800 hover:border-indigo-500/40 shadow-2xl text-center space-y-2 sm:space-y-3 transition-all">
+      {/* 🚀 6. 하단 전체 시작하기 배너 */}
+      <div className="hidden sm:block bg-[#FFFFFF] dark:bg-[#1E1E1E] p-5 sm:p-8 rounded-2xl border border-[#DADCE0] dark:border-[#333333] shadow-sm text-center space-y-3 transition-all">
         <div className="space-y-1">
-          <h3 className="text-sm sm:text-xl font-black text-white tracking-tight">
+          <h3 className="text-base sm:text-xl font-bold text-[#1F1F1F] dark:text-[#E3E3E3] tracking-tight">
             상세 지표 분석을 시작해보세요
           </h3>
-          <p className="text-[10.5px] sm:text-sm text-slate-400 max-w-lg mx-auto leading-relaxed">
+          <p className="text-xs sm:text-sm text-[#5F6368] dark:text-[#8E918F] max-w-lg mx-auto leading-relaxed">
             외국인 2년 누적 주봉 수급부터 코스피·나스닥 4대 지수, 환율·금리·유가까지 순서대로 둘러보세요.
           </p>
         </div>
-        <div className="max-w-md mx-auto pt-0.5 sm:pt-1">
+        <div className="max-w-md mx-auto pt-1">
           <button
             onClick={() => onNavigate('INVESTOR', 'FOREIGNER_2Y_CUM', 'FOREIGNER')}
-            className="w-full py-2.5 sm:py-4 px-4 sm:px-6 bg-gradient-to-r from-amber-500 via-rose-500 to-indigo-600 text-white font-bold text-xs sm:text-base rounded-xl sm:rounded-2xl shadow-xl shadow-rose-500/25 hover:opacity-95 hover:scale-[1.02] active:scale-[0.98] transition duration-200 cursor-pointer flex items-center justify-center gap-2 group"
+            className="w-full py-3 sm:py-3.5 px-6 bg-[#0B57D0] hover:bg-[#174EA6] text-[#FFFFFF] font-semibold text-xs sm:text-sm rounded-xl shadow-sm hover:scale-[1.01] active:scale-[0.99] transition duration-200 cursor-pointer flex items-center justify-center gap-2 group"
           >
             <span>시작하기 (1번 외국인 2년 누적 이동)</span>
-            <ArrowRight className="w-3.5 h-3.5 sm:w-5 sm:h-5 group-hover:translate-x-1 transition-transform" />
+            <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
           </button>
         </div>
       </div>

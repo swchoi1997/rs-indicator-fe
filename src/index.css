@@ -1,6 +1,9 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
+@variant dark (&:where(.dark, .dark *));
+@variant light (&:where(.light, .light *));
+
 html.dark {
   color-scheme: dark;
 }
@@ -9,170 +12,406 @@ html.light {
   color-scheme: light;
 }
 
-body {
-  margin: 0;
-  background-color: #0B0F19;
-  color: #F3F4F6;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Trebuchet MS", "Segoe UI", Roboto, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  min-height: 100vh;
+:root {
+  --md-sys-color-background: #F8F9FA;
+  --md-sys-color-surface: #FFFFFF;
+  --md-sys-color-surface-container: #F1F3F4;
+  --md-sys-color-surface-container-high: #E8EAED;
+  --md-sys-color-outline: #DADCE0;
+  --md-sys-color-divider: #E0E2EC;
+  --md-sys-color-text-primary: #1F1F1F;
+  --md-sys-color-text-secondary: #444746;
+  --md-sys-color-text-tertiary: #747775;
+  --md-sys-color-primary: #0B57D0;
+  --md-sys-color-primary-container: #D3E3FD;
+  --md-sys-color-on-primary-container: #041E49;
 }
 
-/* Light Mode Harmonious & Clean Muted Theme */
+html.dark, .dark {
+  --md-sys-color-background: #121212;
+  --md-sys-color-surface: #1E1E1E;
+  --md-sys-color-surface-container: #242424;
+  --md-sys-color-surface-container-high: #2D2D2D;
+  --md-sys-color-outline: #333333;
+  --md-sys-color-divider: rgba(255, 255, 255, 0.08);
+  --md-sys-color-text-primary: #E3E3E3;
+  --md-sys-color-text-secondary: #C4C7C5;
+  --md-sys-color-text-tertiary: #8E918F;
+  --md-sys-color-primary: #A8C7FA;
+  --md-sys-color-primary-container: #041E49;
+  --md-sys-color-on-primary-container: #D3E3FD;
+}
+
+body {
+  margin: 0;
+  background-color: #121212;
+  color: #E3E3E3;
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
 html.light body {
-  background-color: #E2E8F0 !important;
-  color: #0F172A !important;
+  background-color: #F8F9FA;
+  color: #1F1F1F;
 }
 
 html.light header {
-  background-color: #F8FAFC !important;
-  border-color: #CBD5E1 !important;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05) !important;
-}
-
-html.light header h1 {
-  color: #0F172A !important;
+  background-color: rgba(255, 255, 255, 0.95) !important;
+  border-color: #DADCE0 !important;
 }
 
 html.light aside {
-  background-color: #F1F5F9 !important;
-  border-color: #CBD5E1 !important;
+  background-color: #FFFFFF !important;
+  border-color: #DADCE0 !important;
 }
 
-/* Outer Main Cards & Inner Option Panels in Light Mode: Harmonious Clean Off-White Slate (#F8FAFC) */
+html.light .min-h-screen {
+  background-color: #F8F9FA !important;
+  color: #1F1F1F !important;
+}
+
+/* ==========================================================
+   Google Material Design 3 Surface & Color Overrides
+   Dark Mode: #121212 Base, #1E1E1E Surface 1, #242424 Surface 2
+   Light Mode: #F8F9FA Base, #FFFFFF Surface 1, #F1F3F4 Surface 2
+   ========================================================== */
+
+/* Dark Mode Card & Background Mappings */
+html.dark .bg-slate-900\/95,
+html.dark .bg-slate-900\/90,
+html.dark .bg-slate-900\/80,
+html.dark .bg-slate-900\/75,
+html.dark .bg-slate-900\/60,
+html.dark .bg-slate-900,
+html.dark .bg-\[\#0B0F19\] {
+  background-color: #1E1E1E !important;
+  border-color: #333333 !important;
+}
+
+html.dark .bg-slate-950\/90,
+html.dark .bg-slate-950\/80,
+html.dark .bg-slate-950\/60,
+html.dark .bg-slate-950\/40,
+html.dark .bg-slate-950,
+html.dark .bg-slate-850 {
+  background-color: #242424 !important;
+  border-color: #333333 !important;
+}
+
+html.dark .bg-slate-800\/90,
+html.dark .bg-slate-800\/80,
+html.dark .bg-slate-800\/60,
+html.dark .bg-slate-800\/50,
+html.dark .bg-slate-800\/40,
+html.dark .bg-slate-800 {
+  background-color: #2D2D2D !important;
+  border-color: #383838 !important;
+}
+
+html.dark .border-slate-800,
+html.dark .border-slate-800\/80,
+html.dark .border-slate-800\/90,
+html.dark .border-slate-700,
+html.dark .border-slate-700\/80,
+html.dark .border-slate-700\/90,
+html.dark .border-slate-700\/60 {
+  border-color: #333333 !important;
+}
+
+html.dark .text-white {
+  color: #E3E3E3 !important;
+}
+
+html.dark .text-slate-100,
+html.dark .text-slate-200 {
+  color: #E3E3E3 !important;
+}
+
+html.dark .text-slate-300,
+html.dark .text-slate-400 {
+  color: #C4C7C5 !important;
+}
+
+html.dark .text-slate-500,
+html.dark .text-slate-600 {
+  color: #8E918F !important;
+}
+
+/* Material Blue Accents in Dark Mode */
+html.dark .text-amber-400,
+html.dark .text-amber-300 {
+  color: #A8C7FA !important;
+}
+
+html.dark .bg-amber-500\/20,
+html.dark .bg-amber-500\/15,
+html.dark .bg-amber-500\/10 {
+  background-color: rgba(168, 199, 250, 0.15) !important;
+  color: #A8C7FA !important;
+}
+
+html.dark .border-amber-500\/30,
+html.dark .border-amber-500\/40,
+html.dark .border-amber-500\/50 {
+  border-color: rgba(168, 199, 250, 0.35) !important;
+}
+
+html.dark .bg-amber-500 {
+  background-color: #0B57D0 !important;
+  color: #FFFFFF !important;
+}
+
+html.dark .from-amber-500.to-amber-600 {
+  background: #0B57D0 !important;
+}
+
+/* Light Mode Card & Background Mappings */
+html.light .bg-slate-900\/95,
 html.light .bg-slate-900\/90,
 html.light .bg-slate-900\/80,
+html.light .bg-slate-900\/75,
 html.light .bg-slate-900\/60,
 html.light .bg-slate-900,
-html.light .bg-slate-950\/90,
-html.light .bg-slate-950\/80,
-html.light .bg-slate-950\/40,
-html.light .bg-slate-950,
-html.light .bg-\[\#0B0F19\],
-html.light .glass-card {
-  background-color: #F8FAFC !important;
-  border-color: #CBD5E1 !important;
-  color: #0F172A !important;
-  box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.06) !important;
+html.light .bg-\[\#0B0F19\] {
+  background-color: #FFFFFF !important;
+  border-color: #DADCE0 !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06) !important;
 }
 
-/* Light Mode Typography Overrides - Soft Charcoal Contrast */
+html.light .bg-slate-950\/90,
+html.light .bg-slate-950\/80,
+html.light .bg-slate-950\/60,
+html.light .bg-slate-950\/40,
+html.light .bg-slate-950,
+html.light .bg-slate-850 {
+  background-color: #F1F3F4 !important;
+  border-color: #DADCE0 !important;
+}
+
+html.light .bg-slate-800\/90,
+html.light .bg-slate-800\/80,
+html.light .bg-slate-800\/60,
+html.light .bg-slate-800\/50,
+html.light .bg-slate-800\/40,
+html.light .bg-slate-800 {
+  background-color: #E8EAED !important;
+  border-color: #DADCE0 !important;
+}
+
+html.light .border-slate-800,
+html.light .border-slate-800\/80,
+html.light .border-slate-800\/90,
+html.light .border-slate-700,
+html.light .border-slate-700\/80,
+html.light .border-slate-700\/90,
+html.light .border-slate-700\/60 {
+  border-color: #DADCE0 !important;
+}
+
 html.light .text-white,
 html.light .text-slate-100,
 html.light .text-slate-200 {
-  color: #0F172A !important;
+  color: #1F1F1F !important;
 }
 
 html.light .text-slate-300,
 html.light .text-slate-400 {
-  color: #334155 !important;
+  color: #444746 !important;
 }
 
-html.light .text-slate-500 {
-  color: #64748B !important;
+html.light .text-slate-500,
+html.light .text-slate-600 {
+  color: #747775 !important;
 }
 
-html.light .border-slate-800,
-html.light .border-slate-700,
-html.light .border-slate-700\/80,
-html.light .border-slate-800\/80 {
-  border-color: #CBD5E1 !important;
+html.light .text-amber-400,
+html.light .text-amber-300 {
+  color: #0B57D0 !important;
+}
+
+html.light .bg-amber-500\/20,
+html.light .bg-amber-500\/15,
+html.light .bg-amber-500\/10 {
+  background-color: #D3E3FD !important;
+  color: #041E49 !important;
+}
+
+html.light .border-amber-500\/30,
+html.light .border-amber-500\/40,
+html.light .border-amber-500\/50 {
+  border-color: rgba(11, 87, 208, 0.3) !important;
+}
+
+html.light .bg-amber-500 {
+  background-color: #0B57D0 !important;
+  color: #FFFFFF !important;
+}
+
+html.light .from-amber-500.to-amber-600 {
+  background: #0B57D0 !important;
 }
 
 html.light input[type="date"],
 html.light select {
   background-color: #FFFFFF !important;
-  color: #0F172A !important;
-  border-color: #CBD5E1 !important;
+  color: #1F1F1F !important;
+  border-color: #747775 !important;
 }
 
-/* Light Mode Hover Tooltip Card Override */
+/* Finance Trend Indicators (Korea standard: Crimson Red for Up, Google Blue for Down) */
+html.dark .text-rose-400 {
+  color: #F28B82 !important;
+}
+html.dark .text-blue-400 {
+  color: #A8C7FA !important;
+}
+html.dark .bg-rose-500\/15,
+html.dark .bg-rose-500\/10 {
+  background-color: rgba(242, 139, 130, 0.15) !important;
+  border-color: rgba(242, 139, 130, 0.3) !important;
+}
+html.dark .bg-blue-500\/15,
+html.dark .bg-blue-500\/10 {
+  background-color: rgba(168, 199, 250, 0.15) !important;
+  border-color: rgba(168, 199, 250, 0.3) !important;
+}
+
+html.light .text-rose-400 {
+  color: #B3261E !important;
+}
+html.light .text-blue-400 {
+  color: #0B57D0 !important;
+}
+html.light .bg-rose-500\/15,
+html.light .bg-rose-500\/10 {
+  background-color: #F9DEDC !important;
+  border-color: rgba(179, 38, 30, 0.25) !important;
+}
+html.light .bg-blue-500\/15,
+html.light .bg-blue-500\/10 {
+  background-color: #D3E3FD !important;
+  border-color: rgba(11, 87, 208, 0.25) !important;
+}
+
+/* Material 3 Hover Tooltip Card Override */
+.chart-tooltip-box {
+  background-color: #2D2D2D !important;
+  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+  color: #E3E3E3 !important;
+  box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.4) !important;
+  border-radius: 12px !important;
+}
+
 html.light .chart-tooltip-box {
   background-color: #FFFFFF !important;
-  border-color: #CBD5E1 !important;
-  color: #0F172A !important;
-  box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.15) !important;
+  border: 1px solid #DADCE0 !important;
+  color: #1F1F1F !important;
+  box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.10) !important;
 }
 
-html.light .chart-tooltip-box .text-slate-400 {
-  color: #475569 !important;
+/* Recharts Tooltip Override for Material 3 */
+.recharts-default-tooltip {
+  background-color: #2D2D2D !important;
+  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+  color: #E3E3E3 !important;
+  box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.4) !important;
+  border-radius: 12px !important;
+  padding: 8px 12px !important;
 }
 
-html.light .chart-tooltip-box .text-white,
-html.light .chart-tooltip-box .text-slate-200 {
-  color: #0F172A !important;
-}
-
-/* Recharts Tooltip Override for Light Mode (수급 분석 등 전체 Recharts 차트 연동) */
 html.light .recharts-default-tooltip {
   background-color: #FFFFFF !important;
-  border-color: #CBD5E1 !important;
-  color: #0F172A !important;
-  box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.15) !important;
-  border-radius: 12px !important;
+  border: 1px solid #DADCE0 !important;
+  color: #1F1F1F !important;
+  box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.10) !important;
+}
+
+.recharts-tooltip-item,
+.recharts-tooltip-item-name,
+.recharts-tooltip-item-value,
+.recharts-tooltip-label {
+  color: #E3E3E3 !important;
+  font-weight: 600 !important;
 }
 
 html.light .recharts-tooltip-item,
 html.light .recharts-tooltip-item-name,
 html.light .recharts-tooltip-item-value,
 html.light .recharts-tooltip-label {
-  color: #0F172A !important;
+  color: #1F1F1F !important;
 }
 
-/* Glassmorphism Card Utility */
-.glass-card {
-  background: rgba(30, 41, 59, 0.7);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+/* Recharts SVG Chart Axis and Grid Auto-Theming */
+html.light text.recharts-cartesian-axis-tick-value,
+html.light .recharts-cartesian-axis-tick text {
+  fill: #444746 !important;
+}
+html.dark text.recharts-cartesian-axis-tick-value,
+html.dark .recharts-cartesian-axis-tick text {
+  fill: #C4C7C5 !important;
 }
 
-.glass-card-hover {
-  transition: all 0.2s ease-in-out;
+html.light line.recharts-cartesian-axis-line,
+html.light line.recharts-cartesian-axis-tick-line {
+  stroke: #DADCE0 !important;
+}
+html.dark line.recharts-cartesian-axis-line,
+html.dark line.recharts-cartesian-axis-tick-line {
+  stroke: rgba(255, 255, 255, 0.12) !important;
 }
 
-.glass-card-hover:hover {
-  border-color: rgba(255, 255, 255, 0.2);
-  transform: translateY(-2px);
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+html.light .recharts-cartesian-grid line {
+  stroke: #E0E2EC !important;
+}
+html.dark .recharts-cartesian-grid line {
+  stroke: rgba(255, 255, 255, 0.08) !important;
 }
 
-/* Custom Scrollbar */
+html.light .recharts-legend-item-text {
+  color: #1F1F1F !important;
+}
+html.dark .recharts-legend-item-text {
+  color: #E3E3E3 !important;
+}
+
+/* Material 3 Custom Smooth Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #0F172A;
-}
-
-html.light ::-webkit-scrollbar-track {
-  background: #F1F5F9;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #334155;
-  border-radius: 3px;
+  background: #383838;
+  border-radius: 9999px;
 }
 
 html.light ::-webkit-scrollbar-thumb {
-  background: #CBD5E1;
+  background: #DADCE0;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+  background: #505050;
 }
 
-/* Recharts Legend Mobile Responsive Styling (모바일 전용 수급분석 등 차트 하단 범례 텍스트 축소) */
+html.light ::-webkit-scrollbar-thumb:hover {
+  background: #BDC1C6;
+}
+
+/* Recharts Legend Mobile Responsive Styling */
 @media (max-width: 640px) {
   .recharts-legend-wrapper {
-    font-size: 9.5px !important;
-    padding-top: 2px !important;
+    font-size: 10px !important;
+    padding-top: 4px !important;
     bottom: 0px !important;
   }
   .recharts-legend-item {
-    margin-right: 6px !important;
+    margin-right: 8px !important;
     margin-bottom: 2px !important;
     display: inline-flex !important;
     align-items: center !important;
@@ -187,5 +426,3 @@ html.light ::-webkit-scrollbar-thumb {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
-
-

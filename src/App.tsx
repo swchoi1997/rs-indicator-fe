@@ -740,12 +740,12 @@ function MacroCandleChart({
       <div className="relative block sm:hidden">
         <button
           onClick={() => setIsIndicatorDropdownOpen(!isIndicatorDropdownOpen)}
-          className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-slate-950/90 border border-slate-800 text-xs font-semibold text-slate-200 hover:border-amber-500/50 shadow-md cursor-pointer"
+          className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-[#F1F3F4] dark:bg-[#242424] border border-[#DADCE0] dark:border-[#333333] text-xs font-semibold text-[#1F1F1F] dark:text-[#E3E3E3] hover:border-[#0B57D0]/50 dark:hover:border-blue-500/50 shadow-sm cursor-pointer"
         >
           <div className="flex items-center gap-1.5 truncate">
-            <TrendingUp className="w-4 h-4 text-amber-400 shrink-0" />
-            <span className="text-slate-400 font-medium">보조지표:</span>
-            <span className="text-amber-300 font-bold truncate">
+            <TrendingUp className="w-4 h-4 text-[#0B57D0] dark:text-[#A8C7FA] shrink-0" />
+            <span className="text-[#5F6368] dark:text-[#8E918F] font-medium">보조지표:</span>
+            <span className="text-[#0B57D0] dark:text-[#A8C7FA] font-bold truncate">
               {[
                 showMA && '이동평균선',
                 showBollinger && '볼린저',
@@ -753,7 +753,7 @@ function MacroCandleChart({
               ].filter(Boolean).join(', ') || '선택 없음'}
             </span>
           </div>
-          <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform duration-200 shrink-0 ml-1 ${isIndicatorDropdownOpen ? 'rotate-180 text-amber-400' : ''}`} />
+          <ChevronDown className={`w-4 h-4 text-[#5F6368] dark:text-[#8E918F] transition-transform duration-200 shrink-0 ml-1 ${isIndicatorDropdownOpen ? 'rotate-180 text-[#0B57D0] dark:text-[#A8C7FA]' : ''}`} />
         </button>
 
         {isIndicatorDropdownOpen && (
@@ -764,25 +764,25 @@ function MacroCandleChart({
               onClick={() => setIsIndicatorDropdownOpen(false)}
             />
             {/* 드롭다운 메뉴 팝업 */}
-            <div className="absolute top-full left-0 right-0 mt-1.5 z-50 p-2 bg-slate-900 border border-slate-700/90 rounded-2xl shadow-2xl space-y-1.5 animate-fadeIn">
+            <div className="absolute top-full left-0 right-0 mt-1.5 z-50 p-2 bg-[#FFFFFF] dark:bg-[#1E1E1E] border border-[#DADCE0] dark:border-[#333333] rounded-2xl shadow-2xl space-y-1.5 animate-fadeIn">
               {/* 1. 이동평균선 */}
               <div
                 onClick={() => setShowMA(!showMA)}
                 className={`flex items-center justify-between p-2.5 rounded-xl border transition cursor-pointer ${
                   showMA
-                    ? 'bg-amber-500/10 border-amber-500/40 text-white'
-                    : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#D3E3FD] border-[#A8C7FA]/50 text-[#041E49] dark:bg-amber-500/10 dark:border-amber-500/40 dark:text-white'
+                    : 'bg-[#F1F3F4] border-[#DADCE0] text-[#5F6368] hover:text-[#1F1F1F] dark:bg-[#242424] dark:border-[#333333] dark:text-[#8E918F] dark:hover:text-[#E3E3E3]'
                 }`}
               >
                 <div className="flex items-center gap-2">
                   <div className={`w-4 h-4 rounded flex items-center justify-center border ${
-                    showMA ? 'bg-amber-500 border-amber-500 text-slate-950' : 'border-slate-600 bg-slate-800'
+                    showMA ? 'bg-[#0B57D0] border-[#0B57D0] text-white dark:bg-amber-500 dark:border-amber-500 dark:text-slate-950' : 'border-[#DADCE0] bg-[#FFFFFF] dark:border-slate-600 dark:bg-slate-800'
                   }`}>
                     {showMA && <Check className="w-3 h-3 stroke-[3]" />}
                   </div>
                   <span className="text-xs font-bold">이동평균선 (5/20/60/120/200)</span>
                 </div>
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#D3E3FD] text-[#041E49] border border-[#A8C7FA]/40 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/30">
                   기본
                 </span>
               </div>
@@ -792,13 +792,13 @@ function MacroCandleChart({
                 onClick={() => setShowBollinger(!showBollinger)}
                 className={`flex items-center justify-between p-2.5 rounded-xl border transition cursor-pointer ${
                   showBollinger
-                    ? 'bg-cyan-500/10 border-cyan-500/40 text-white'
-                    : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#D3E3FD] border-[#A8C7FA]/50 text-[#041E49] dark:bg-cyan-500/10 dark:border-cyan-500/40 dark:text-white'
+                    : 'bg-[#F1F3F4] border-[#DADCE0] text-[#5F6368] hover:text-[#1F1F1F] dark:bg-[#242424] dark:border-[#333333] dark:text-[#8E918F] dark:hover:text-[#E3E3E3]'
                 }`}
               >
                 <div className="flex items-center gap-2">
                   <div className={`w-4 h-4 rounded flex items-center justify-center border ${
-                    showBollinger ? 'bg-cyan-500 border-cyan-500 text-slate-950' : 'border-slate-600 bg-slate-800'
+                    showBollinger ? 'bg-[#0B57D0] border-[#0B57D0] text-white dark:bg-cyan-500 dark:border-cyan-500 dark:text-slate-950' : 'border-[#DADCE0] bg-[#FFFFFF] dark:border-slate-600 dark:bg-slate-800'
                   }`}>
                     {showBollinger && <Check className="w-3 h-3 stroke-[3]" />}
                   </div>
@@ -811,13 +811,13 @@ function MacroCandleChart({
                 onClick={() => setShowIchimoku(!showIchimoku)}
                 className={`flex items-center justify-between p-2.5 rounded-xl border transition cursor-pointer ${
                   showIchimoku
-                    ? 'bg-emerald-500/10 border-emerald-500/40 text-white'
-                    : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#D3E3FD] border-[#A8C7FA]/50 text-[#041E49] dark:bg-emerald-500/10 dark:border-emerald-500/40 dark:text-white'
+                    : 'bg-[#F1F3F4] border-[#DADCE0] text-[#5F6368] hover:text-[#1F1F1F] dark:bg-[#242424] dark:border-[#333333] dark:text-[#8E918F] dark:hover:text-[#E3E3E3]'
                 }`}
               >
                 <div className="flex items-center gap-2">
                   <div className={`w-4 h-4 rounded flex items-center justify-center border ${
-                    showIchimoku ? 'bg-emerald-500 border-emerald-500 text-slate-950' : 'border-slate-600 bg-slate-800'
+                    showIchimoku ? 'bg-[#0B57D0] border-[#0B57D0] text-white dark:bg-emerald-500 dark:border-emerald-500 dark:text-slate-950' : 'border-[#DADCE0] bg-[#FFFFFF] dark:border-slate-600 dark:bg-slate-800'
                   }`}>
                     {showIchimoku && <Check className="w-3 h-3 stroke-[3]" />}
                   </div>
@@ -827,7 +827,7 @@ function MacroCandleChart({
 
               <button
                 onClick={() => setIsIndicatorDropdownOpen(false)}
-                className="w-full py-1.5 mt-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs transition cursor-pointer"
+                className="w-full py-1.5 mt-1 rounded-lg bg-[#F1F3F4] hover:bg-[#E8EAED] text-[#1F1F1F] dark:bg-[#242424] dark:hover:bg-[#2D2D2D] dark:text-[#E3E3E3] font-bold text-xs transition cursor-pointer"
               >
                 완료
               </button>
@@ -837,53 +837,53 @@ function MacroCandleChart({
       </div>
 
       {/* PC 전용 보조지표 옵션 선택 패널 (화면 >= sm) */}
-      <div className="hidden sm:flex flex-wrap items-center justify-between gap-2 p-2 sm:px-3 bg-slate-950/90 rounded-xl border border-slate-800 text-xs">
+      <div className="hidden sm:flex flex-wrap items-center justify-between gap-2 p-2 sm:px-3 bg-[#F1F3F4] dark:bg-[#242424] rounded-xl border border-[#DADCE0] dark:border-[#333333] text-xs">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-slate-400 font-semibold flex items-center gap-1.5">
-            <TrendingUp className="w-4 h-4 text-amber-400" /> 보조지표 옵션:
+          <span className="text-[#5F6368] dark:text-[#8E918F] font-semibold flex items-center gap-1.5">
+            <TrendingUp className="w-4 h-4 text-[#0B57D0] dark:text-[#A8C7FA]" /> 보조지표 옵션:
           </span>
 
           {/* 1. 이동평균선 (기본 ON) */}
-          <label className="flex items-center space-x-1.5 cursor-pointer bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-700/80 hover:border-amber-500/50 transition">
+          <label className="flex items-center space-x-1.5 cursor-pointer bg-[#FFFFFF] dark:bg-[#1E1E1E] px-2.5 py-1 rounded-lg border border-[#DADCE0] dark:border-[#333333] hover:border-[#0B57D0]/50 dark:hover:border-blue-500/50 transition">
             <input
               type="checkbox"
               checked={showMA}
               onChange={(e) => setShowMA(e.target.checked)}
-              className="rounded text-amber-400 focus:ring-0 bg-slate-950 border-slate-700 cursor-pointer"
+              className="rounded text-[#0B57D0] dark:text-amber-400 focus:ring-0 bg-[#FFFFFF] dark:bg-slate-950 border-[#DADCE0] dark:border-slate-700 cursor-pointer"
             />
-            <span className="font-bold text-slate-200 text-xs">이동평균선 (5/20/60/120/200)</span>
-            <span className="text-[9px] text-amber-400 font-bold bg-amber-500/10 px-1 py-0.2 rounded border border-amber-500/20">
+            <span className="font-bold text-[#1F1F1F] dark:text-[#E3E3E3] text-xs">이동평균선 (5/20/60/120/200)</span>
+            <span className="text-[9px] text-[#0B57D0] dark:text-[#A8C7FA] font-bold bg-[#D3E3FD] dark:bg-blue-500/10 px-1 py-0.2 rounded border border-[#A8C7FA]/40 dark:border-blue-500/20">
               기본
             </span>
           </label>
 
           {/* 2. 볼린저 밴드 (옵션) */}
-          <label className="flex items-center space-x-1.5 cursor-pointer bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-700/80 hover:border-cyan-500/50 transition">
+          <label className="flex items-center space-x-1.5 cursor-pointer bg-[#FFFFFF] dark:bg-[#1E1E1E] px-2.5 py-1 rounded-lg border border-[#DADCE0] dark:border-[#333333] hover:border-[#0B57D0]/50 dark:hover:border-cyan-500/50 transition">
             <input
               type="checkbox"
               checked={showBollinger}
               onChange={(e) => setShowBollinger(e.target.checked)}
-              className="rounded text-cyan-400 focus:ring-0 bg-slate-950 border-slate-700 cursor-pointer"
+              className="rounded text-[#0B57D0] dark:text-cyan-400 focus:ring-0 bg-[#FFFFFF] dark:bg-slate-950 border-[#DADCE0] dark:border-slate-700 cursor-pointer"
             />
-            <span className="font-bold text-slate-200 text-xs">볼린저 밴드 (20, 2σ)</span>
+            <span className="font-bold text-[#1F1F1F] dark:text-[#E3E3E3] text-xs">볼린저 밴드 (20, 2σ)</span>
           </label>
 
           {/* 3. 일목균형표 (옵션) */}
-          <label className="flex items-center space-x-1.5 cursor-pointer bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-700/80 hover:border-rose-500/50 transition">
+          <label className="flex items-center space-x-1.5 cursor-pointer bg-[#FFFFFF] dark:bg-[#1E1E1E] px-2.5 py-1 rounded-lg border border-[#DADCE0] dark:border-[#333333] hover:border-[#0B57D0]/50 dark:hover:border-rose-500/50 transition">
             <input
               type="checkbox"
               checked={showIchimoku}
               onChange={(e) => setShowIchimoku(e.target.checked)}
-              className="rounded text-rose-400 focus:ring-0 bg-slate-950 border-slate-700 cursor-pointer"
+              className="rounded text-[#0B57D0] dark:text-rose-400 focus:ring-0 bg-[#FFFFFF] dark:bg-slate-950 border-[#DADCE0] dark:border-slate-700 cursor-pointer"
             />
-            <span className="font-bold text-slate-200 text-xs">일목균형표 (구름대)</span>
+            <span className="font-bold text-[#1F1F1F] dark:text-[#E3E3E3] text-xs">일목균형표 (구름대)</span>
           </label>
         </div>
 
         {/* 이평선 및 일목균형표 색상 범례 뱃지 */}
         <div className="flex flex-wrap items-center gap-1.5">
           {showMA && (
-            <div className="flex items-center space-x-2.5 text-[10.5px] font-mono text-slate-300 bg-slate-900/80 px-2 py-0.5 rounded-lg border border-slate-800">
+            <div className="flex items-center space-x-2.5 text-[10.5px] font-mono text-[#444746] dark:text-[#C4C7C5] bg-[#FFFFFF] dark:bg-[#1E1E1E] px-2 py-0.5 rounded-lg border border-[#DADCE0] dark:border-[#333333]">
               <span className="flex items-center gap-1"><span className="w-2.5 h-1 bg-[#F59E0B] rounded-full inline-block"></span>5선</span>
               <span className="flex items-center gap-1"><span className="w-2.5 h-1 bg-[#06B6D4] rounded-full inline-block"></span>20선</span>
               <span className="flex items-center gap-1"><span className="w-2.5 h-1 bg-[#10B981] rounded-full inline-block"></span>60선</span>
@@ -893,31 +893,31 @@ function MacroCandleChart({
           )}
 
           {showIchimoku && (
-            <div className="flex items-center space-x-2 text-[10.5px] font-mono text-slate-300 bg-slate-900/80 px-2 py-0.5 rounded-lg border border-slate-800">
-              <span className="flex items-center gap-1"><span className="w-2.5 h-1.5 bg-rose-500/40 border border-rose-500/60 rounded inline-block"></span><span className="text-rose-400 font-medium">양구름</span></span>
-              <span className="flex items-center gap-1"><span className="w-2.5 h-1.5 bg-blue-500/40 border border-blue-500/60 rounded inline-block"></span><span className="text-blue-400 font-medium">음구름</span></span>
+            <div className="flex items-center space-x-2 text-[10.5px] font-mono text-[#444746] dark:text-[#C4C7C5] bg-[#FFFFFF] dark:bg-[#1E1E1E] px-2 py-0.5 rounded-lg border border-[#DADCE0] dark:border-[#333333]">
+              <span className="flex items-center gap-1"><span className="w-2.5 h-1.5 bg-rose-500/40 border border-rose-500/60 rounded inline-block"></span><span className="text-rose-500 font-medium">양구름</span></span>
+              <span className="flex items-center gap-1"><span className="w-2.5 h-1.5 bg-blue-500/40 border border-blue-500/60 rounded inline-block"></span><span className="text-blue-500 font-medium">음구름</span></span>
             </div>
           )}
         </div>
       </div>
 
-      <div className="relative w-full h-[320px] sm:h-[540px] lg:h-[580px] xl:h-[620px] select-none font-sans bg-slate-950/40 rounded-xl p-2 border border-slate-800/80 overflow-hidden">
+      <div className="relative w-full h-[320px] sm:h-[540px] lg:h-[580px] xl:h-[620px] select-none font-sans bg-[#FFFFFF] dark:bg-[#1E1E1E] rounded-xl p-2 border border-[#DADCE0] dark:border-[#333333] overflow-hidden">
         {/* 줌 상태일 때 나타나는 컨트롤 바 (좌우 이동 버튼 + 현재 위치 + 100% 리셋 버튼, 20% 투명도 = 80% 가시성) */}
         {isZoomed && (
-          <div className="absolute top-2 right-2 z-30 flex items-center gap-1 p-0.5 sm:p-1 bg-slate-900/80 opacity-80 hover:opacity-100 border border-amber-500/30 rounded-lg shadow-xl backdrop-blur-md animate-fadeIn text-[10px] sm:text-xs transition-opacity">
+          <div className="absolute top-2 right-2 z-30 flex items-center gap-1 p-0.5 sm:p-1 bg-[#FFFFFF]/90 dark:bg-[#1E1E1E]/90 opacity-90 hover:opacity-100 border border-[#DADCE0] dark:border-[#333333] rounded-lg shadow-md backdrop-blur-md animate-fadeIn text-[10px] sm:text-xs transition-opacity">
             <button
               onClick={() => panByCandles(-Math.max(1, Math.round((effectiveEnd - effectiveStart) * 0.25)))}
               disabled={effectiveStart <= 0}
               className={`p-1 rounded-md border transition ${
                 effectiveStart <= 0
-                  ? 'opacity-30 border-slate-800 text-slate-600 cursor-not-allowed'
-                  : 'bg-slate-800/90 hover:bg-slate-700 text-amber-300 border-slate-700 cursor-pointer active:scale-95'
+                  ? 'opacity-30 border-[#DADCE0] dark:border-slate-800 text-[#747775] dark:text-slate-600 cursor-not-allowed'
+                  : 'bg-[#F1F3F4] hover:bg-[#E8EAED] text-[#1F1F1F] border-[#DADCE0] dark:bg-[#242424] dark:hover:bg-[#2D2D2D] dark:text-[#E3E3E3] dark:border-[#333333] cursor-pointer active:scale-95'
               }`}
               title="과거(좌측)로 이동"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
-            <span className="text-[9px] sm:text-[10px] font-mono text-slate-300 px-0.5 font-semibold hidden xs:inline">
+            <span className="text-[9px] sm:text-[10px] font-mono text-[#5F6368] dark:text-[#8E918F] px-0.5 font-semibold hidden xs:inline">
               {Math.round(((effectiveStart + 1) / totalCandles) * 100)}% ~ {Math.round(((effectiveEnd + 1) / totalCandles) * 100)}%
             </span>
             <button
@@ -925,8 +925,8 @@ function MacroCandleChart({
               disabled={effectiveEnd >= maxAllowedEnd}
               className={`p-1 rounded-md border transition ${
                 effectiveEnd >= maxAllowedEnd
-                  ? 'opacity-30 border-slate-800 text-slate-600 cursor-not-allowed'
-                  : 'bg-slate-800/90 hover:bg-slate-700 text-amber-300 border-slate-700 cursor-pointer active:scale-95'
+                  ? 'opacity-30 border-[#DADCE0] dark:border-slate-800 text-[#747775] dark:text-slate-600 cursor-not-allowed'
+                  : 'bg-[#F1F3F4] hover:bg-[#E8EAED] text-[#1F1F1F] border-[#DADCE0] dark:bg-[#242424] dark:hover:bg-[#2D2D2D] dark:text-[#E3E3E3] dark:border-[#333333] cursor-pointer active:scale-95'
               }`}
               title="최근(우측)으로 이동"
             >
@@ -934,7 +934,7 @@ function MacroCandleChart({
             </button>
             <button
               onClick={() => setViewRange(null)}
-              className="flex items-center gap-0.5 px-1.5 sm:px-2 py-0.5 sm:py-0.5 rounded-md bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[10px] sm:text-[11px] transition active:scale-95 cursor-pointer ml-0.5"
+              className="flex items-center gap-0.5 px-1.5 sm:px-2 py-0.5 sm:py-0.5 rounded-md bg-[#0B57D0] hover:bg-[#174EA6] text-[#FFFFFF] font-bold text-[10px] sm:text-[11px] transition active:scale-95 cursor-pointer ml-0.5"
               title="원래 전체 보기로 복귀"
             >
               <RefreshCw className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
@@ -969,14 +969,14 @@ function MacroCandleChart({
                 y1={tick.y}
                 x2={1000 - paddingRight}
                 y2={tick.y}
-                stroke="#334155"
+                stroke={theme === 'light' ? '#E0E2EC' : 'rgba(255,255,255,0.08)'}
                 strokeDasharray="2 2"
                 strokeWidth="0.8"
               />
               <text
                 x={1000 - paddingRight + 6}
                 y={tick.y + (isMobile ? 5 : 3.5)}
-                fill="#CBD5E1"
+                fill={theme === 'light' ? '#444746' : '#C4C7C5'}
                 fontSize={isMobile ? "17.5" : "10.5"}
                 fontWeight={isMobile ? "500" : "400"}
                 fontFamily={CHART_FONT}
@@ -1048,7 +1048,7 @@ function MacroCandleChart({
                 key={i}
                 x={posX}
                 y={chartHeight - (isMobile ? 14 : 10)}
-                fill="#CBD5E1"
+                fill={theme === 'light' ? '#444746' : '#C4C7C5'}
                 fontSize={isMobile ? "16.5" : "10.5"}
                 fontWeight={isMobile ? "500" : "400"}
                 fontFamily={CHART_FONT}
@@ -1299,53 +1299,53 @@ function MacroCandleChart({
                   : 'w-[250px] p-2.5 sm:p-3 text-xs space-y-1.5'
               } border rounded-xl shadow-xl backdrop-blur-md z-20 pointer-events-none transition-all duration-75 ${
                 isLight
-                  ? 'bg-white/90 border-slate-300 text-slate-900 shadow-slate-400/20'
-                  : 'bg-slate-900/90 border-slate-700/90 text-slate-100 shadow-slate-950/80'
+                  ? 'bg-[#FFFFFF]/95 border-[#DADCE0] text-[#1F1F1F] shadow-md'
+                  : 'bg-[#1E1E1E]/95 border-[#333333] text-[#E3E3E3] shadow-xl'
               }`}
             >
-              <div className={`font-bold pb-0.5 sm:pb-1 flex items-center justify-between gap-1.5 border-b ${isLight ? 'text-slate-900 border-slate-200' : 'text-slate-200 border-slate-800'}`}>
+              <div className={`font-bold pb-0.5 sm:pb-1 flex items-center justify-between gap-1.5 border-b ${isLight ? 'text-[#1F1F1F] border-[#E0E2EC]' : 'text-[#E3E3E3] border-[#333333]'}`}>
                 <span className="text-[10px] sm:text-xs">날짜: {formatDateShort(d.date)}</span>
-                <span className={`px-1 py-0.2 rounded font-extrabold text-[9px] sm:text-[10px] ${isUp ? 'bg-rose-500/20 text-rose-500' : 'bg-blue-500/20 text-blue-500'}`}>
+                <span className={`px-1 py-0.2 rounded font-extrabold text-[9px] sm:text-[10px] ${isUp ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400' : 'bg-blue-500/15 text-blue-600 dark:text-blue-400'}`}>
                   {isUp ? '▲ 양봉' : '▼ 음봉'}
                 </span>
               </div>
 
               {/* OHLC 시가/고가/저가/종가 */}
               <div className="grid grid-cols-2 gap-x-2 gap-y-0.5 font-mono text-[9px] sm:text-[11px]">
-                <div><span className={isLight ? 'text-slate-600' : 'text-slate-400'}>시:</span> <span className={isLight ? 'text-slate-900 font-semibold' : 'text-white font-semibold'}>{formatVal(d.open)}</span></div>
-                <div><span className={isLight ? 'text-slate-600' : 'text-slate-400'}>고:</span> <span className="text-rose-500 font-semibold">{formatVal(d.high)}</span></div>
-                <div><span className={isLight ? 'text-slate-600' : 'text-slate-400'}>저:</span> <span className="text-blue-500 font-semibold">{formatVal(d.low)}</span></div>
-                <div><span className={isLight ? 'text-slate-600' : 'text-slate-400'}>종:</span> <span className={isLight ? 'text-amber-600 font-bold' : 'text-amber-400 font-bold'}>{formatVal(d.close)}</span></div>
+                <div><span className={isLight ? 'text-[#5F6368]' : 'text-[#8E918F]'}>시:</span> <span className={isLight ? 'text-[#1F1F1F] font-semibold' : 'text-white font-semibold'}>{formatVal(d.open)}</span></div>
+                <div><span className={isLight ? 'text-[#5F6368]' : 'text-[#8E918F]'}>고:</span> <span className="text-rose-600 dark:text-rose-400 font-semibold">{formatVal(d.high)}</span></div>
+                <div><span className={isLight ? 'text-[#5F6368]' : 'text-[#8E918F]'}>저:</span> <span className="text-blue-600 dark:text-blue-400 font-semibold">{formatVal(d.low)}</span></div>
+                <div><span className={isLight ? 'text-[#5F6368]' : 'text-[#8E918F]'}>종:</span> <span className={isLight ? 'text-[#0B57D0] font-bold' : 'text-blue-400 font-bold'}>{formatVal(d.close)}</span></div>
               </div>
 
               {/* 이동평균선 실시간 값 (소수점 3번째 자리 반올림) */}
               {showMA && (
-                <div className={`border-t pt-0.5 sm:pt-1 space-y-0.5 ${isLight ? 'border-slate-200' : 'border-slate-800/80'}`}>
+                <div className={`border-t pt-0.5 sm:pt-1 space-y-0.5 ${isLight ? 'border-[#E0E2EC]' : 'border-[#333333]'}`}>
                   <div className="grid grid-cols-2 gap-x-1.5 gap-y-0.2 sm:gap-y-0.5 font-mono text-[8.5px] sm:text-[10px]">
-                    <div className="flex items-center gap-1 truncate"><span className="w-1.5 h-0.5 bg-[#F59E0B] shrink-0"></span><span className={isLight ? 'text-slate-600' : 'text-slate-400'}>5:</span><span className="font-bold text-amber-400 truncate">{formatVal(ma5[hoverIndex])}</span></div>
-                    <div className="flex items-center gap-1 truncate"><span className="w-1.5 h-0.5 bg-[#06B6D4] shrink-0"></span><span className={isLight ? 'text-slate-600' : 'text-slate-400'}>20:</span><span className="font-bold text-cyan-300 truncate">{formatVal(ma20[hoverIndex])}</span></div>
-                    <div className="flex items-center gap-1 truncate"><span className="w-1.5 h-0.5 bg-[#10B981] shrink-0"></span><span className={isLight ? 'text-slate-600' : 'text-slate-400'}>60:</span><span className="font-bold text-emerald-300 truncate">{formatVal(ma60[hoverIndex])}</span></div>
-                    <div className="flex items-center gap-1 truncate"><span className="w-1.5 h-0.5 bg-[#8B5CF6] shrink-0"></span><span className={isLight ? 'text-slate-600' : 'text-slate-400'}>120:</span><span className="font-bold text-purple-300 truncate">{formatVal(ma120[hoverIndex])}</span></div>
+                    <div className="flex items-center gap-1 truncate"><span className="w-1.5 h-0.5 bg-[#F59E0B] shrink-0"></span><span className={isLight ? 'text-[#5F6368]' : 'text-[#8E918F]'}>5:</span><span className="font-bold text-amber-500 dark:text-amber-400 truncate">{formatVal(ma5[hoverIndex])}</span></div>
+                    <div className="flex items-center gap-1 truncate"><span className="w-1.5 h-0.5 bg-[#06B6D4] shrink-0"></span><span className={isLight ? 'text-[#5F6368]' : 'text-[#8E918F]'}>20:</span><span className="font-bold text-cyan-600 dark:text-cyan-300 truncate">{formatVal(ma20[hoverIndex])}</span></div>
+                    <div className="flex items-center gap-1 truncate"><span className="w-1.5 h-0.5 bg-[#10B981] shrink-0"></span><span className={isLight ? 'text-[#5F6368]' : 'text-[#8E918F]'}>60:</span><span className="font-bold text-emerald-600 dark:text-emerald-300 truncate">{formatVal(ma60[hoverIndex])}</span></div>
+                    <div className="flex items-center gap-1 truncate"><span className="w-1.5 h-0.5 bg-[#8B5CF6] shrink-0"></span><span className={isLight ? 'text-[#5F6368]' : 'text-[#8E918F]'}>120:</span><span className="font-bold text-purple-600 dark:text-purple-300 truncate">{formatVal(ma120[hoverIndex])}</span></div>
                   </div>
                 </div>
               )}
 
               {/* 볼린저 밴드 실시간 값 */}
               {showBollinger && bbands[hoverIndex] && (
-                <div className={`border-t pt-0.5 sm:pt-1 space-y-0.5 ${isLight ? 'border-slate-200' : 'border-slate-800/80'}`}>
+                <div className={`border-t pt-0.5 sm:pt-1 space-y-0.5 ${isLight ? 'border-[#E0E2EC]' : 'border-[#333333]'}`}>
                   <div className="grid grid-cols-2 gap-x-1.5 gap-y-0.5 font-mono text-[8.5px] sm:text-[10px]">
-                    <div><span className={isLight ? 'text-slate-600' : 'text-slate-400'}>상:</span> <span className="font-bold text-cyan-300">{formatVal(bbands[hoverIndex]?.upper)}</span></div>
-                    <div><span className={isLight ? 'text-slate-600' : 'text-slate-400'}>하:</span> <span className="font-bold text-cyan-300">{formatVal(bbands[hoverIndex]?.lower)}</span></div>
+                    <div><span className={isLight ? 'text-[#5F6368]' : 'text-[#8E918F]'}>상:</span> <span className="font-bold text-cyan-600 dark:text-cyan-300">{formatVal(bbands[hoverIndex]?.upper)}</span></div>
+                    <div><span className={isLight ? 'text-[#5F6368]' : 'text-[#8E918F]'}>하:</span> <span className="font-bold text-cyan-600 dark:text-cyan-300">{formatVal(bbands[hoverIndex]?.lower)}</span></div>
                   </div>
                 </div>
               )}
 
               {/* 일목균형표 실시간 값 */}
               {showIchimoku && ichimoku[hoverIndex] && (
-                <div className={`border-t pt-0.5 sm:pt-1 space-y-0.5 ${isLight ? 'border-slate-200' : 'border-slate-800/80'}`}>
+                <div className={`border-t pt-0.5 sm:pt-1 space-y-0.5 ${isLight ? 'border-[#E0E2EC]' : 'border-[#333333]'}`}>
                   <div className="grid grid-cols-2 gap-x-1.5 gap-y-0.5 font-mono text-[8.5px] sm:text-[10px]">
-                    <div><span className={isLight ? 'text-slate-600' : 'text-slate-400'}>선행1:</span> <span className="font-bold text-emerald-400">{formatVal(ichimoku[hoverIndex]?.spanA)}</span></div>
-                    <div><span className={isLight ? 'text-slate-600' : 'text-slate-400'}>선행2:</span> <span className="font-bold text-rose-400">{formatVal(ichimoku[hoverIndex]?.spanB)}</span></div>
+                    <div><span className={isLight ? 'text-[#5F6368]' : 'text-[#8E918F]'}>선행1:</span> <span className="font-bold text-emerald-600 dark:text-emerald-400">{formatVal(ichimoku[hoverIndex]?.spanA)}</span></div>
+                    <div><span className={isLight ? 'text-[#5F6368]' : 'text-[#8E918F]'}>선행2:</span> <span className="font-bold text-rose-600 dark:text-rose-400">{formatVal(ichimoku[hoverIndex]?.spanB)}</span></div>
                   </div>
                 </div>
               )}
@@ -1356,9 +1356,9 @@ function MacroCandleChart({
 
       {/* 모바일 전용 그래프 하단 미니 범례 (5선, 20선 등 - 화면 < sm) */}
       {(showMA || showIchimoku) && (
-        <div className="flex sm:hidden flex-wrap items-center justify-center gap-x-2 gap-y-1 pt-1 text-[10px] font-mono text-slate-400">
+        <div className="flex sm:hidden flex-wrap items-center justify-center gap-x-2 gap-y-1 pt-1 text-[10px] font-mono text-[#5F6368] dark:text-slate-400">
           {showMA && (
-            <div className="flex items-center gap-2 bg-slate-950/80 px-2 py-0.5 rounded-lg border border-slate-800/80 shadow-sm">
+            <div className="flex items-center gap-2 bg-[#FFFFFF] dark:bg-slate-950/80 px-2 py-0.5 rounded-lg border border-[#DADCE0] dark:border-slate-800/80 shadow-sm">
               <span className="flex items-center gap-1"><span className="w-2 h-1 bg-[#F59E0B] rounded-full inline-block"></span>5선</span>
               <span className="flex items-center gap-1"><span className="w-2 h-1 bg-[#06B6D4] rounded-full inline-block"></span>20선</span>
               <span className="flex items-center gap-1"><span className="w-2 h-1 bg-[#10B981] rounded-full inline-block"></span>60선</span>
@@ -1367,9 +1367,9 @@ function MacroCandleChart({
             </div>
           )}
           {showIchimoku && (
-            <div className="flex items-center gap-1.5 bg-slate-950/80 px-2 py-0.5 rounded-lg border border-slate-800/80 shadow-sm">
-              <span className="flex items-center gap-1"><span className="w-2.5 h-1.5 bg-rose-500/40 border border-rose-500/60 rounded inline-block"></span><span className="text-rose-400 font-medium">양구름</span></span>
-              <span className="flex items-center gap-1"><span className="w-2.5 h-1.5 bg-blue-500/40 border border-blue-500/60 rounded inline-block"></span><span className="text-blue-400 font-medium">음구름</span></span>
+            <div className="flex items-center gap-1.5 bg-[#FFFFFF] dark:bg-slate-950/80 px-2 py-0.5 rounded-lg border border-[#DADCE0] dark:border-slate-800/80 shadow-sm">
+              <span className="flex items-center gap-1"><span className="w-2.5 h-1.5 bg-rose-500/40 border border-rose-500/60 rounded inline-block"></span><span className="text-rose-500 font-medium">양구름</span></span>
+              <span className="flex items-center gap-1"><span className="w-2.5 h-1.5 bg-blue-500/40 border border-blue-500/60 rounded inline-block"></span><span className="text-blue-500 font-medium">음구름</span></span>
             </div>
           )}
         </div>
@@ -2122,12 +2122,14 @@ export function App() {
   });
 
   return (
-    <div className="min-h-screen bg-[#0B0F19] text-gray-100 flex flex-col font-sans">
-      {/* 상단 Indicator Tracker 로고 헤더 (모바일 햄버거 메뉴 연동 & HOME 이동) */}
+    <div className="min-h-screen bg-[#F8F9FA] dark:bg-[#121212] text-[#1F1F1F] dark:text-[#E3E3E3] flex flex-col font-sans transition-colors">
+      {/* 상단 Indicator Tracker 로고 헤더 (모바일 햄버거 메뉴 연동 & HOME 이동, 테마 토글 버튼) */}
       <Header
         onToggleMobileMenu={() => setIsMobileMenuOpen((prev) => !prev)}
         isMobileMenuOpen={isMobileMenuOpen}
         onGoHome={() => handleSelectMenuItem('HOME', 'HOME', 'HOME')}
+        theme={theme}
+        onToggleTheme={toggleTheme}
       />
 
       {/* 전체 페이지 레이아웃 */}
@@ -2160,24 +2162,24 @@ export function App() {
                 {hasPrev ? (
                   <button
                     onClick={() => prevItem && handleSelectMenuItem(prevItem.categoryCode, prevItem.itemCode, prevItem.symbol)}
-                    className="w-10 h-10 rounded-xl bg-slate-900/90 hover:bg-amber-500/20 hover:border-amber-500/50 border border-slate-700/80 text-slate-300 hover:text-amber-300 shadow-2xl backdrop-blur-md transition-all duration-200 hover:scale-110 active:scale-95 flex items-center justify-center cursor-pointer z-10"
+                    className="w-10 h-10 rounded-xl bg-[#FFFFFF] hover:bg-[#F1F3F4] border border-[#DADCE0] text-[#444746] hover:text-[#0B57D0] dark:bg-[#1E1E1E] dark:hover:bg-[#242424] dark:border-[#333333] dark:text-[#C4C7C5] dark:hover:text-[#A8C7FA] shadow-md backdrop-blur-md transition-all duration-200 hover:scale-110 active:scale-95 flex items-center justify-center cursor-pointer z-10"
                     title={`이전 지표: ${prevItem?.title}`}
                   >
-                    <ChevronLeft className="w-5 h-5 text-amber-400" />
+                    <ChevronLeft className="w-5 h-5 text-[#0B57D0] dark:text-[#A8C7FA]" />
                   </button>
                 ) : null}
               </div>
 
               <div className="space-y-2.5 sm:space-y-3 lg:space-y-2.5 flex-1 min-w-0">
               {/* Top Controls Bar: PC 가로 1단 유지, 모바일은 1줄 초슬림 바 + 날짜 변경 팝업 모달 */}
-              <div className="bg-slate-900/90 p-2.5 sm:py-2 sm:px-3.5 rounded-xl border border-slate-700/80 shadow-xl shadow-slate-950/40 flex items-center justify-between gap-2 sm:gap-3">
+              <div className="bg-[#FFFFFF] dark:bg-[#1E1E1E] p-2.5 sm:py-2 sm:px-3.5 rounded-xl border border-[#DADCE0] dark:border-[#333333] shadow-sm flex items-center justify-between gap-2 sm:gap-3">
                 {/* 지표 타이틀 */}
-                <div className="flex items-center space-x-2 sm:space-x-3 text-xs sm:text-sm font-semibold text-white min-w-0">
-                  {activeCategory === 'INVESTOR' && <Briefcase className="w-4 h-4 sm:w-5 sm:h-5 text-rose-400 shrink-0" />}
-                  {activeCategory === 'MARKET' && <Activity className="w-4 h-4 sm:w-5 sm:h-5 text-amber-400 shrink-0" />}
-                  {activeCategory === 'MACRO' && <Globe className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400 shrink-0" />}
-                  {(activeCategory === 'STOCK' || activeCategory === 'STOCK_US') && <Layers className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-400 shrink-0" />}
-                  <span className="font-outfit font-bold truncate text-sm sm:text-base text-white">
+                <div className="flex items-center space-x-2 sm:space-x-3 text-xs sm:text-sm font-semibold text-[#1F1F1F] dark:text-[#E3E3E3] min-w-0">
+                  {activeCategory === 'INVESTOR' && <Briefcase className="w-4 h-4 sm:w-5 sm:h-5 text-rose-500 dark:text-rose-400 shrink-0" />}
+                  {activeCategory === 'MARKET' && <Activity className="w-4 h-4 sm:w-5 sm:h-5 text-[#0B57D0] dark:text-amber-400 shrink-0" />}
+                  {activeCategory === 'MACRO' && <Globe className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />}
+                  {(activeCategory === 'STOCK' || activeCategory === 'STOCK_US') && <Layers className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-600 dark:text-indigo-400 shrink-0" />}
+                  <span className="font-outfit font-bold truncate text-sm sm:text-base text-[#1F1F1F] dark:text-[#E3E3E3]">
                     {activeCategory === 'INVESTOR' && '수급 분석'}
                     {activeCategory === 'MACRO' && '거시 경제'}
                     {activeCategory === 'MARKET' && '시장 지수'}
@@ -2189,39 +2191,39 @@ export function App() {
                 {/* 모바일 화면 전용 컨트롤 영역 (화면 < xl): [날짜 변경 버튼] + [일봉/주봉] + [새로고침] */}
                 <div className="flex xl:hidden items-center space-x-1.5 sm:space-x-2 shrink-0">
                   {isFixedWeekly ? (
-                    <div className="px-2.5 py-1 rounded-xl bg-slate-950/80 border border-amber-500/30 text-amber-400 text-[11px] font-bold shadow-inner">
+                    <div className="px-2.5 py-1 rounded-xl bg-[#F1F3F4] dark:bg-slate-950/80 border border-[#DADCE0] dark:border-amber-500/30 text-[#0B57D0] dark:text-amber-400 text-[11px] font-bold shadow-inner">
                       2년 고정
                     </div>
                   ) : isIntradayDaily ? null : (
                     <button
                       onClick={() => setIsMobileDateModalOpen(true)}
-                      className="flex items-center space-x-1 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 text-xs font-bold transition active:scale-95 cursor-pointer shadow-sm"
+                      className="flex items-center space-x-1 px-2.5 py-1.5 rounded-xl bg-[#F1F3F4] hover:bg-[#E8EAED] text-[#0B57D0] border border-[#DADCE0] dark:bg-[#242424] dark:hover:bg-[#2D2D2D] dark:text-[#A8C7FA] dark:border-[#333333] text-xs font-bold transition active:scale-95 cursor-pointer shadow-sm"
                       title="조회 날짜 변경"
                     >
-                      <Calendar className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                      <Calendar className="w-3.5 h-3.5 text-[#0B57D0] dark:text-[#A8C7FA] shrink-0" />
                       <span className="text-[11px] sm:text-xs">날짜 변경</span>
                     </button>
                   )}
 
                   {/* 일봉/주봉 스위치 */}
                   {isFixedWeekly ? (
-                    <div className="px-2.5 py-1 rounded-xl bg-slate-950/80 border border-amber-500/30 text-amber-400 text-[11px] font-bold shadow-inner">
+                    <div className="px-2.5 py-1 rounded-xl bg-[#F1F3F4] dark:bg-slate-950/80 border border-[#DADCE0] dark:border-amber-500/30 text-[#0B57D0] dark:text-amber-400 text-[11px] font-bold shadow-inner">
                       주봉 고정
                     </div>
                   ) : (isIntradayDaily || isPolicyRates) ? null : (
                     <div
                       onClick={() => setPeriodType((prev) => (prev === 'D' ? 'W' : 'D'))}
-                      className="w-22 sm:w-24 h-7.5 sm:h-8 rounded-full bg-slate-950 border border-slate-700/80 p-0.5 flex items-center justify-between relative cursor-pointer select-none shadow-inner"
+                      className="w-22 sm:w-24 h-7.5 sm:h-8 rounded-full bg-[#F1F3F4] dark:bg-[#242424] border border-[#DADCE0] dark:border-[#333333] p-0.5 flex items-center justify-between relative cursor-pointer select-none shadow-inner"
                       title="클릭하여 일봉/주봉 스위치 전환"
                     >
-                      <span className={`text-[10px] sm:text-[11px] font-bold z-10 w-10 sm:w-11 text-center transition ${periodType === 'D' ? 'text-slate-950 font-extrabold' : 'text-slate-400'}`}>
+                      <span className={`text-[10px] sm:text-[11px] font-bold z-10 w-10 sm:w-11 text-center transition ${periodType === 'D' ? 'text-white font-extrabold' : 'text-[#5F6368] dark:text-[#8E918F]'}`}>
                         일봉
                       </span>
-                      <span className={`text-[10px] sm:text-[11px] font-bold z-10 w-10 sm:w-11 text-center transition ${periodType === 'W' ? 'text-slate-950 font-extrabold' : 'text-slate-400'}`}>
+                      <span className={`text-[10px] sm:text-[11px] font-bold z-10 w-10 sm:w-11 text-center transition ${periodType === 'W' ? 'text-white font-extrabold' : 'text-[#5F6368] dark:text-[#8E918F]'}`}>
                         주봉
                       </span>
                       <div
-                        className={`absolute h-6 sm:h-6.5 w-10 sm:w-11 rounded-full bg-gradient-to-r from-amber-500 to-amber-600 shadow-md transition-all duration-300 ease-in-out ${
+                        className={`absolute h-6 sm:h-6.5 w-10 sm:w-11 rounded-full bg-[#0B57D0] dark:bg-blue-600 shadow-sm transition-all duration-300 ease-in-out ${
                           periodType === 'D' ? 'left-0.5' : 'left-[42px] sm:left-[47px]'
                         }`}
                       ></div>
@@ -2232,10 +2234,10 @@ export function App() {
                   {/* 새로고침 */}
                   <button
                     onClick={fetchData}
-                    className="p-1.5 sm:p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition border border-slate-800 cursor-pointer"
+                    className="p-1.5 sm:p-2 text-[#5F6368] hover:text-[#1F1F1F] hover:bg-[#F1F3F4] dark:text-[#8E918F] dark:hover:text-white dark:hover:bg-[#242424] rounded-xl transition border border-[#DADCE0] dark:border-[#333333] cursor-pointer"
                     title="새로고침"
                   >
-                    <RefreshCw className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${loading ? 'animate-spin text-amber-400' : ''}`} />
+                    <RefreshCw className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${loading ? 'animate-spin text-[#0B57D0] dark:text-amber-400' : ''}`} />
                   </button>
                 </div>
 
@@ -2243,35 +2245,35 @@ export function App() {
                 <div className="hidden xl:flex items-center space-x-4">
                   {/* 달력 조회 기간 피커 & 원터치 퀵 기간 선택 버튼 */}
                   {!isIntradayDaily && (
-                    <div className="flex items-center space-x-2 text-xs text-slate-400 bg-slate-950/90 px-3 py-1.5 rounded-xl border border-slate-800">
-                      <Calendar className="w-4 h-4 text-amber-400 shrink-0" />
-                      <span className="font-medium">기간:</span>
+                    <div className="flex items-center space-x-2 text-xs text-[#5F6368] dark:text-[#8E918F] bg-[#F1F3F4] dark:bg-[#242424] px-3 py-1.5 rounded-xl border border-[#DADCE0] dark:border-[#333333]">
+                      <Calendar className="w-4 h-4 text-[#0B57D0] dark:text-[#A8C7FA] shrink-0" />
+                      <span className="font-medium text-[#1F1F1F] dark:text-[#E3E3E3]">기간:</span>
                       <input
                         type="date"
                         disabled={isFixedWeekly}
                         value={toInputDate(startDate)}
                         onChange={(e) => setStartDate(toApiDate(e.target.value))}
-                        className={`bg-slate-900 text-slate-100 text-xs px-2.5 py-1 rounded-lg border border-slate-700 font-mono focus:outline-none focus:border-amber-400 ${
-                          isFixedWeekly ? 'opacity-50 cursor-not-allowed bg-slate-950/50' : 'cursor-pointer'
+                        className={`bg-[#FFFFFF] dark:bg-[#1E1E1E] text-[#1F1F1F] dark:text-[#E3E3E3] text-xs px-2.5 py-1 rounded-lg border border-[#DADCE0] dark:border-[#333333] font-mono focus:outline-none focus:border-[#0B57D0] dark:focus:border-[#A8C7FA] ${
+                          isFixedWeekly ? 'opacity-50 cursor-not-allowed bg-[#F1F3F4] dark:bg-slate-950/50' : 'cursor-pointer'
                         }`}
                       />
-                      <span className="text-slate-600">~</span>
+                      <span className="text-[#5F6368] dark:text-[#8E918F]">~</span>
                       <input
                         type="date"
                         disabled={isFixedWeekly}
                         value={toInputDate(endDate)}
                         onChange={(e) => setEndDate(toApiDate(e.target.value))}
-                        className={`bg-slate-900 text-slate-100 text-xs px-2.5 py-1 rounded-lg border border-slate-700 font-mono focus:outline-none focus:border-amber-400 ${
-                          isFixedWeekly ? 'opacity-50 cursor-not-allowed bg-slate-950/50' : 'cursor-pointer'
+                        className={`bg-[#FFFFFF] dark:bg-[#1E1E1E] text-[#1F1F1F] dark:text-[#E3E3E3] text-xs px-2.5 py-1 rounded-lg border border-[#DADCE0] dark:border-[#333333] font-mono focus:outline-none focus:border-[#0B57D0] dark:focus:border-[#A8C7FA] ${
+                          isFixedWeekly ? 'opacity-50 cursor-not-allowed bg-[#F1F3F4] dark:bg-slate-950/50' : 'cursor-pointer'
                         }`}
                       />
                       {isFixedWeekly ? (
-                        <span className="text-[10px] text-amber-400 font-semibold px-1.5 py-0.5 bg-amber-500/10 rounded border border-amber-500/20">
+                        <span className="text-[10px] text-[#0B57D0] dark:text-amber-400 font-semibold px-1.5 py-0.5 bg-[#D3E3FD] dark:bg-amber-500/10 rounded border border-[#A8C7FA]/40 dark:border-amber-500/20">
                           2년 고정
                         </span>
                       ) : (
                         /* 원터치 퀵 기간 선택 버튼 그룹 */
-                        <div className="flex items-center space-x-1 pl-2 border-l border-slate-800 ml-1">
+                        <div className="flex items-center space-x-1 pl-2 border-l border-[#DADCE0] dark:border-[#333333] ml-1">
                           {(activeItemCode === 'INVESTOR_NET'
                             ? [
                                 { label: '1일', amount: 1, unit: 'day' },
@@ -2306,8 +2308,8 @@ export function App() {
                                 onClick={() => handleQuickPeriodSelect(preset.amount, preset.unit as any)}
                                 className={`px-2 py-0.5 rounded text-[11px] font-bold transition cursor-pointer ${
                                   isActive
-                                    ? 'bg-amber-500 text-slate-950 font-extrabold shadow-sm'
-                                    : 'bg-slate-900 text-slate-400 hover:text-white hover:bg-slate-800 border border-slate-700/60'
+                                    ? 'bg-[#0B57D0] text-white font-extrabold shadow-sm dark:bg-[#A8C7FA] dark:text-[#041E49]'
+                                    : 'bg-[#FFFFFF] dark:bg-[#1E1E1E] text-[#444746] dark:text-[#C4C7C5] hover:text-[#1F1F1F] dark:hover:text-white hover:bg-[#F8F9FA] dark:hover:bg-[#2D2D2D] border border-[#DADCE0] dark:border-[#333333]'
                                 }`}
                               >
                                 {preset.label}
@@ -2321,23 +2323,23 @@ export function App() {
 
                   {/* 모던 슬라이딩 일/주봉 스위치 */}
                   {isFixedWeekly ? (
-                    <div className="px-4 py-2 rounded-full bg-slate-950/90 border border-amber-500/40 text-amber-400 text-xs font-bold shadow-inner flex items-center gap-1.5">
+                    <div className="px-4 py-2 rounded-full bg-[#F1F3F4] dark:bg-slate-950/90 border border-[#DADCE0] dark:border-amber-500/40 text-[#0B57D0] dark:text-amber-400 text-xs font-bold shadow-inner flex items-center gap-1.5">
                       <span>주봉 고정</span>
                     </div>
                   ) : (isIntradayDaily || isPolicyRates) ? null : (
                     <div
                       onClick={() => setPeriodType((prev) => (prev === 'D' ? 'W' : 'D'))}
-                      className="w-28 h-9 rounded-full bg-slate-950 border border-slate-700/80 p-1 flex items-center justify-between relative cursor-pointer select-none shadow-inner"
+                      className="w-28 h-9 rounded-full bg-[#F1F3F4] dark:bg-[#242424] border border-[#DADCE0] dark:border-[#333333] p-1 flex items-center justify-between relative cursor-pointer select-none shadow-inner"
                       title="클릭하여 일봉/주봉 스위치 전환"
                     >
-                      <span className={`text-xs font-bold z-10 w-12 text-center transition ${periodType === 'D' ? 'text-slate-950 font-extrabold' : 'text-slate-400'}`}>
+                      <span className={`text-xs font-bold z-10 w-12 text-center transition ${periodType === 'D' ? 'text-white font-extrabold' : 'text-[#5F6368] dark:text-[#8E918F]'}`}>
                         일봉
                       </span>
-                      <span className={`text-xs font-bold z-10 w-12 text-center transition ${periodType === 'W' ? 'text-slate-950 font-extrabold' : 'text-slate-400'}`}>
+                      <span className={`text-xs font-bold z-10 w-12 text-center transition ${periodType === 'W' ? 'text-white font-extrabold' : 'text-[#5F6368] dark:text-[#8E918F]'}`}>
                         주봉
                       </span>
                       <div
-                        className={`absolute h-7 w-12 rounded-full bg-gradient-to-r from-amber-500 to-amber-600 shadow-md transition-all duration-300 ease-in-out ${
+                        className={`absolute h-7 w-12 rounded-full bg-[#0B57D0] dark:bg-blue-600 shadow-sm transition-all duration-300 ease-in-out ${
                           periodType === 'D' ? 'left-1' : 'left-[54px]'
                         }`}
                       ></div>
@@ -2347,27 +2349,27 @@ export function App() {
 
                   <button
                     onClick={fetchData}
-                    className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition border border-slate-800 cursor-pointer"
+                    className="p-2 text-[#5F6368] hover:text-[#1F1F1F] hover:bg-[#F1F3F4] dark:text-[#8E918F] dark:hover:text-white dark:hover:bg-[#242424] rounded-xl transition border border-[#DADCE0] dark:border-[#333333] cursor-pointer"
                     title="새로고침"
                   >
-                    <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-amber-400' : ''}`} />
+                    <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-[#0B57D0] dark:text-amber-400' : ''}`} />
                   </button>
                 </div>
               </div>
 
               {/* 모바일 전용 날짜 변경 팝업 모달 (화면 < xl) - 화면 정중앙 배치 */}
               {isMobileDateModalOpen && !isFixedWeekly && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4 animate-fadeIn">
-                  <div className="bg-slate-900 border border-slate-700 rounded-3xl p-5 max-w-sm w-full shadow-2xl space-y-4 relative">
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4 animate-fadeIn">
+                  <div className="bg-[#FFFFFF] dark:bg-[#1E1E1E] border border-[#DADCE0] dark:border-[#333333] rounded-3xl p-5 max-w-sm w-full shadow-2xl space-y-4 relative text-[#1F1F1F] dark:text-[#E3E3E3]">
                     {/* 모달 헤더 */}
-                    <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                      <div className="flex items-center space-x-2 text-sm font-bold text-white">
-                        <Calendar className="w-4 h-4 text-amber-400" />
+                    <div className="flex items-center justify-between border-b border-[#E0E2EC] dark:border-[#333333] pb-3">
+                      <div className="flex items-center space-x-2 text-sm font-bold text-[#1F1F1F] dark:text-[#E3E3E3]">
+                        <Calendar className="w-4 h-4 text-[#0B57D0] dark:text-[#A8C7FA]" />
                         <span>조회 날짜 변경</span>
                       </div>
                       <button
                         onClick={() => setIsMobileDateModalOpen(false)}
-                        className="p-1.5 rounded-full hover:bg-slate-800 text-slate-400 hover:text-white transition cursor-pointer"
+                        className="p-1.5 rounded-full hover:bg-[#F1F3F4] dark:hover:bg-[#242424] text-[#5F6368] dark:text-[#8E918F] hover:text-[#1F1F1F] dark:hover:text-white transition cursor-pointer"
                       >
                         <X className="w-4 h-4" />
                       </button>
@@ -2375,27 +2377,27 @@ export function App() {
 
                     {/* 직접 날짜 선택 */}
                     <div className="space-y-1.5">
-                      <label className="text-xs text-slate-400 font-medium">직접 날짜 지정</label>
-                      <div className="flex items-center space-x-1.5 bg-slate-950 p-2 rounded-xl border border-slate-800">
+                      <label className="text-xs text-[#5F6368] dark:text-[#8E918F] font-medium">직접 날짜 지정</label>
+                      <div className="flex items-center space-x-1.5 bg-[#F1F3F4] dark:bg-[#242424] p-2 rounded-xl border border-[#DADCE0] dark:border-[#333333]">
                         <input
                           type="date"
                           value={toInputDate(startDate)}
                           onChange={(e) => setStartDate(toApiDate(e.target.value))}
-                          className="bg-slate-900 text-slate-100 text-xs px-2 py-1.5 rounded-lg border border-slate-700 font-mono focus:outline-none focus:border-amber-400 flex-1 text-center cursor-pointer"
+                          className="bg-[#FFFFFF] dark:bg-[#1E1E1E] text-[#1F1F1F] dark:text-[#E3E3E3] text-xs px-2 py-1.5 rounded-lg border border-[#DADCE0] dark:border-[#333333] font-mono focus:outline-none focus:border-[#0B57D0] dark:focus:border-[#A8C7FA] flex-1 text-center cursor-pointer"
                         />
-                        <span className="text-slate-500 font-bold">~</span>
+                        <span className="text-[#5F6368] dark:text-[#8E918F] font-bold">~</span>
                         <input
                           type="date"
                           value={toInputDate(endDate)}
                           onChange={(e) => setEndDate(toApiDate(e.target.value))}
-                          className="bg-slate-900 text-slate-100 text-xs px-2 py-1.5 rounded-lg border border-slate-700 font-mono focus:outline-none focus:border-amber-400 flex-1 text-center cursor-pointer"
+                          className="bg-[#FFFFFF] dark:bg-[#1E1E1E] text-[#1F1F1F] dark:text-[#E3E3E3] text-xs px-2 py-1.5 rounded-lg border border-[#DADCE0] dark:border-[#333333] font-mono focus:outline-none focus:border-[#0B57D0] dark:focus:border-[#A8C7FA] flex-1 text-center cursor-pointer"
                         />
                       </div>
                     </div>
 
                     {/* 빠른 기간 프리셋 선택 */}
                     <div className="space-y-1.5">
-                      <label className="text-xs text-slate-400 font-medium">빠른 기간 선택</label>
+                      <label className="text-xs text-[#5F6368] dark:text-[#8E918F] font-medium">빠른 기간 선택</label>
                       <div className="grid grid-cols-4 sm:grid-cols-5 gap-1.5">
                         {(activeItemCode === 'INVESTOR_NET'
                           ? [
@@ -2433,8 +2435,8 @@ export function App() {
                               }}
                               className={`py-2 rounded-xl text-xs font-bold transition text-center cursor-pointer ${
                                 isActive
-                                  ? 'bg-amber-500 text-slate-950 font-extrabold shadow-sm'
-                                  : 'bg-slate-950 text-slate-300 hover:bg-slate-800 border border-slate-800'
+                                  ? 'bg-[#0B57D0] text-white font-extrabold shadow-sm dark:bg-[#A8C7FA] dark:text-[#041E49]'
+                                  : 'bg-[#FFFFFF] dark:bg-[#242424] text-[#444746] dark:text-[#C4C7C5] hover:bg-[#F1F3F4] dark:hover:bg-[#2D2D2D] border border-[#DADCE0] dark:border-[#333333]'
                               }`}
                             >
                               {preset.label}
@@ -2450,7 +2452,7 @@ export function App() {
                         setIsMobileDateModalOpen(false);
                         fetchData();
                       }}
-                      className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-bold text-xs shadow-lg shadow-amber-500/20 active:scale-98 transition cursor-pointer"
+                      className="w-full py-2.5 rounded-xl bg-[#0B57D0] hover:bg-[#174EA6] text-white font-bold text-xs shadow-md active:scale-98 transition cursor-pointer"
                     >
                       적용하기
                     </button>
@@ -2467,14 +2469,14 @@ export function App() {
                 <>
                   {/* 1. 수급 분석: 1. 외국인 2년 누적 (주봉 고정, 0 기준선 추가, 상시 최신 데이터 카드) */}
                   {activeCategory === 'INVESTOR' && activeItemCode === 'FOREIGNER_2Y_CUM' && (
-                    <div className="bg-slate-900/90 rounded-2xl p-2.5 sm:p-4 lg:p-4 border border-slate-700/80 shadow-xl shadow-slate-950/60 space-y-2 sm:space-y-2.5">
+                    <div className="bg-[#FFFFFF] dark:bg-[#1E1E1E] rounded-2xl p-2.5 sm:p-4 lg:p-4 border border-[#DADCE0] dark:border-[#333333] shadow-sm space-y-2 sm:space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center space-x-2 min-w-0">
-                          <h3 className="text-xs sm:text-base font-bold text-white flex items-center gap-1.5 truncate">
-                            <Briefcase className="w-4 h-4 sm:w-5 sm:h-5 text-rose-400 shrink-0" />
+                          <h3 className="text-xs sm:text-base font-bold text-[#1F1F1F] dark:text-[#E3E3E3] flex items-center gap-1.5 truncate">
+                            <Briefcase className="w-4 h-4 sm:w-5 sm:h-5 text-rose-500 dark:text-rose-400 shrink-0" />
                             <span className="truncate">외국인 2년 누적 순매수 (주봉 고정)</span>
                           </h3>
-                          <div className="hidden xs:inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] sm:text-xs font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/20 shadow-sm shrink-0">
+                          <div className="hidden xs:inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] sm:text-xs font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20 shadow-sm shrink-0">
                             <span className="relative flex h-1.5 w-1.5">
                               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                               <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
@@ -2484,14 +2486,14 @@ export function App() {
                         </div>
 
                         {/* 4주 이평선 ON/OFF 토글 체크박스 (기본값: 체크됨) */}
-                        <label className="flex items-center space-x-1.5 cursor-pointer bg-slate-950/90 px-2 sm:px-2.5 py-1 rounded-lg border border-slate-700/80 hover:border-purple-500/50 transition text-xs select-none shrink-0 shadow-sm">
+                        <label className="flex items-center space-x-1.5 cursor-pointer bg-[#F1F3F4] dark:bg-[#242424] px-2 sm:px-2.5 py-1 rounded-lg border border-[#DADCE0] dark:border-[#333333] hover:border-[#0B57D0]/50 dark:hover:border-purple-500/50 transition text-xs select-none shrink-0 shadow-sm">
                           <input
                             type="checkbox"
                             checked={showForeignerMA4}
                             onChange={(e) => setShowForeignerMA4(e.target.checked)}
-                            className="rounded text-purple-500 focus:ring-0 bg-slate-900 border-slate-700 cursor-pointer w-3.5 h-3.5"
+                            className="rounded text-purple-600 dark:text-purple-500 focus:ring-0 bg-[#FFFFFF] dark:bg-slate-900 border-[#DADCE0] dark:border-slate-700 cursor-pointer w-3.5 h-3.5"
                           />
-                          <span className="font-bold text-slate-200 text-[10.5px] sm:text-xs flex items-center gap-1">
+                          <span className="font-bold text-[#1F1F1F] dark:text-[#E3E3E3] text-[10.5px] sm:text-xs flex items-center gap-1">
                             <span className="w-2.5 h-1 bg-[#C084FC] rounded-full inline-block"></span>
                             4주 이평선
                           </span>
@@ -2523,38 +2525,38 @@ export function App() {
 
                         return (
                           <>
-                            <div className="grid grid-cols-3 gap-1.5 sm:gap-2.5 p-1.5 sm:p-2 sm:py-1.5 bg-slate-950/80 rounded-xl border border-slate-800 font-sans">
+                            <div className="grid grid-cols-3 gap-1.5 sm:gap-2.5 p-1.5 sm:p-2 sm:py-1.5 bg-[#F1F3F4] dark:bg-[#242424] rounded-xl border border-[#DADCE0] dark:border-[#333333] font-sans">
                               {/* 직전 주 */}
-                              <div className="bg-slate-900/90 py-1 px-2 sm:py-1.5 sm:px-2.5 rounded-lg border border-slate-800/80 flex flex-col justify-between min-w-0">
-                                <span className="text-[10px] sm:text-[11px] text-slate-400 font-semibold flex items-center justify-between">
+                              <div className="bg-[#FFFFFF] dark:bg-[#1E1E1E] py-1 px-2 sm:py-1.5 sm:px-2.5 rounded-lg border border-[#DADCE0] dark:border-[#333333] flex flex-col justify-between min-w-0">
+                                <span className="text-[10px] sm:text-[11px] text-[#5F6368] dark:text-[#8E918F] font-semibold flex items-center justify-between">
                                   <span className="truncate">직전 주</span>
-                                  <span className="font-mono text-[9px] sm:text-[10px] text-slate-400 font-bold hidden xs:inline">{prev ? prev.dt : '-'}</span>
+                                  <span className="font-mono text-[9px] sm:text-[10px] text-[#5F6368] dark:text-[#8E918F] font-bold hidden xs:inline">{prev ? prev.dt : '-'}</span>
                                 </span>
-                                <span className={`text-xs sm:text-sm font-bold font-outfit mt-0.5 truncate ${prevVal >= 0 ? 'text-amber-400' : 'text-blue-400'}`}>
+                                <span className={`text-xs sm:text-sm font-bold font-outfit mt-0.5 truncate ${prevVal >= 0 ? 'text-amber-600 dark:text-amber-400' : 'text-blue-600 dark:text-blue-400'}`}>
                                   {formatTooltipCurrency(prevVal)}
                                 </span>
                               </div>
 
                               {/* 최근 주 누적 */}
-                              <div className="bg-slate-900/90 py-1 px-2 sm:py-1.5 sm:px-2.5 rounded-lg border border-slate-800/80 flex flex-col justify-between min-w-0">
-                                <span className="text-[10px] sm:text-[11px] text-slate-400 font-semibold flex items-center justify-between gap-1">
+                              <div className="bg-[#FFFFFF] dark:bg-[#1E1E1E] py-1 px-2 sm:py-1.5 sm:px-2.5 rounded-lg border border-[#DADCE0] dark:border-[#333333] flex flex-col justify-between min-w-0">
+                                <span className="text-[10px] sm:text-[11px] text-[#5F6368] dark:text-[#8E918F] font-semibold flex items-center justify-between gap-1">
                                   <span className="truncate">최근 주</span>
-                                  <span className="font-mono text-[8.5px] sm:text-[9.5px] text-amber-300 font-bold bg-amber-500/10 px-1 py-0.2 rounded border border-amber-500/20 truncate">{formatUpdateTime(latest)}</span>
+                                  <span className="font-mono text-[8.5px] sm:text-[9.5px] text-[#0B57D0] dark:text-amber-300 font-bold bg-[#D3E3FD] dark:bg-amber-500/10 px-1 py-0.2 rounded border border-[#A8C7FA]/40 dark:border-amber-500/20 truncate">{formatUpdateTime(latest)}</span>
                                 </span>
-                                <span className={`text-xs sm:text-sm font-extrabold font-outfit mt-0.5 truncate ${latestVal >= 0 ? 'text-amber-400' : 'text-blue-400'}`}>
+                                <span className={`text-xs sm:text-sm font-extrabold font-outfit mt-0.5 truncate ${latestVal >= 0 ? 'text-amber-600 dark:text-amber-400' : 'text-blue-600 dark:text-blue-400'}`}>
                                   {formatTooltipCurrency(latestVal)}
                                 </span>
                               </div>
 
                               {/* 전주 대비 변동폭 */}
-                              <div className="bg-slate-900/90 py-1 px-2 sm:py-1.5 sm:px-2.5 rounded-lg border border-slate-800/80 flex flex-col justify-between min-w-0">
+                              <div className="bg-[#FFFFFF] dark:bg-[#1E1E1E] py-1 px-2 sm:py-1.5 sm:px-2.5 rounded-lg border border-[#DADCE0] dark:border-[#333333] flex flex-col justify-between min-w-0">
                                 <div className="flex items-center justify-between">
-                                  <span className="text-[10px] sm:text-[11px] text-slate-400 font-semibold truncate">전주 대비</span>
-                                  <span className={`text-[9px] sm:text-xs px-1 py-0.2 sm:px-1.5 sm:py-0.5 rounded font-bold font-mono ${isPos ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20' : 'bg-blue-500/10 text-blue-400 border border-blue-500/20'}`}>
+                                  <span className="text-[10px] sm:text-[11px] text-[#5F6368] dark:text-[#8E918F] font-semibold truncate">전주 대비</span>
+                                  <span className={`text-[9px] sm:text-xs px-1 py-0.2 sm:px-1.5 sm:py-0.5 rounded font-bold font-mono ${isPos ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20' : 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20'}`}>
                                     {diffPct >= 0 ? '+' : ''}{diffPct.toFixed(2)}%
                                   </span>
                                 </div>
-                                <span className={`text-xs sm:text-sm font-extrabold font-mono mt-0.5 truncate ${isPos ? 'text-rose-400' : 'text-blue-400'}`}>
+                                <span className={`text-xs sm:text-sm font-extrabold font-mono mt-0.5 truncate ${isPos ? 'text-rose-600 dark:text-rose-400' : 'text-blue-600 dark:text-blue-400'}`}>
                                   {isPos ? '▲' : '▼'}{formatTooltipCurrency(diff)}
                                 </span>
                               </div>
@@ -2563,25 +2565,25 @@ export function App() {
                             <div className="h-[320px] sm:h-[540px] lg:h-[580px] xl:h-[620px]">
                               <ResponsiveContainer width="100%" height="100%">
                                 <LineChart data={processedCumData}>
-                                  <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
-                                  <XAxis dataKey="dt" stroke="#CBD5E1" fontSize={13} tick={{ fill: '#CBD5E1', fontSize: 13 }} />
-                                  <YAxis stroke="#CBD5E1" fontSize={13} tick={{ fill: '#CBD5E1', fontSize: 13 }} tickFormatter={formatYAxisCurrency} />
+                                  <CartesianGrid strokeDasharray="3 3" stroke={theme === 'light' ? '#E0E2EC' : '#334155'} />
+                                  <XAxis dataKey="dt" stroke={theme === 'light' ? '#747775' : '#CBD5E1'} fontSize={13} tick={{ fill: theme === 'light' ? '#5F6368' : '#CBD5E1', fontSize: 13 }} />
+                                  <YAxis stroke={theme === 'light' ? '#747775' : '#CBD5E1'} fontSize={13} tick={{ fill: theme === 'light' ? '#5F6368' : '#CBD5E1', fontSize: 13 }} tickFormatter={formatYAxisCurrency} />
                                   <Tooltip
                                     cursor={false}
                                     contentStyle={{
-                                      backgroundColor: theme === 'light' ? '#FFFFFF' : '#1E293B',
-                                      borderColor: theme === 'light' ? '#CBD5E1' : '#475569',
-                                      color: theme === 'light' ? '#0F172A' : '#F8FAFC',
+                                      backgroundColor: theme === 'light' ? '#FFFFFF' : '#1E1E1E',
+                                      borderColor: theme === 'light' ? '#DADCE0' : '#333333',
+                                      color: theme === 'light' ? '#1F1F1F' : '#E3E3E3',
                                       borderRadius: '12px',
                                       boxShadow: '0 10px 25px -5px rgba(0,0,0,0.15)',
                                     }}
-                                    itemStyle={{ color: theme === 'light' ? '#0F172A' : '#F8FAFC' }}
-                                    labelStyle={{ color: theme === 'light' ? '#0F172A' : '#F8FAFC', fontWeight: 'bold' }}
+                                    itemStyle={{ color: theme === 'light' ? '#1F1F1F' : '#E3E3E3' }}
+                                    labelStyle={{ color: theme === 'light' ? '#1F1F1F' : '#E3E3E3', fontWeight: 'bold' }}
                                     formatter={(val: any, name: any) => [formatTooltipCurrency(Number(val)), String(name).replace(/\s*누적/g, '')]}
                                   />
                                   <Legend />
                                   {/* 0 기준선 (수급 0선 표출) */}
-                                  <ReferenceLine y={0} stroke="#64748B" strokeDasharray="3 3" strokeWidth={isMobileScreen ? 1 : 1.5} />
+                                  <ReferenceLine y={0} stroke={theme === 'light' ? '#747775' : '#64748B'} strokeDasharray="3 3" strokeWidth={isMobileScreen ? 1 : 1.5} />
                                   <Line type="monotone" dataKey="foreigner_cum_net" name="외국인 2년 누적" stroke="#F59E0B" strokeWidth={isMobileScreen ? 1.6 : 3} dot={false} />
                                   {showForeignerMA4 && (
                                     <Line type="monotone" dataKey="foreigner_ma4" name="4주 이평선" stroke="#C084FC" strokeWidth={isMobileScreen ? 1.5 : 2.2} dot={false} />
@@ -2598,14 +2600,14 @@ export function App() {
                   {/* 2. 수급 분석: 2. 외국인, 개인, 기관, 연기금 누적 (주봉 고정, 0 기준선 추가, 상시 최신 데이터 카드) */}
                   {/* 2. 수급 분석: 2. 4대 주체 누적 */}
                   {activeCategory === 'INVESTOR' && activeItemCode === 'MAIN_3SUB_CUM' && (
-                    <div className="bg-slate-900/90 rounded-2xl p-2.5 sm:p-4 lg:p-4 border border-slate-700/80 shadow-xl shadow-slate-950/60 space-y-2 sm:space-y-2.5">
+                    <div className="bg-[#FFFFFF] dark:bg-[#1E1E1E] rounded-2xl p-2.5 sm:p-4 lg:p-4 border border-[#DADCE0] dark:border-[#333333] shadow-sm space-y-2 sm:space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center space-x-2 min-w-0">
-                          <h3 className="text-xs sm:text-base font-bold text-white flex items-center gap-1.5 truncate">
-                            <Briefcase className="w-4 h-4 sm:w-5 sm:h-5 text-rose-400 shrink-0" />
+                          <h3 className="text-xs sm:text-base font-bold text-[#1F1F1F] dark:text-[#E3E3E3] flex items-center gap-1.5 truncate">
+                            <Briefcase className="w-4 h-4 sm:w-5 sm:h-5 text-rose-500 dark:text-rose-400 shrink-0" />
                             <span className="truncate">4대 주체 2년 누적 순매수 (주봉 고정)</span>
                           </h3>
-                          <div className="hidden xs:inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] sm:text-xs font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/20 shadow-sm shrink-0">
+                          <div className="hidden xs:inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] sm:text-xs font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20 shadow-sm shrink-0">
                             <span className="relative flex h-1.5 w-1.5">
                               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                               <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
@@ -2621,10 +2623,10 @@ export function App() {
                         const prev = cumInvestorData.length > 1 ? cumInvestorData[cumInvestorData.length - 2] : null;
 
                         const subjects = [
-                          { name: '외국인', key: 'foreigner_cum_net', color: '#F59E0B', textCol: 'text-amber-400' },
-                          { name: '개인', key: 'individual_cum_net', color: '#10B981', textCol: 'text-emerald-400' },
-                          { name: '기관', key: 'institution_cum_net', color: '#8B5CF6', textCol: 'text-purple-400' },
-                          { name: '연기금', key: 'pension_fund_cum_net', color: '#EC4899', textCol: 'text-rose-400' },
+                          { name: '외국인', key: 'foreigner_cum_net', color: '#F59E0B', textCol: 'text-amber-600 dark:text-amber-400' },
+                          { name: '개인', key: 'individual_cum_net', color: '#10B981', textCol: 'text-emerald-600 dark:text-emerald-400' },
+                          { name: '기관', key: 'institution_cum_net', color: '#8B5CF6', textCol: 'text-purple-600 dark:text-purple-400' },
+                          { name: '연기금', key: 'pension_fund_cum_net', color: '#EC4899', textCol: 'text-rose-600 dark:text-rose-400' },
                         ];
 
                         return (
@@ -2636,29 +2638,29 @@ export function App() {
                               const isPos = diff >= 0;
 
                               return (
-                                <div key={s.key} className="p-1.5 sm:py-1.5 sm:px-2.5 rounded-xl bg-slate-950/90 border border-slate-800 space-y-0.5 sm:space-y-1">
-                                  <div className="flex items-center justify-between border-b border-slate-800/80 pb-0.5 sm:pb-1">
-                                    <span className="text-[9.5px] sm:text-xs font-bold text-slate-200 flex items-center gap-1">
+                                <div key={s.key} className="p-1.5 sm:py-1.5 sm:px-2.5 rounded-xl bg-[#F1F3F4] dark:bg-[#242424] border border-[#DADCE0] dark:border-[#333333] space-y-0.5 sm:space-y-1">
+                                  <div className="flex items-center justify-between border-b border-[#E0E2EC] dark:border-[#333333] pb-0.5 sm:pb-1">
+                                    <span className="text-[9.5px] sm:text-xs font-bold text-[#1F1F1F] dark:text-[#E3E3E3] flex items-center gap-1">
                                       <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full inline-block" style={{ backgroundColor: s.color }}></span>
                                       {s.name}
                                     </span>
-                                    <span className="text-[8.5px] sm:text-[9px] text-slate-500 font-mono hidden xs:inline">{latest.dt}</span>
+                                    <span className="text-[8.5px] sm:text-[9px] text-[#747775] dark:text-slate-500 font-mono hidden xs:inline">{latest.dt}</span>
                                   </div>
 
                                   <div className="space-y-0.5 font-mono text-[9.5px] sm:text-xs">
-                                    <div className="flex items-center justify-between text-slate-400">
+                                    <div className="flex items-center justify-between text-[#5F6368] dark:text-[#8E918F]">
                                       <span>지난 주:</span>
-                                      <span className="font-semibold text-slate-300">{formatTooltipCurrency(prevVal)}</span>
+                                      <span className="font-semibold text-[#1F1F1F] dark:text-[#E3E3E3]">{formatTooltipCurrency(prevVal)}</span>
                                     </div>
                                     <div className="flex items-center justify-between">
-                                      <span>이번 주:</span>
-                                      <span className={`font-extrabold ${latestVal >= 0 ? s.textCol : 'text-blue-400'}`}>
+                                      <span className="text-[#5F6368] dark:text-[#8E918F]">이번 주:</span>
+                                      <span className={`font-extrabold ${latestVal >= 0 ? s.textCol : 'text-blue-600 dark:text-blue-400'}`}>
                                         {formatTooltipCurrency(latestVal)}
                                       </span>
                                     </div>
-                                    <div className="flex items-center justify-between pt-0.5 border-t border-slate-800/50">
-                                      <span className="text-slate-400 text-[9px] sm:text-[10px]">전주 대비:</span>
-                                      <span className={`font-extrabold text-[9px] sm:text-[10px] ${isPos ? 'text-rose-400' : 'text-blue-400'}`}>
+                                    <div className="flex items-center justify-between pt-0.5 border-t border-[#E0E2EC] dark:border-[#333333]">
+                                      <span className="text-[#5F6368] dark:text-[#8E918F] text-[9px] sm:text-[10px]">전주 대비:</span>
+                                      <span className={`font-extrabold text-[9px] sm:text-[10px] ${isPos ? 'text-rose-600 dark:text-rose-400' : 'text-blue-600 dark:text-blue-400'}`}>
                                         {isPos ? '▲' : '▼'}{formatTooltipCurrency(diff)}
                                       </span>
                                     </div>
@@ -2673,25 +2675,25 @@ export function App() {
                       <div className="h-[320px] sm:h-[540px] lg:h-[580px] xl:h-[620px]">
                         <ResponsiveContainer width="100%" height="100%">
                           <LineChart data={cumInvestorData}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
-                            <XAxis dataKey="dt" stroke="#CBD5E1" fontSize={13} tick={{ fill: '#CBD5E1', fontSize: 13 }} />
-                            <YAxis stroke="#CBD5E1" fontSize={13} tick={{ fill: '#CBD5E1', fontSize: 13 }} tickFormatter={formatYAxisCurrency} />
+                            <CartesianGrid strokeDasharray="3 3" stroke={theme === 'light' ? '#E0E2EC' : '#334155'} />
+                            <XAxis dataKey="dt" stroke={theme === 'light' ? '#747775' : '#CBD5E1'} fontSize={13} tick={{ fill: theme === 'light' ? '#5F6368' : '#CBD5E1', fontSize: 13 }} />
+                            <YAxis stroke={theme === 'light' ? '#747775' : '#CBD5E1'} fontSize={13} tick={{ fill: theme === 'light' ? '#5F6368' : '#CBD5E1', fontSize: 13 }} tickFormatter={formatYAxisCurrency} />
                             <Tooltip
                               cursor={false}
                               contentStyle={{
-                                backgroundColor: theme === 'light' ? '#FFFFFF' : '#1E293B',
-                                borderColor: theme === 'light' ? '#CBD5E1' : '#475569',
-                                color: theme === 'light' ? '#0F172A' : '#F8FAFC',
+                                backgroundColor: theme === 'light' ? '#FFFFFF' : '#1E1E1E',
+                                borderColor: theme === 'light' ? '#DADCE0' : '#333333',
+                                color: theme === 'light' ? '#1F1F1F' : '#E3E3E3',
                                 borderRadius: '12px',
                                 boxShadow: '0 10px 25px -5px rgba(0,0,0,0.15)',
                               }}
-                              itemStyle={{ color: theme === 'light' ? '#0F172A' : '#F8FAFC' }}
-                              labelStyle={{ color: theme === 'light' ? '#0F172A' : '#F8FAFC', fontWeight: 'bold' }}
+                              itemStyle={{ color: theme === 'light' ? '#1F1F1F' : '#E3E3E3' }}
+                              labelStyle={{ color: theme === 'light' ? '#1F1F1F' : '#E3E3E3', fontWeight: 'bold' }}
                               formatter={(val: any, name: any) => [formatTooltipCurrency(Number(val)), String(name).replace(/\s*누적/g, '')]}
                             />
                             <Legend />
                             {/* 0 기준선 (수급 0선 표출) */}
-                            <ReferenceLine y={0} stroke="#64748B" strokeDasharray="3 3" strokeWidth={isMobileScreen ? 1 : 1.5} />
+                            <ReferenceLine y={0} stroke={theme === 'light' ? '#747775' : '#64748B'} strokeDasharray="3 3" strokeWidth={isMobileScreen ? 1 : 1.5} />
                             <Line type="monotone" dataKey="foreigner_cum_net" name="외국인" stroke="#F59E0B" strokeWidth={isMobileScreen ? 1.4 : 2.5} dot={false} />
                             <Line type="monotone" dataKey="individual_cum_net" name="개인" stroke="#10B981" strokeWidth={isMobileScreen ? 1.4 : 2.5} dot={false} />
                             <Line type="monotone" dataKey="institution_cum_net" name="기관" stroke="#8B5CF6" strokeWidth={isMobileScreen ? 1.4 : 2.5} dot={false} />
@@ -2704,15 +2706,15 @@ export function App() {
 
                   {/* 3. 수급 분석: 3. 주체별 순매수 (1일 누적 / tb_investor_daily_net) */}
                   {activeCategory === 'INVESTOR' && activeItemCode === 'INVESTOR_DAILY_NET' && (
-                    <div className="bg-slate-900/90 rounded-2xl p-2.5 sm:p-4 lg:p-4 border border-slate-700/80 shadow-xl shadow-slate-950/60 space-y-2 sm:space-y-2.5">
+                    <div className="bg-[#FFFFFF] dark:bg-[#1E1E1E] rounded-2xl p-2.5 sm:p-4 lg:p-4 border border-[#DADCE0] dark:border-[#333333] shadow-sm space-y-2 sm:space-y-2.5">
                       {/* 헤더: 타이틀, 갱신 뱃지, 시장 탭(KOSPI/KOSDAQ), 단일 날짜 선택기 */}
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center space-x-2 min-w-0">
-                          <h3 className="text-xs sm:text-base font-bold text-white flex items-center gap-1.5 truncate">
-                            <Activity className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400 shrink-0" />
+                          <h3 className="text-xs sm:text-base font-bold text-[#1F1F1F] dark:text-[#E3E3E3] flex items-center gap-1.5 truncate">
+                            <Activity className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                             <span className="truncate">주체별 순매수 (1일 누적)</span>
                           </h3>
-                          <div className="hidden xs:inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] sm:text-xs font-semibold bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 shadow-sm shrink-0">
+                          <div className="hidden xs:inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] sm:text-xs font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 shadow-sm shrink-0">
                             <span className="relative flex h-1.5 w-1.5">
                               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                               <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
@@ -2723,13 +2725,13 @@ export function App() {
 
                         <div className="flex items-center space-x-1.5 sm:space-x-2">
                           {/* 코스피 / 코스닥 스위처 */}
-                          <div className="flex bg-slate-950 p-0.5 rounded-lg border border-slate-700/80">
+                          <div className="flex bg-[#F1F3F4] dark:bg-[#242424] p-0.5 rounded-lg border border-[#DADCE0] dark:border-[#333333]">
                             <button
                               onClick={() => setIntradayMarket('KOSPI')}
                               className={`px-2 sm:px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-bold transition cursor-pointer ${
                                 intradayMarket === 'KOSPI'
-                                  ? 'bg-amber-500 text-slate-950 shadow'
-                                  : 'text-slate-400 hover:text-white'
+                                  ? 'bg-[#0B57D0] text-white shadow-sm dark:bg-[#A8C7FA] dark:text-[#041E49]'
+                                  : 'text-[#5F6368] dark:text-[#8E918F] hover:text-[#1F1F1F] dark:hover:text-white'
                               }`}
                             >
                               KOSPI
@@ -2738,8 +2740,8 @@ export function App() {
                               onClick={() => setIntradayMarket('KOSDAQ')}
                               className={`px-2 sm:px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-bold transition cursor-pointer ${
                                 intradayMarket === 'KOSDAQ'
-                                  ? 'bg-amber-500 text-slate-950 shadow'
-                                  : 'text-slate-400 hover:text-white'
+                                  ? 'bg-[#0B57D0] text-white shadow-sm dark:bg-[#A8C7FA] dark:text-[#041E49]'
+                                  : 'text-[#5F6368] dark:text-[#8E918F] hover:text-[#1F1F1F] dark:hover:text-white'
                               }`}
                             >
                               KOSDAQ
@@ -2747,13 +2749,13 @@ export function App() {
                           </div>
 
                           {/* 단일 날짜 선택 */}
-                          <div className="flex items-center space-x-1 bg-slate-950 px-2 py-1 rounded-lg border border-slate-700/80">
-                            <Calendar className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                          <div className="flex items-center space-x-1 bg-[#F1F3F4] dark:bg-[#242424] px-2 py-1 rounded-lg border border-[#DADCE0] dark:border-[#333333]">
+                            <Calendar className="w-3.5 h-3.5 text-[#0B57D0] dark:text-[#A8C7FA] shrink-0" />
                             <input
                               type="date"
                               value={intradayDate}
                               onChange={(e) => setIntradayDate(e.target.value)}
-                              className="bg-transparent text-slate-100 text-[11px] sm:text-xs font-mono focus:outline-none cursor-pointer"
+                              className="bg-transparent text-[#1F1F1F] dark:text-[#E3E3E3] text-[11px] sm:text-xs font-mono focus:outline-none cursor-pointer"
                             />
                           </div>
                         </div>
@@ -2761,14 +2763,14 @@ export function App() {
 
                       {/* 안내 알림 배너 (장전 또는 휴일로 직전 최근 거래일 데이터 대체 조회 시) */}
                       {intradayNotice && (
-                        <div className="flex items-center justify-between gap-2 p-2.5 px-3.5 bg-amber-500/10 border border-amber-500/30 rounded-xl text-amber-300 text-xs font-semibold shadow-sm">
+                        <div className="flex items-center justify-between gap-2 p-2.5 px-3.5 bg-amber-500/10 border border-amber-500/30 rounded-xl text-amber-800 dark:text-amber-300 text-xs font-semibold shadow-sm">
                           <div className="flex items-center gap-2">
                             <span className="text-sm">🔔</span>
                             <span>{intradayNotice}</span>
                           </div>
                           <button
                             onClick={() => setIntradayNotice(null)}
-                            className="text-amber-400 hover:text-amber-200 text-xs font-bold px-1.5 py-0.5 rounded cursor-pointer"
+                            className="text-amber-600 dark:text-amber-400 hover:text-amber-800 dark:hover:text-amber-200 text-xs font-bold px-1.5 py-0.5 rounded cursor-pointer"
                           >
                             ✕
                           </button>
@@ -2777,10 +2779,10 @@ export function App() {
 
                       {/* 데이터 없음 안내 */}
                       {intradayData.length === 0 && (
-                        <div className="flex flex-col items-center justify-center py-16 text-slate-400">
-                          <Activity className="w-8 h-8 text-slate-600 mb-2" />
-                          <p className="text-sm font-semibold text-slate-300">조회된 1일 누적 수급 데이터가 없습니다.</p>
-                          <p className="text-xs text-slate-500 mt-1">평일 (08:00~20:00) 진행 중 5분 간격으로 자동 집계됩니다.</p>
+                        <div className="flex flex-col items-center justify-center py-16 text-[#5F6368] dark:text-[#8E918F]">
+                          <Activity className="w-8 h-8 text-[#747775] dark:text-[#555555] mb-2" />
+                          <p className="text-sm font-semibold text-[#1F1F1F] dark:text-[#E3E3E3]">조회된 1일 누적 수급 데이터가 없습니다.</p>
+                          <p className="text-xs text-[#5F6368] dark:text-[#8E918F] mt-1">평일 (08:00~20:00) 진행 중 5분 간격으로 자동 집계됩니다.</p>
                         </div>
                       )}
 
@@ -2790,10 +2792,10 @@ export function App() {
                         const prev = intradayData.length > 1 ? intradayData[intradayData.length - 2] : null;
 
                         const subjects = [
-                          { name: '외국인', key: 'foreigner_net', color: '#F59E0B', textCol: 'text-amber-400' },
-                          { name: '개인', key: 'individual_net', color: '#10B981', textCol: 'text-emerald-400' },
-                          { name: '기관', key: 'institution_net', color: '#8B5CF6', textCol: 'text-purple-400' },
-                          { name: '연기금', key: 'pension_fund_net', color: '#EC4899', textCol: 'text-rose-400' },
+                          { name: '외국인', key: 'foreigner_net', color: '#F59E0B', textCol: 'text-amber-600 dark:text-amber-400' },
+                          { name: '개인', key: 'individual_net', color: '#10B981', textCol: 'text-emerald-600 dark:text-emerald-400' },
+                          { name: '기관', key: 'institution_net', color: '#8B5CF6', textCol: 'text-purple-600 dark:text-purple-400' },
+                          { name: '연기금', key: 'pension_fund_net', color: '#EC4899', textCol: 'text-rose-600 dark:text-rose-400' },
                         ];
 
                         return (
@@ -2805,31 +2807,31 @@ export function App() {
                               const isPos = diff >= 0;
 
                               return (
-                                <div key={s.key} className="p-1.5 sm:py-1.5 sm:px-2.5 rounded-xl bg-slate-950/90 border border-slate-800 space-y-0.5 sm:space-y-1">
-                                  <div className="flex items-center justify-between border-b border-slate-800/80 pb-0.5 sm:pb-1">
-                                    <span className="text-[9.5px] sm:text-xs font-bold text-slate-200 flex items-center gap-1">
+                                <div key={s.key} className="p-1.5 sm:py-1.5 sm:px-2.5 rounded-xl bg-[#F1F3F4] dark:bg-[#242424] border border-[#DADCE0] dark:border-[#333333] space-y-0.5 sm:space-y-1">
+                                  <div className="flex items-center justify-between border-b border-[#E0E2EC] dark:border-[#333333] pb-0.5 sm:pb-1">
+                                    <span className="text-[9.5px] sm:text-xs font-bold text-[#1F1F1F] dark:text-[#E3E3E3] flex items-center gap-1">
                                       <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full inline-block" style={{ backgroundColor: s.color }}></span>
                                       {s.name}
                                     </span>
-                                    <span className="text-[8px] sm:text-[9px] text-amber-300 font-mono font-bold bg-amber-500/10 px-1 py-0.2 rounded border border-amber-500/20">
+                                    <span className="text-[8px] sm:text-[9px] text-[#0B57D0] dark:text-amber-300 font-mono font-bold bg-[#D3E3FD] dark:bg-amber-500/10 px-1 py-0.2 rounded border border-[#A8C7FA]/40 dark:border-amber-500/20">
                                       {formatUpdateTime({ sync_at: latest.sync_at })}
                                     </span>
                                   </div>
 
                                   <div className="space-y-0.5 font-mono text-[9.5px] sm:text-xs">
-                                    <div className="flex items-center justify-between text-slate-400">
+                                    <div className="flex items-center justify-between text-[#5F6368] dark:text-[#8E918F]">
                                       <span>직전:</span>
-                                      <span className="font-semibold text-slate-300">{formatTooltipCurrency(prevVal)}</span>
+                                      <span className="font-semibold text-[#1F1F1F] dark:text-[#E3E3E3]">{formatTooltipCurrency(prevVal)}</span>
                                     </div>
                                     <div className="flex items-center justify-between">
-                                      <span>누적:</span>
-                                      <span className={`font-extrabold ${latestVal >= 0 ? s.textCol : 'text-blue-400'}`}>
+                                      <span className="text-[#5F6368] dark:text-[#8E918F]">누적:</span>
+                                      <span className={`font-extrabold ${latestVal >= 0 ? s.textCol : 'text-blue-600 dark:text-blue-400'}`}>
                                         {formatTooltipCurrency(latestVal)}
                                       </span>
                                     </div>
-                                    <div className="flex items-center justify-between pt-0.5 border-t border-slate-800/50">
-                                      <span className="text-slate-400 text-[9px] sm:text-[10px]">직전 대비:</span>
-                                      <span className={`font-extrabold text-[9px] sm:text-[10px] ${isPos ? 'text-rose-400' : 'text-blue-400'}`}>
+                                    <div className="flex items-center justify-between pt-0.5 border-t border-[#E0E2EC] dark:border-[#333333]">
+                                      <span className="text-[#5F6368] dark:text-[#8E918F] text-[9px] sm:text-[10px]">직전 대비:</span>
+                                      <span className={`font-extrabold text-[9px] sm:text-[10px] ${isPos ? 'text-rose-600 dark:text-rose-400' : 'text-blue-600 dark:text-blue-400'}`}>
                                         {isPos ? '▲' : '▼'}{formatTooltipCurrency(diff)}
                                       </span>
                                     </div>
@@ -2845,13 +2847,13 @@ export function App() {
                       <div className="h-[320px] sm:h-[540px] lg:h-[580px] xl:h-[620px]">
                         <ResponsiveContainer width="100%" height="100%">
                           <LineChart data={intradayData}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
+                            <CartesianGrid strokeDasharray="3 3" stroke={theme === 'light' ? '#E0E2EC' : '#334155'} />
                             <XAxis
                               dataKey="sync_at"
                               ticks={responsiveIntradayTicks.length > 0 ? responsiveIntradayTicks : undefined}
-                              stroke="#CBD5E1"
+                              stroke={theme === 'light' ? '#747775' : '#CBD5E1'}
                               fontSize={isMobileScreen ? 10 : 12}
-                              tick={{ fill: '#CBD5E1', fontSize: isMobileScreen ? 10 : 12 }}
+                              tick={{ fill: theme === 'light' ? '#5F6368' : '#CBD5E1', fontSize: isMobileScreen ? 10 : 12 }}
                               interval={0}
                               tickFormatter={(time: string) => {
                                 if (!time) return '';
@@ -2860,18 +2862,18 @@ export function App() {
                                 return time.slice(0, 5);
                               }}
                             />
-                            <YAxis stroke="#CBD5E1" fontSize={13} tick={{ fill: '#CBD5E1', fontSize: 13 }} tickFormatter={formatYAxisCurrency} />
+                            <YAxis stroke={theme === 'light' ? '#747775' : '#CBD5E1'} fontSize={13} tick={{ fill: theme === 'light' ? '#5F6368' : '#CBD5E1', fontSize: 13 }} tickFormatter={formatYAxisCurrency} />
                             <Tooltip
                               cursor={false}
                               contentStyle={{
-                                backgroundColor: theme === 'light' ? '#FFFFFF' : '#1E293B',
-                                borderColor: theme === 'light' ? '#CBD5E1' : '#475569',
-                                color: theme === 'light' ? '#0F172A' : '#F8FAFC',
+                                backgroundColor: theme === 'light' ? '#FFFFFF' : '#1E1E1E',
+                                borderColor: theme === 'light' ? '#DADCE0' : '#333333',
+                                color: theme === 'light' ? '#1F1F1F' : '#E3E3E3',
                                 borderRadius: '12px',
                                 boxShadow: '0 10px 25px -5px rgba(0,0,0,0.15)',
                               }}
-                              itemStyle={{ color: theme === 'light' ? '#0F172A' : '#F8FAFC' }}
-                              labelStyle={{ color: theme === 'light' ? '#0F172A' : '#F8FAFC', fontWeight: 'bold' }}
+                              itemStyle={{ color: theme === 'light' ? '#1F1F1F' : '#E3E3E3' }}
+                              labelStyle={{ color: theme === 'light' ? '#1F1F1F' : '#E3E3E3', fontWeight: 'bold' }}
                               labelFormatter={(label: any) => {
                                 if (!label) return '';
                                 const str = String(label);
@@ -2882,7 +2884,7 @@ export function App() {
                             />
                             <Legend />
                             {/* 0 기준선 (수급 0선 표출) */}
-                            <ReferenceLine y={0} stroke="#64748B" strokeDasharray="3 3" strokeWidth={isMobileScreen ? 1 : 1.5} />
+                            <ReferenceLine y={0} stroke={theme === 'light' ? '#747775' : '#64748B'} strokeDasharray="3 3" strokeWidth={isMobileScreen ? 1 : 1.5} />
                             <Line type="monotone" dataKey="foreigner_net" name="외국인" stroke="#F59E0B" strokeWidth={isMobileScreen ? 1.4 : 2.5} dot={false} />
                             <Line type="monotone" dataKey="individual_net" name="개인" stroke="#10B981" strokeWidth={isMobileScreen ? 1.4 : 2.5} dot={false} />
                             <Line type="monotone" dataKey="institution_net" name="기관" stroke="#8B5CF6" strokeWidth={isMobileScreen ? 1.4 : 2.5} dot={false} />
@@ -2895,14 +2897,14 @@ export function App() {
 
                   {/* 4. 수급 분석: 4. 주체별 순매수 (일별 시계열) */}
                   {activeCategory === 'INVESTOR' && activeItemCode === 'INVESTOR_NET' && (
-                    <div className="bg-slate-900/90 rounded-2xl p-2.5 sm:p-4 lg:p-4 border border-slate-700/80 shadow-xl shadow-slate-950/60 space-y-2 sm:space-y-2.5">
+                    <div className="bg-[#FFFFFF] dark:bg-[#1E1E1E] rounded-2xl p-2.5 sm:p-4 lg:p-4 border border-[#DADCE0] dark:border-[#333333] shadow-sm space-y-2 sm:space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center space-x-2 min-w-0">
-                          <h3 className="text-xs sm:text-base font-bold text-white flex items-center gap-1.5 truncate">
-                            <Briefcase className="w-4 h-4 sm:w-5 sm:h-5 text-rose-400 shrink-0" />
+                          <h3 className="text-xs sm:text-base font-bold text-[#1F1F1F] dark:text-[#E3E3E3] flex items-center gap-1.5 truncate">
+                            <Briefcase className="w-4 h-4 sm:w-5 sm:h-5 text-rose-500 dark:text-rose-400 shrink-0" />
                             <span className="truncate">3. 주체별 순매수 (최근 2주 기본, 최대 1달)</span>
                           </h3>
-                          <div className="hidden xs:inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] sm:text-xs font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/20 shadow-sm shrink-0">
+                          <div className="hidden xs:inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] sm:text-xs font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20 shadow-sm shrink-0">
                             <span className="relative flex h-1.5 w-1.5">
                               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                               <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
@@ -2913,9 +2915,9 @@ export function App() {
                       </div>
 
                       {/* 모바일 전용 주체 선택 드롭다운 (화면 < sm) */}
-                      <div className="flex sm:hidden items-center justify-between gap-2 p-2 bg-slate-950/80 rounded-xl border border-slate-800">
-                        <span className="text-xs text-slate-400 font-semibold flex items-center gap-1 shrink-0">
-                          <Filter className="w-3.5 h-3.5 text-amber-400" /> 주체 선택:
+                      <div className="flex sm:hidden items-center justify-between gap-2 p-2 bg-[#F1F3F4] dark:bg-[#242424] rounded-xl border border-[#DADCE0] dark:border-[#333333]">
+                        <span className="text-xs text-[#5F6368] dark:text-[#8E918F] font-semibold flex items-center gap-1 shrink-0">
+                          <Filter className="w-3.5 h-3.5 text-[#0B57D0] dark:text-amber-400" /> 주체 선택:
                         </span>
                         <select
                           value={
@@ -2942,7 +2944,7 @@ export function App() {
                               setSelectedSubjects([val]);
                             }
                           }}
-                          className="bg-slate-900 text-amber-300 font-bold text-xs px-2.5 py-1.5 rounded-lg border border-slate-700 focus:outline-none focus:border-amber-400 cursor-pointer flex-1 min-w-0"
+                          className="bg-[#FFFFFF] dark:bg-[#1E1E1E] text-[#1F1F1F] dark:text-[#E3E3E3] font-bold text-xs px-2.5 py-1.5 rounded-lg border border-[#DADCE0] dark:border-[#333333] focus:outline-none focus:border-[#0B57D0] dark:focus:border-amber-400 cursor-pointer flex-1 min-w-0"
                         >
                           <option value="MAIN_3">🌟 주요 3대 주체 (외인/개인/기관)</option>
                           <option value="ALL">🌐 전체 주체 (모두 보기)</option>
@@ -2957,9 +2959,9 @@ export function App() {
                       </div>
 
                       {/* PC 전용 주체 선택 필터 버튼 (화면 >= sm) */}
-                      <div className="hidden sm:flex flex-wrap items-center gap-2 p-3 bg-slate-950/80 rounded-xl border border-slate-800">
-                        <span className="text-xs text-slate-400 font-semibold mr-1 flex items-center gap-1">
-                          <Filter className="w-3.5 h-3.5 text-amber-400" /> 조회 주체 선택:
+                      <div className="hidden sm:flex flex-wrap items-center gap-2 p-3 bg-[#F1F3F4] dark:bg-[#242424] rounded-xl border border-[#DADCE0] dark:border-[#333333]">
+                        <span className="text-xs text-[#5F6368] dark:text-[#8E918F] font-semibold mr-1 flex items-center gap-1">
+                          <Filter className="w-3.5 h-3.5 text-[#0B57D0] dark:text-amber-400" /> 조회 주체 선택:
                         </span>
                         {ALL_INVESTOR_SUBJECTS.map((sub) => {
                           const isSelected = selectedSubjects.includes(sub.key);
@@ -2969,13 +2971,13 @@ export function App() {
                               onClick={() => toggleSubject(sub.key)}
                               className={`px-3 py-1 rounded-lg text-xs font-semibold transition border flex items-center space-x-1.5 cursor-pointer ${
                                 isSelected
-                                  ? 'bg-amber-500/20 light:bg-amber-500/20 text-amber-300 light:text-amber-800 border-amber-500/50 shadow-md font-bold'
-                                  : 'bg-slate-950/40 light:bg-slate-100 text-slate-500 light:text-slate-600 border-slate-800/80 light:border-slate-300 hover:text-slate-300 light:hover:text-slate-900'
+                                  ? 'bg-[#D3E3FD] text-[#041E49] border-[#A8C7FA]/60 font-bold shadow-sm dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/50'
+                                  : 'bg-[#FFFFFF] text-[#5F6368] border-[#DADCE0] hover:text-[#1F1F1F] hover:bg-[#F8F9FA] dark:bg-[#1E1E1E] dark:text-[#8E918F] dark:border-[#333333] dark:hover:text-[#E3E3E3] dark:hover:bg-[#2D2D2D]'
                               }`}
                             >
                               <span
                                 className="w-2.5 h-2.5 rounded-full inline-block shrink-0"
-                                style={{ backgroundColor: isSelected ? sub.color : '#475569' }}
+                                style={{ backgroundColor: isSelected ? sub.color : '#747775' }}
                               ></span>
                               <span>{sub.label}</span>
                             </button>
@@ -2991,8 +2993,8 @@ export function App() {
                         return (
                           <div className="space-y-1 pt-0.5">
                             <div className="flex items-center justify-between px-1">
-                              <span className="text-[10px] sm:text-[11px] font-semibold text-slate-400">
-                                최근 거래일 (<span className="text-amber-400 font-mono font-bold">{latest.dt}</span>) 순매수:
+                              <span className="text-[10px] sm:text-[11px] font-semibold text-[#5F6368] dark:text-[#8E918F]">
+                                최근 거래일 (<span className="text-[#0B57D0] dark:text-amber-400 font-mono font-bold">{latest.dt}</span>) 순매수:
                               </span>
                             </div>
 
@@ -3004,9 +3006,9 @@ export function App() {
                                 return (
                                   <div
                                     key={sub.key}
-                                    className="p-1 sm:p-1.5 rounded-lg bg-slate-950/90 border border-slate-800 flex flex-col justify-center min-w-0 shadow-inner"
+                                    className="p-1 sm:p-1.5 rounded-lg bg-[#F1F3F4] dark:bg-[#242424] border border-[#DADCE0] dark:border-[#333333] flex flex-col justify-center min-w-0 shadow-inner"
                                   >
-                                    <span className="text-[8px] sm:text-[10px] text-slate-400 font-semibold flex items-center gap-0.5 sm:gap-1 truncate mb-0.5">
+                                    <span className="text-[8px] sm:text-[10px] text-[#5F6368] dark:text-[#8E918F] font-semibold flex items-center gap-0.5 sm:gap-1 truncate mb-0.5">
                                       <span
                                         className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full inline-block shrink-0"
                                         style={{ backgroundColor: sub.color }}
@@ -3015,7 +3017,7 @@ export function App() {
                                     </span>
                                     <span
                                       className={`text-[9.5px] sm:text-xs md:text-sm font-extrabold font-outfit block truncate ${
-                                        isPos ? 'text-rose-400' : 'text-blue-400'
+                                        isPos ? 'text-rose-600 dark:text-rose-400' : 'text-blue-600 dark:text-blue-400'
                                       }`}
                                     >
                                       {formatTooltipCurrency(val)}
@@ -3031,24 +3033,24 @@ export function App() {
                       <div className="h-[320px] sm:h-[540px] lg:h-[580px] xl:h-[620px]">
                         <ResponsiveContainer width="100%" height="100%">
                           <BarChart data={dailyInvestorData}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
-                            <XAxis dataKey="dt" stroke="#CBD5E1" fontSize={13} tick={{ fill: '#CBD5E1', fontSize: 13 }} />
-                            <YAxis stroke="#CBD5E1" fontSize={13} tick={{ fill: '#CBD5E1', fontSize: 13 }} tickFormatter={formatYAxisCurrency} />
+                            <CartesianGrid strokeDasharray="3 3" stroke={theme === 'light' ? '#E0E2EC' : '#334155'} />
+                            <XAxis dataKey="dt" stroke={theme === 'light' ? '#747775' : '#CBD5E1'} fontSize={13} tick={{ fill: theme === 'light' ? '#5F6368' : '#CBD5E1', fontSize: 13 }} />
+                            <YAxis stroke={theme === 'light' ? '#747775' : '#CBD5E1'} fontSize={13} tick={{ fill: theme === 'light' ? '#5F6368' : '#CBD5E1', fontSize: 13 }} tickFormatter={formatYAxisCurrency} />
                             <Tooltip
                               cursor={false}
                               contentStyle={{
-                                backgroundColor: theme === 'light' ? '#FFFFFF' : '#1E293B',
-                                borderColor: theme === 'light' ? '#CBD5E1' : '#475569',
-                                color: theme === 'light' ? '#0F172A' : '#F8FAFC',
+                                backgroundColor: theme === 'light' ? '#FFFFFF' : '#1E1E1E',
+                                borderColor: theme === 'light' ? '#DADCE0' : '#333333',
+                                color: theme === 'light' ? '#1F1F1F' : '#E3E3E3',
                                 borderRadius: '12px',
                                 boxShadow: '0 10px 25px -5px rgba(0,0,0,0.15)',
                               }}
-                              itemStyle={{ color: theme === 'light' ? '#0F172A' : '#F8FAFC' }}
-                              labelStyle={{ color: theme === 'light' ? '#0F172A' : '#F8FAFC', fontWeight: 'bold' }}
+                              itemStyle={{ color: theme === 'light' ? '#1F1F1F' : '#E3E3E3' }}
+                              labelStyle={{ color: theme === 'light' ? '#1F1F1F' : '#E3E3E3', fontWeight: 'bold' }}
                               formatter={(val: any, name: any) => [formatTooltipCurrency(Number(val)), String(name).replace(/\s*누적/g, '')]}
                             />
                             <Legend />
-                            <ReferenceLine y={0} stroke="#64748B" strokeDasharray="3 3" strokeWidth={1.5} />
+                            <ReferenceLine y={0} stroke={theme === 'light' ? '#747775' : '#64748B'} strokeDasharray="3 3" strokeWidth={1.5} />
                             {ALL_INVESTOR_SUBJECTS.filter((sub) => selectedSubjects.includes(sub.key)).map((sub) => (
                               <Bar
                                 key={sub.key}
@@ -3073,14 +3075,14 @@ export function App() {
                         const pageRows = sortedData.slice(startIdx, startIdx + pageSize);
 
                         return (
-                          <div className="bg-slate-950/90 rounded-xl p-3 sm:p-4 border border-slate-800 space-y-3 font-sans mt-3">
+                          <div className="bg-[#FFFFFF] dark:bg-[#1E1E1E] rounded-xl p-3 sm:p-4 border border-[#DADCE0] dark:border-[#333333] shadow-sm space-y-3 font-sans mt-3">
                             {/* 표 상단 제목 헤더 */}
-                            <div className="border-b border-slate-800/80 pb-2">
-                              <h4 className="text-xs sm:text-sm font-bold text-slate-100 flex items-center gap-1.5">
-                                <TableIcon className="w-4 h-4 text-amber-400 shrink-0" />
+                            <div className="border-b border-[#E0E2EC] dark:border-[#333333] pb-2">
+                              <h4 className="text-xs sm:text-sm font-bold text-[#1F1F1F] dark:text-[#E3E3E3] flex items-center gap-1.5">
+                                <TableIcon className="w-4 h-4 text-[#0B57D0] dark:text-amber-400 shrink-0" />
                                 <span>일별 주체별 순매수 상세 표 (5일 단위 페이징)</span>
                               </h4>
-                              <p className="text-[10.5px] sm:text-[11px] text-slate-400 mt-0.5">
+                              <p className="text-[10.5px] sm:text-[11px] text-[#5F6368] dark:text-[#8E918F] mt-0.5">
                                 상단 기간 버튼과 독립적으로 최근 6개월 일별 순매수 수치를 5일 단위로 조회합니다.
                               </p>
                             </div>
@@ -3089,21 +3091,21 @@ export function App() {
                             <div className="overflow-x-auto">
                               <table className="w-full text-xs font-mono border-collapse">
                                 <thead>
-                                  <tr className="bg-slate-900/90 text-slate-400 text-[11px] border-b border-slate-800">
+                                  <tr className="bg-[#F1F3F4] dark:bg-[#242424] text-[#444746] dark:text-[#C4C7C5] text-[11px] border-b border-[#DADCE0] dark:border-[#333333]">
                                     <th className="py-2 px-2.5 text-left font-semibold whitespace-nowrap">날짜 (dt)</th>
-                                    <th className="py-2 px-2 text-right font-semibold text-amber-400 whitespace-nowrap">외국인</th>
-                                    <th className="py-2 px-2 text-right font-semibold text-emerald-400 whitespace-nowrap">개인</th>
-                                    <th className="py-2 px-2 text-right font-semibold text-purple-400 whitespace-nowrap">기관합계</th>
-                                    <th className="py-2 px-2 text-right font-semibold text-cyan-400 whitespace-nowrap">금융투자</th>
-                                    <th className="py-2 px-2 text-right font-semibold text-teal-400 whitespace-nowrap">투신</th>
-                                    <th className="py-2 px-2 text-right font-semibold text-indigo-400 whitespace-nowrap">사모</th>
-                                    <th className="py-2 px-2 text-right font-semibold text-sky-400 whitespace-nowrap">은행</th>
-                                    <th className="py-2 px-2 text-right font-semibold text-pink-400 whitespace-nowrap">보험</th>
-                                    <th className="py-2 px-2 text-right font-semibold text-slate-300 whitespace-nowrap">기타금융</th>
-                                    <th className="py-2 px-2 text-right font-semibold text-rose-400 whitespace-nowrap">연기금</th>
+                                    <th className="py-2 px-2 text-right font-semibold text-amber-600 dark:text-amber-400 whitespace-nowrap">외국인</th>
+                                    <th className="py-2 px-2 text-right font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">개인</th>
+                                    <th className="py-2 px-2 text-right font-semibold text-purple-600 dark:text-purple-400 whitespace-nowrap">기관합계</th>
+                                    <th className="py-2 px-2 text-right font-semibold text-cyan-600 dark:text-cyan-400 whitespace-nowrap">금융투자</th>
+                                    <th className="py-2 px-2 text-right font-semibold text-teal-600 dark:text-teal-400 whitespace-nowrap">투신</th>
+                                    <th className="py-2 px-2 text-right font-semibold text-indigo-600 dark:text-indigo-400 whitespace-nowrap">사모</th>
+                                    <th className="py-2 px-2 text-right font-semibold text-sky-600 dark:text-sky-400 whitespace-nowrap">은행</th>
+                                    <th className="py-2 px-2 text-right font-semibold text-pink-600 dark:text-pink-400 whitespace-nowrap">보험</th>
+                                    <th className="py-2 px-2 text-right font-semibold text-[#5F6368] dark:text-slate-300 whitespace-nowrap">기타금융</th>
+                                    <th className="py-2 px-2 text-right font-semibold text-rose-600 dark:text-rose-400 whitespace-nowrap">연기금</th>
                                   </tr>
                                 </thead>
-                                <tbody className="divide-y divide-slate-800/60">
+                                <tbody className="divide-y divide-[#E0E2EC] dark:divide-[#333333]/60">
                                   {pageRows.map((row) => {
                                     const cols = [
                                       { key: 'foreigner_net', val: row.foreigner_net ?? row.foreigner_net_buy ?? 0 },
@@ -3119,16 +3121,16 @@ export function App() {
                                     ];
 
                                     return (
-                                      <tr key={row.dt} className="hover:bg-slate-900/60 transition">
-                                        <td className="py-2 px-2.5 text-left font-bold text-slate-200 whitespace-nowrap">{formatTableDate(row.dt)}</td>
+                                      <tr key={row.dt} className="hover:bg-[#F8F9FA] dark:hover:bg-[#242424] transition">
+                                        <td className="py-2 px-2.5 text-left font-bold text-[#1F1F1F] dark:text-[#E3E3E3] whitespace-nowrap">{formatTableDate(row.dt)}</td>
                                         {cols.map((col, idx) => {
                                           const isPos = col.val > 0;
                                           const isNeg = col.val < 0;
                                           const textClass = isPos
-                                            ? 'text-rose-400 font-bold'
+                                            ? 'text-rose-600 dark:text-rose-400 font-bold'
                                             : isNeg
-                                            ? 'text-blue-400 font-bold'
-                                            : 'text-slate-500';
+                                            ? 'text-blue-600 dark:text-blue-400 font-bold'
+                                            : 'text-[#747775] dark:text-[#8E918F]';
 
                                           return (
                                             <td key={idx} className={`py-2 px-2 text-right whitespace-nowrap ${textClass}`}>
@@ -3144,15 +3146,15 @@ export function App() {
                             </div>
 
                             {/* 표 하단 페이징 내비게이션 컨트롤 바: 좌측 [이후 5일] / 중앙 [페이지 & 날짜] / 우측 [이전 5일] */}
-                            <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-800/80 font-sans">
+                            <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[#E0E2EC] dark:border-[#333333] font-sans">
                               {/* 좌측: 이후 5일 (최근 방향) */}
                               <button
                                 disabled={currentPage <= 1}
                                 onClick={() => setTablePage(currentPage - 1)}
                                 className={`px-2.5 sm:px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 shrink-0 whitespace-nowrap ${
                                   currentPage > 1
-                                    ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer active:scale-95 shadow-sm'
-                                    : 'bg-slate-900/60 text-slate-600 border border-slate-800 cursor-not-allowed'
+                                    ? 'bg-[#D3E3FD] hover:bg-[#C2E7FF] text-[#041E49] dark:bg-[#242424] dark:hover:bg-[#2D2D2D] dark:text-[#E3E3E3] border border-[#A8C7FA]/40 dark:border-[#333333] cursor-pointer active:scale-95 shadow-sm'
+                                    : 'bg-[#F1F3F4] text-[#747775] dark:bg-[#1E1E1E] dark:text-[#555555] opacity-50 border border-[#DADCE0] dark:border-[#333333] cursor-not-allowed'
                                 }`}
                               >
                                 <ChevronLeft className="w-3.5 h-3.5" />
@@ -3160,9 +3162,9 @@ export function App() {
                               </button>
 
                               {/* 중앙: 페이지 번호 및 날짜 범위 (YY.MM.DD 형식) */}
-                              <div className="flex items-center gap-1 text-[11px] sm:text-xs font-mono text-amber-300 font-bold bg-amber-500/10 px-2 sm:px-3 py-1.5 rounded-xl border border-amber-500/20 truncate justify-center text-center">
+                              <div className="flex items-center gap-1 text-[11px] sm:text-xs font-mono text-[#041E49] dark:text-amber-300 font-bold bg-[#D3E3FD] dark:bg-amber-500/10 px-2 sm:px-3 py-1.5 rounded-xl border border-[#A8C7FA]/40 dark:border-amber-500/20 truncate justify-center text-center">
                                 <span className="whitespace-nowrap">{currentPage} / {totalPages} 페이지</span>
-                                <span className="text-[10px] sm:text-[11px] text-slate-400 hidden xs:inline whitespace-nowrap">
+                                <span className="text-[10px] sm:text-[11px] text-[#5F6368] dark:text-[#8E918F] hidden xs:inline whitespace-nowrap">
                                   ({formatTableDate(pageRows[pageRows.length - 1]?.dt)} ~ {formatTableDate(pageRows[0]?.dt)})
                                 </span>
                               </div>
@@ -3173,8 +3175,8 @@ export function App() {
                                 onClick={() => setTablePage(currentPage + 1)}
                                 className={`px-2.5 sm:px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 shrink-0 whitespace-nowrap ${
                                   currentPage < totalPages
-                                    ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer active:scale-95 shadow-sm'
-                                    : 'bg-slate-900/60 text-slate-600 border border-slate-800 cursor-not-allowed'
+                                    ? 'bg-[#D3E3FD] hover:bg-[#C2E7FF] text-[#041E49] dark:bg-[#242424] dark:hover:bg-[#2D2D2D] dark:text-[#E3E3E3] border border-[#A8C7FA]/40 dark:border-[#333333] cursor-pointer active:scale-95 shadow-sm'
+                                    : 'bg-[#F1F3F4] text-[#747775] dark:bg-[#1E1E1E] dark:text-[#555555] opacity-50 border border-[#DADCE0] dark:border-[#333333] cursor-not-allowed'
                                 }`}
                               >
                                 <span>이전 5일</span>
@@ -3189,14 +3191,14 @@ export function App() {
 
                   {/* 2. 시장 지수 (봉차트 기본, 옵션 라인차트 선택 기능 지원, 3대 보조지표 및 상시 최신 데이터 요약 카드 연동) */}
                   {activeCategory === 'MARKET' && (
-                    <div className="bg-slate-900/90 rounded-2xl p-2.5 sm:p-4 lg:p-4 border border-slate-700/80 shadow-xl shadow-slate-950/60 space-y-2 sm:space-y-2.5">
+                    <div className="bg-[#FFFFFF] dark:bg-[#1E1E1E] rounded-2xl p-2.5 sm:p-4 lg:p-4 border border-[#DADCE0] dark:border-[#333333] shadow-sm space-y-2 sm:space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center space-x-2 min-w-0">
-                          <h3 className="text-xs sm:text-base font-bold text-white flex items-center gap-1.5 truncate">
-                            <Activity className="w-4 h-4 sm:w-5 sm:h-5 text-amber-400 shrink-0" />
+                          <h3 className="text-xs sm:text-base font-bold text-[#1F1F1F] dark:text-[#E3E3E3] flex items-center gap-1.5 truncate">
+                            <Activity className="w-4 h-4 sm:w-5 sm:h-5 text-[#0B57D0] dark:text-amber-400 shrink-0" />
                             <span className="truncate">시장 지수 {activeItemCode} ({targetSymbol}) ({periodType === 'D' ? '일봉' : '주봉'})</span>
                           </h3>
-                          <div className="hidden xs:inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] sm:text-xs font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/20 shadow-sm shrink-0">
+                          <div className="hidden xs:inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] sm:text-xs font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20 shadow-sm shrink-0">
                             <span className="relative flex h-1.5 w-1.5">
                               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                               <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
@@ -3206,13 +3208,13 @@ export function App() {
                         </div>
 
                         {/* 모바일 컴팩트 이모티콘 차트 형태 스위치 (화면 < sm) */}
-                        <div className="flex sm:hidden items-center bg-slate-950 p-0.5 rounded-lg border border-slate-800 shrink-0">
+                        <div className="flex sm:hidden items-center bg-[#F1F3F4] dark:bg-[#242424] p-0.5 rounded-lg border border-[#DADCE0] dark:border-[#333333] shrink-0">
                           <button
                             onClick={() => setMarketChartType('bar')}
                             className={`px-1.5 py-0.5 rounded-md text-xs font-bold transition flex items-center justify-center cursor-pointer ${
                               marketChartType === 'bar'
-                                ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-white shadow-sm'
-                                : 'text-slate-400 hover:text-slate-200'
+                                ? 'bg-[#0B57D0] text-white shadow-sm dark:bg-[#A8C7FA] dark:text-[#041E49]'
+                                : 'text-[#5F6368] dark:text-[#8E918F] hover:text-[#1F1F1F] dark:hover:text-white'
                             }`}
                             title="봉차트 보기"
                           >
@@ -3222,8 +3224,8 @@ export function App() {
                             onClick={() => setMarketChartType('line')}
                             className={`px-1.5 py-0.5 rounded-md text-xs font-bold transition flex items-center justify-center cursor-pointer ${
                               marketChartType === 'line'
-                                ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-white shadow-sm'
-                                : 'text-slate-400 hover:text-slate-200'
+                                ? 'bg-[#0B57D0] text-white shadow-sm dark:bg-[#A8C7FA] dark:text-[#041E49]'
+                                : 'text-[#5F6368] dark:text-[#8E918F] hover:text-[#1F1F1F] dark:hover:text-white'
                             }`}
                             title="라인차트 보기"
                           >
@@ -3232,14 +3234,14 @@ export function App() {
                         </div>
 
                         {/* PC 화면 전용 차트 형태 전환 스위치 (화면 >= sm) */}
-                        <div className="hidden sm:flex items-center space-x-1.5 bg-slate-950/90 p-1 rounded-xl border border-slate-800 shrink-0">
-                          <span className="text-[11px] text-slate-400 font-semibold px-1">차트 형태:</span>
+                        <div className="hidden sm:flex items-center space-x-1.5 bg-[#F1F3F4] dark:bg-[#242424] p-1 rounded-xl border border-[#DADCE0] dark:border-[#333333] shrink-0">
+                          <span className="text-[11px] text-[#5F6368] dark:text-[#8E918F] font-semibold px-1">차트 형태:</span>
                           <button
                             onClick={() => setMarketChartType('bar')}
                             className={`px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
                               marketChartType === 'bar'
-                                ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-white shadow-md'
-                                : 'text-slate-400 hover:text-slate-200'
+                                ? 'bg-[#0B57D0] text-white shadow-sm dark:bg-[#A8C7FA] dark:text-[#041E49]'
+                                : 'text-[#5F6368] dark:text-[#8E918F] hover:text-[#1F1F1F] dark:hover:text-white'
                             }`}
                           >
                             봉차트 (기본)
@@ -3248,8 +3250,8 @@ export function App() {
                             onClick={() => setMarketChartType('line')}
                             className={`px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
                               marketChartType === 'line'
-                                ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-white shadow-md'
-                                : 'text-slate-400 hover:text-slate-200'
+                                ? 'bg-[#0B57D0] text-white shadow-sm dark:bg-[#A8C7FA] dark:text-[#041E49]'
+                                : 'text-[#5F6368] dark:text-[#8E918F] hover:text-[#1F1F1F] dark:hover:text-white'
                             }`}
                           >
                             라인차트
@@ -3280,40 +3282,40 @@ export function App() {
                         };
 
                         return (
-                          <div className="grid grid-cols-3 gap-1.5 sm:gap-2.5 p-1.5 sm:p-2 sm:py-1.5 bg-slate-950/80 rounded-xl border border-slate-800 font-sans">
+                          <div className="grid grid-cols-3 gap-1.5 sm:gap-2.5 p-1.5 sm:p-2 sm:py-1.5 bg-[#F1F3F4] dark:bg-[#242424] rounded-xl border border-[#DADCE0] dark:border-[#333333] font-sans">
                             {/* 직전 거래일 지수 */}
-                            <div className="bg-slate-900/90 py-1 px-2 sm:py-1.5 sm:px-2.5 rounded-lg border border-slate-800/80 flex flex-col justify-between min-w-0">
-                              <span className="text-[10px] sm:text-[11px] text-slate-400 font-semibold flex items-center justify-between">
+                            <div className="bg-[#FFFFFF] dark:bg-[#1E1E1E] py-1 px-2 sm:py-1.5 sm:px-2.5 rounded-lg border border-[#DADCE0] dark:border-[#333333] flex flex-col justify-between min-w-0">
+                              <span className="text-[10px] sm:text-[11px] text-[#5F6368] dark:text-[#8E918F] font-semibold flex items-center justify-between">
                                 <span className="truncate">직전 거래일</span>
-                                <span className="font-mono text-[9px] sm:text-[10px] text-slate-400 font-bold">{prev ? prev.date : '-'}</span>
+                                <span className="font-mono text-[9px] sm:text-[10px] text-[#5F6368] dark:text-[#8E918F] font-bold">{prev ? prev.date : '-'}</span>
                               </span>
-                              <span className="text-xs sm:text-sm font-bold text-slate-200 font-mono mt-0.5 truncate">
+                              <span className="text-xs sm:text-sm font-bold text-[#1F1F1F] dark:text-[#E3E3E3] font-mono mt-0.5 truncate">
                                 {formatVal(prevVal)}
                               </span>
                             </div>
 
                             {/* 최근 거래일 지수 */}
-                            <div className="bg-slate-900/90 py-1 px-2 sm:py-1.5 sm:px-2.5 rounded-lg border border-slate-800/80 flex flex-col justify-between min-w-0">
-                              <span className="text-[10px] sm:text-[11px] text-slate-400 font-semibold flex items-center justify-between gap-1">
+                            <div className="bg-[#FFFFFF] dark:bg-[#1E1E1E] py-1 px-2 sm:py-1.5 sm:px-2.5 rounded-lg border border-[#DADCE0] dark:border-[#333333] flex flex-col justify-between min-w-0">
+                              <span className="text-[10px] sm:text-[11px] text-[#5F6368] dark:text-[#8E918F] font-semibold flex items-center justify-between gap-1">
                                 <span className="truncate">최근 거래일</span>
-                                <span className="font-mono text-[8.5px] sm:text-[9.5px] text-amber-300 font-bold bg-amber-500/10 px-1 py-0.2 rounded border border-amber-500/20 truncate">
+                                <span className="font-mono text-[8.5px] sm:text-[9.5px] text-[#0B57D0] dark:text-amber-300 font-bold bg-[#D3E3FD] dark:bg-amber-500/10 px-1 py-0.2 rounded border border-[#A8C7FA]/40 dark:border-amber-500/20 truncate">
                                   {formatUpdateTime(latest)}
                                 </span>
                               </span>
-                              <span className="text-xs sm:text-sm font-extrabold text-amber-400 font-mono mt-0.5 truncate">
+                              <span className="text-xs sm:text-sm font-extrabold text-[#0B57D0] dark:text-amber-400 font-mono mt-0.5 truncate">
                                 {formatVal(latestVal)}
                               </span>
                             </div>
 
                             {/* 전일 대비 변동폭 */}
-                            <div className="bg-slate-900/90 py-1 px-2 sm:py-1.5 sm:px-2.5 rounded-lg border border-slate-800/80 flex flex-col justify-between min-w-0">
+                            <div className="bg-[#FFFFFF] dark:bg-[#1E1E1E] py-1 px-2 sm:py-1.5 sm:px-2.5 rounded-lg border border-[#DADCE0] dark:border-[#333333] flex flex-col justify-between min-w-0">
                               <div className="flex items-center justify-between">
-                                <span className="text-[10px] sm:text-[11px] text-slate-400 font-semibold truncate">변동폭</span>
-                                <span className={`text-[9px] sm:text-xs px-1 py-0.2 sm:px-1.5 sm:py-0.5 rounded font-bold font-mono ${isUp ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20' : 'bg-blue-500/10 text-blue-400 border border-blue-500/20'}`}>
+                                <span className="text-[10px] sm:text-[11px] text-[#5F6368] dark:text-[#8E918F] font-semibold truncate">변동폭</span>
+                                <span className={`text-[9px] sm:text-xs px-1 py-0.2 sm:px-1.5 sm:py-0.5 rounded font-bold font-mono ${isUp ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20' : 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20'}`}>
                                   {diffPct >= 0 ? '+' : ''}{diffPct.toFixed(2)}%
                                 </span>
                               </div>
-                              <span className={`text-xs sm:text-sm font-extrabold font-mono mt-0.5 truncate ${isUp ? 'text-rose-400' : 'text-blue-400'}`}>
+                              <span className={`text-xs sm:text-sm font-extrabold font-mono mt-0.5 truncate ${isUp ? 'text-rose-600 dark:text-rose-400' : 'text-blue-600 dark:text-blue-400'}`}>
                                 {isUp ? '▲' : '▼'}{formatDiff(diff)}
                               </span>
                             </div>
@@ -3327,12 +3329,17 @@ export function App() {
                         <div className="h-[320px] sm:h-[540px] lg:h-[580px] xl:h-[620px]">
                           <ResponsiveContainer width="100%" height="100%">
                             <LineChart data={processedIndexData.filter((d) => d.date >= startDate)}>
-                              <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
-                              <XAxis dataKey="date" stroke="#CBD5E1" fontSize={13} tick={{ fill: '#CBD5E1', fontSize: 13 }} />
-                              <YAxis stroke="#CBD5E1" fontSize={13} tick={{ fill: '#CBD5E1', fontSize: 13 }} domain={['auto', 'auto']} />
+                              <CartesianGrid strokeDasharray="3 3" stroke={theme === 'light' ? '#E0E2EC' : '#334155'} />
+                              <XAxis dataKey="date" stroke={theme === 'light' ? '#747775' : '#CBD5E1'} fontSize={13} tick={{ fill: theme === 'light' ? '#5F6368' : '#CBD5E1', fontSize: 13 }} />
+                              <YAxis stroke={theme === 'light' ? '#747775' : '#CBD5E1'} fontSize={13} tick={{ fill: theme === 'light' ? '#5F6368' : '#CBD5E1', fontSize: 13 }} domain={['auto', 'auto']} />
                               <Tooltip
                                 cursor={false}
-                                contentStyle={{ backgroundColor: '#1E293B', borderColor: '#475569', borderRadius: '12px' }}
+                                contentStyle={{
+                                  backgroundColor: theme === 'light' ? '#FFFFFF' : '#1E1E1E',
+                                  borderColor: theme === 'light' ? '#DADCE0' : '#333333',
+                                  color: theme === 'light' ? '#1F1F1F' : '#E3E3E3',
+                                  borderRadius: '12px',
+                                }}
                                 formatter={(val: any) => [`${Number(val).toLocaleString()} pt`, '지수 종가']}
                               />
                               <Legend />
@@ -3346,15 +3353,15 @@ export function App() {
 
                   {/* 3.1 거시 경제: 주요국 기준금리 비교 (6개국 토글 칩, 스프레드 요약 카드, 계단식 멀티라인 차트) */}
                   {activeCategory === 'MACRO' && activeItemCode === 'POLICY_RATES' && (
-                    <div className="bg-slate-900/90 rounded-2xl p-2.5 sm:p-4 lg:p-4 border border-slate-700/80 shadow-xl shadow-slate-950/60 space-y-2.5 sm:space-y-3.5">
+                    <div className="bg-[#FFFFFF] dark:bg-[#1E1E1E] rounded-2xl p-2.5 sm:p-4 lg:p-4 border border-[#DADCE0] dark:border-[#333333] shadow-sm space-y-2.5 sm:space-y-3.5">
                       {/* 상단 헤더 & 동기화 뱃지 */}
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center space-x-2 min-w-0">
-                          <h3 className="text-xs sm:text-base font-bold text-white flex items-center gap-1.5 truncate">
-                            <Globe className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400 shrink-0" />
+                          <h3 className="text-xs sm:text-base font-bold text-[#1F1F1F] dark:text-[#E3E3E3] flex items-center gap-1.5 truncate">
+                            <Globe className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                             <span className="truncate">글로벌 주요 6개국 기준금리 비교 (Policy Rates)</span>
                           </h3>
-                          <div className="hidden xs:inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] sm:text-xs font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/20 shadow-sm shrink-0">
+                          <div className="hidden xs:inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] sm:text-xs font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20 shadow-sm shrink-0">
                             <span className="relative flex h-1.5 w-1.5">
                               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                               <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
@@ -3383,18 +3390,18 @@ export function App() {
                         return (
                           <div className="space-y-1.5 sm:space-y-2">
                             <div className="flex items-center justify-between">
-                              <span className="text-[11px] font-semibold text-slate-400">국가 선택 (클릭하여 차트 표시/숨김):</span>
+                              <span className="text-[11px] font-semibold text-[#5F6368] dark:text-[#8E918F]">국가 선택 (클릭하여 차트 표시/숨김):</span>
                               <div className="flex space-x-1.5">
                                 <button
                                   onClick={() => setSelectedRateCountries(['RATE_US', 'RATE_KR', 'RATE_JP', 'RATE_EU', 'RATE_GB', 'RATE_CN'])}
-                                  className="text-[10px] sm:text-[11px] text-amber-400 hover:text-amber-300 underline cursor-pointer"
+                                  className="text-[10px] sm:text-[11px] text-[#0B57D0] hover:text-[#174EA6] dark:text-amber-400 dark:hover:text-amber-300 underline cursor-pointer"
                                 >
                                   전체 선택
                                 </button>
-                                <span className="text-slate-600 text-[10px]">|</span>
+                                <span className="text-[#DADCE0] dark:text-slate-600 text-[10px]">|</span>
                                 <button
                                   onClick={() => setSelectedRateCountries(['RATE_US', 'RATE_KR', 'RATE_JP'])}
-                                  className="text-[10px] sm:text-[11px] text-slate-400 hover:text-slate-200 underline cursor-pointer"
+                                  className="text-[10px] sm:text-[11px] text-[#5F6368] hover:text-[#1F1F1F] dark:text-slate-400 dark:hover:text-slate-200 underline cursor-pointer"
                                 >
                                   한·미·일 기본
                                 </button>
@@ -3412,19 +3419,19 @@ export function App() {
                                     onClick={() => toggleCountry(c.code)}
                                     className={`shrink-0 px-2 py-1.5 sm:px-2.5 sm:py-2 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-1.5 sm:gap-2 ${
                                       isSelected
-                                        ? `${c.borderActive} shadow-md shadow-slate-950/50`
-                                        : 'bg-slate-950/60 border-slate-800 text-slate-500 hover:border-slate-700'
+                                        ? `${c.borderActive} shadow-sm`
+                                        : 'bg-[#FFFFFF] dark:bg-slate-950/60 border-[#DADCE0] dark:border-slate-800 text-[#747775] dark:text-slate-500 hover:border-[#5F6368] dark:hover:border-slate-700'
                                     }`}
                                   >
                                     <div className="flex items-center gap-1 text-[11px] font-bold">
                                       <span>{c.flag}</span>
-                                      <span className="whitespace-nowrap">{c.name.split(' ')[0]}</span>
+                                      <span className="whitespace-nowrap text-[#1F1F1F] dark:text-[#E3E3E3]">{c.name.split(' ')[0]}</span>
                                     </div>
                                     <div className="flex items-center gap-1 font-mono">
-                                      <span className={`text-[11px] sm:text-xs font-black ${isSelected ? 'text-white' : 'text-slate-600'}`}>
+                                      <span className={`text-[11px] sm:text-xs font-black ${isSelected ? (theme === 'light' ? 'text-[#1F1F1F]' : 'text-white') : (theme === 'light' ? 'text-[#747775]' : 'text-slate-600')}`}>
                                         {rateVal !== undefined ? `${rateVal.toFixed(2)}%` : '-'}
                                       </span>
-                                      <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: isSelected ? c.color : '#475569' }} />
+                                      <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: isSelected ? c.color : '#747775' }} />
                                     </div>
                                   </button>
                                 );
@@ -3447,39 +3454,39 @@ export function App() {
                         const spreadUsEu = usRate !== undefined && euRate !== undefined ? usRate - euRate : null;
 
                         return (
-                          <div className="p-2 sm:p-2.5 rounded-xl bg-slate-950/80 border border-slate-800/90 space-y-1.5">
-                            <div className="flex items-center justify-between px-1 text-[11px] font-semibold text-slate-400">
+                          <div className="p-2 sm:p-2.5 rounded-xl bg-[#F1F3F4] dark:bg-[#242424] border border-[#DADCE0] dark:border-[#333333] space-y-1.5">
+                            <div className="flex items-center justify-between px-1 text-[11px] font-semibold text-[#5F6368] dark:text-[#8E918F]">
                               <span>주요국 금리차 (스프레드)</span>
-                              <span className="text-[10px] text-slate-500 font-mono">단위: %p</span>
+                              <span className="text-[10px] text-[#747775] dark:text-slate-500 font-mono">단위: %p</span>
                             </div>
 
-                            <div className="grid grid-cols-3 divide-x divide-slate-800/80 text-center">
+                            <div className="grid grid-cols-3 divide-x divide-[#DADCE0] dark:divide-[#333333] text-center">
                               {/* 한·미 */}
                               <div className="px-1 py-0.5">
-                                <div className="text-[11px] sm:text-xs font-bold text-slate-300">
+                                <div className="text-[11px] sm:text-xs font-bold text-[#1F1F1F] dark:text-[#E3E3E3]">
                                   🇰🇷🇺🇸 한·미
                                 </div>
-                                <div className={`text-xs sm:text-base font-black font-mono mt-0.5 ${spreadKrUs !== null && spreadKrUs < 0 ? 'text-rose-400' : 'text-blue-400'}`}>
+                                <div className={`text-xs sm:text-base font-black font-mono mt-0.5 ${spreadKrUs !== null && spreadKrUs < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-blue-600 dark:text-blue-400'}`}>
                                   {spreadKrUs !== null ? `${spreadKrUs > 0 ? '+' : ''}${spreadKrUs.toFixed(2)}%p` : '-'}
                                 </div>
                               </div>
 
                               {/* 미·일 */}
                               <div className="px-1 py-0.5">
-                                <div className="text-[11px] sm:text-xs font-bold text-slate-300">
+                                <div className="text-[11px] sm:text-xs font-bold text-[#1F1F1F] dark:text-[#E3E3E3]">
                                   🇺🇸🇯🇵 미·일
                                 </div>
-                                <div className="text-xs sm:text-base font-black font-mono text-cyan-400 mt-0.5">
+                                <div className="text-xs sm:text-base font-black font-mono text-cyan-600 dark:text-cyan-400 mt-0.5">
                                   {spreadUsJp !== null ? `${spreadUsJp > 0 ? '+' : ''}${spreadUsJp.toFixed(2)}%p` : '-'}
                                 </div>
                               </div>
 
                               {/* 미·유럽 */}
                               <div className="px-1 py-0.5">
-                                <div className="text-[11px] sm:text-xs font-bold text-slate-300">
+                                <div className="text-[11px] sm:text-xs font-bold text-[#1F1F1F] dark:text-[#E3E3E3]">
                                   🇺🇸🇪🇺 미·유럽
                                 </div>
-                                <div className="text-xs sm:text-base font-black font-mono text-emerald-400 mt-0.5">
+                                <div className="text-xs sm:text-base font-black font-mono text-emerald-600 dark:text-emerald-400 mt-0.5">
                                   {spreadUsEu !== null ? `${spreadUsEu > 0 ? '+' : ''}${spreadUsEu.toFixed(2)}%p` : '-'}
                                 </div>
                               </div>
@@ -3514,27 +3521,27 @@ export function App() {
                                   bottom: 5,
                                 }}
                               >
-                                <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
+                                <CartesianGrid strokeDasharray="3 3" stroke={theme === 'light' ? '#E0E2EC' : '#334155'} />
                                 <XAxis
                                   dataKey="date"
                                   ticks={quarterTicks.length > 0 ? quarterTicks : undefined}
                                   interval={quarterTicks.length > 0 ? 0 : 'equidistantPreserveStart'}
-                                  stroke="#CBD5E1"
+                                  stroke={theme === 'light' ? '#747775' : '#CBD5E1'}
                                   fontSize={isMobileScreen ? 10.5 : 13}
-                                  tick={{ fill: '#CBD5E1', fontSize: isMobileScreen ? 10.5 : 13 }}
+                                  tick={{ fill: theme === 'light' ? '#5F6368' : '#CBD5E1', fontSize: isMobileScreen ? 10.5 : 13 }}
                                   tickFormatter={(val) => (val && val.length === 8 ? `${val.slice(2, 4)}.${val.slice(4, 6)}` : val)}
                                 />
                                 <YAxis
                                   width={isMobileScreen ? 44 : 55}
-                                  stroke="#CBD5E1"
+                                  stroke={theme === 'light' ? '#747775' : '#CBD5E1'}
                                   fontSize={isMobileScreen ? 10.5 : 13}
-                                  tick={{ fill: '#CBD5E1', fontSize: isMobileScreen ? 10.5 : 13 }}
+                                  tick={{ fill: theme === 'light' ? '#5F6368' : '#CBD5E1', fontSize: isMobileScreen ? 10.5 : 13 }}
                                   tickFormatter={(v) => `${Number(v).toFixed(1)}%`}
                                   domain={[(dataMin: number) => (dataMin < 0 ? Math.floor(dataMin) : 0), 'auto']}
                                 />
-                                <ReferenceLine y={0} stroke="#64748B" strokeDasharray="3 3" strokeWidth={1.5} />
+                                <ReferenceLine y={0} stroke={theme === 'light' ? '#747775' : '#64748B'} strokeDasharray="3 3" strokeWidth={1.5} />
                                 <Tooltip
-                                  cursor={{ stroke: '#64748B', strokeDasharray: '3 3' }}
+                                  cursor={{ stroke: theme === 'light' ? '#747775' : '#64748B', strokeDasharray: '3 3' }}
                                   content={({ active, payload, label }) => {
                                     if (!active || !payload || !payload.length) return null;
                                     const countryOrder = POLICY_RATE_COUNTRIES.map((c) => c.code);
@@ -3547,9 +3554,9 @@ export function App() {
 
                                     return (
                                       <div className={`p-2.5 sm:p-3 rounded-xl border shadow-xl backdrop-blur-md ${
-                                        theme === 'light' ? 'bg-white/95 border-slate-300 text-slate-900' : 'bg-slate-900/95 border-slate-700 text-slate-100'
+                                        theme === 'light' ? 'bg-[#FFFFFF]/95 border-[#DADCE0] text-[#1F1F1F]' : 'bg-[#1E1E1E]/95 border-[#333333] text-[#E3E3E3]'
                                       }`}>
-                                        <div className="font-bold text-xs pb-1.5 mb-1.5 border-b border-slate-700/50 text-amber-400">
+                                        <div className="font-bold text-xs pb-1.5 mb-1.5 border-b border-[#E0E2EC] dark:border-slate-700/50 text-[#0B57D0] dark:text-amber-400">
                                           {dateStr}
                                         </div>
                                         <div className="space-y-1.5 text-xs">
@@ -3573,7 +3580,7 @@ export function App() {
                                   content={() => (
                                     <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-4 pt-2.5">
                                       {POLICY_RATE_COUNTRIES.filter((c) => selectedRateCountries.includes(c.code)).map((c) => (
-                                        <div key={c.code} className="flex items-center gap-1.5 text-[11px] sm:text-xs text-slate-300 font-medium">
+                                        <div key={c.code} className="flex items-center gap-1.5 text-[11px] sm:text-xs text-[#5F6368] dark:text-slate-300 font-medium">
                                           <span className="w-3 sm:w-4 h-0.5 inline-block rounded-full" style={{ backgroundColor: c.color }} />
                                           <span>{c.flag} {c.name}</span>
                                         </div>
@@ -3608,15 +3615,15 @@ export function App() {
 
                   {/* 3.2 일반 거시 경제 단일 지표 (봉차트 기본, 옵션 라인차트 선택 기능 지원, 상시 최신 데이터 요약 카드 연동) */}
                   {activeCategory === 'MACRO' && activeItemCode !== 'POLICY_RATES' && (
-                    <div className="bg-slate-900/90 rounded-2xl p-2.5 sm:p-4 lg:p-4 border border-slate-700/80 shadow-xl shadow-slate-950/60 space-y-2 sm:space-y-2.5">
+                    <div className="bg-[#FFFFFF] dark:bg-[#1E1E1E] rounded-2xl p-2.5 sm:p-4 lg:p-4 border border-[#DADCE0] dark:border-[#333333] shadow-sm space-y-2 sm:space-y-2.5">
 
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center space-x-2 min-w-0">
-                          <h3 className="text-xs sm:text-base font-bold text-white flex items-center gap-1.5 truncate">
-                            <Globe className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400 shrink-0" />
+                          <h3 className="text-xs sm:text-base font-bold text-[#1F1F1F] dark:text-[#E3E3E3] flex items-center gap-1.5 truncate">
+                            <Globe className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                             <span className="truncate">{activeItemCode === 'KR_BOND_3Y' ? '국고채 3년물' : activeItemCode} ({periodType === 'D' ? '일봉' : '주봉'})</span>
                           </h3>
-                          <div className="hidden xs:inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] sm:text-xs font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/20 shadow-sm shrink-0">
+                          <div className="hidden xs:inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] sm:text-xs font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20 shadow-sm shrink-0">
                             <span className="relative flex h-1.5 w-1.5">
                               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                               <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
@@ -3626,13 +3633,13 @@ export function App() {
                         </div>
 
                         {/* 모바일 컴팩트 이모티콘 차트 형태 스위치 (화면 < sm) */}
-                        <div className="flex sm:hidden items-center bg-slate-950 p-0.5 rounded-lg border border-slate-800 shrink-0">
+                        <div className="flex sm:hidden items-center bg-[#F1F3F4] dark:bg-[#242424] p-0.5 rounded-lg border border-[#DADCE0] dark:border-[#333333] shrink-0">
                           <button
                             onClick={() => setMacroChartType('bar')}
                             className={`px-1.5 py-0.5 rounded-md text-xs font-bold transition flex items-center justify-center cursor-pointer ${
                               macroChartType === 'bar'
-                                ? 'bg-gradient-to-r from-emerald-500 to-emerald-600 text-white shadow-sm'
-                                : 'text-slate-400 hover:text-slate-200'
+                                ? 'bg-[#0B57D0] text-white shadow-sm dark:bg-[#A8C7FA] dark:text-[#041E49]'
+                                : 'text-[#5F6368] dark:text-[#8E918F] hover:text-[#1F1F1F] dark:hover:text-white'
                             }`}
                             title="봉차트 보기"
                           >
@@ -3642,8 +3649,8 @@ export function App() {
                             onClick={() => setMacroChartType('line')}
                             className={`px-1.5 py-0.5 rounded-md text-xs font-bold transition flex items-center justify-center cursor-pointer ${
                               macroChartType === 'line'
-                                ? 'bg-gradient-to-r from-emerald-500 to-emerald-600 text-white shadow-sm'
-                                : 'text-slate-400 hover:text-slate-200'
+                                ? 'bg-[#0B57D0] text-white shadow-sm dark:bg-[#A8C7FA] dark:text-[#041E49]'
+                                : 'text-[#5F6368] dark:text-[#8E918F] hover:text-[#1F1F1F] dark:hover:text-white'
                             }`}
                             title="라인차트 보기"
                           >
@@ -3652,14 +3659,14 @@ export function App() {
                         </div>
 
                         {/* PC 화면 전용 차트 형태 전환 스위치 (화면 >= sm) */}
-                        <div className="hidden sm:flex items-center space-x-1.5 bg-slate-950/90 p-1 rounded-xl border border-slate-800 shrink-0">
-                          <span className="text-[11px] text-slate-400 font-semibold px-1">차트 형태:</span>
+                        <div className="hidden sm:flex items-center space-x-1.5 bg-[#F1F3F4] dark:bg-[#242424] p-1 rounded-xl border border-[#DADCE0] dark:border-[#333333] shrink-0">
+                          <span className="text-[11px] text-[#5F6368] dark:text-[#8E918F] font-semibold px-1">차트 형태:</span>
                           <button
                             onClick={() => setMacroChartType('bar')}
                             className={`px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
                               macroChartType === 'bar'
-                                ? 'bg-gradient-to-r from-emerald-500 to-emerald-600 text-white shadow-md'
-                                : 'text-slate-400 hover:text-slate-200'
+                                ? 'bg-[#0B57D0] text-white shadow-sm dark:bg-[#A8C7FA] dark:text-[#041E49]'
+                                : 'text-[#5F6368] dark:text-[#8E918F] hover:text-[#1F1F1F] dark:hover:text-white'
                             }`}
                           >
                             봉차트 (기본)
@@ -3668,8 +3675,8 @@ export function App() {
                             onClick={() => setMacroChartType('line')}
                             className={`px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
                               macroChartType === 'line'
-                                ? 'bg-gradient-to-r from-emerald-500 to-emerald-600 text-white shadow-md'
-                                : 'text-slate-400 hover:text-slate-200'
+                                ? 'bg-[#0B57D0] text-white shadow-sm dark:bg-[#A8C7FA] dark:text-[#041E49]'
+                                : 'text-[#5F6368] dark:text-[#8E918F] hover:text-[#1F1F1F] dark:hover:text-white'
                             }`}
                           >
                             라인차트
@@ -3722,40 +3729,40 @@ export function App() {
                         };
 
                         return (
-                          <div className="grid grid-cols-3 gap-1.5 sm:gap-2.5 p-1.5 sm:p-2 sm:py-1.5 bg-slate-950/80 rounded-xl border border-slate-800 font-sans">
+                          <div className="grid grid-cols-3 gap-1.5 sm:gap-2.5 p-1.5 sm:p-2 sm:py-1.5 bg-[#F1F3F4] dark:bg-[#242424] rounded-xl border border-[#DADCE0] dark:border-[#333333] font-sans">
                             {/* 직전 거래일 지표값 */}
-                            <div className="bg-slate-900/90 py-1 px-2 sm:py-1.5 sm:px-2.5 rounded-lg border border-slate-800/80 flex flex-col justify-between min-w-0">
-                              <span className="text-[10px] sm:text-[11px] text-slate-400 font-semibold flex items-center justify-between">
+                            <div className="bg-[#FFFFFF] dark:bg-[#1E1E1E] py-1 px-2 sm:py-1.5 sm:px-2.5 rounded-lg border border-[#DADCE0] dark:border-[#333333] flex flex-col justify-between min-w-0">
+                              <span className="text-[10px] sm:text-[11px] text-[#5F6368] dark:text-[#8E918F] font-semibold flex items-center justify-between">
                                 <span className="truncate">직전 거래일</span>
-                                <span className="font-mono text-[9px] sm:text-[10px] text-slate-400 font-bold">{prev ? prev.date : '-'}</span>
+                                <span className="font-mono text-[9px] sm:text-[10px] text-[#5F6368] dark:text-[#8E918F] font-bold">{prev ? prev.date : '-'}</span>
                               </span>
-                              <span className="text-xs sm:text-sm font-bold text-slate-200 font-mono mt-0.5 truncate">
+                              <span className="text-xs sm:text-sm font-bold text-[#1F1F1F] dark:text-[#E3E3E3] font-mono mt-0.5 truncate">
                                 {formatVal(prevVal)}
                               </span>
                             </div>
 
                             {/* 최근 거래일 지표값 */}
-                            <div className="bg-slate-900/90 py-1 px-2 sm:py-1.5 sm:px-2.5 rounded-lg border border-slate-800/80 flex flex-col justify-between min-w-0">
-                              <span className="text-[10px] sm:text-[11px] text-slate-400 font-semibold flex items-center justify-between gap-1">
+                            <div className="bg-[#FFFFFF] dark:bg-[#1E1E1E] py-1 px-2 sm:py-1.5 sm:px-2.5 rounded-lg border border-[#DADCE0] dark:border-[#333333] flex flex-col justify-between min-w-0">
+                              <span className="text-[10px] sm:text-[11px] text-[#5F6368] dark:text-[#8E918F] font-semibold flex items-center justify-between gap-1">
                                 <span className="truncate">최근 거래일</span>
-                                <span className="font-mono text-[8.5px] sm:text-[9.5px] text-amber-300 font-bold bg-amber-500/10 px-1 py-0.2 rounded border border-amber-500/20 truncate">
+                                <span className="font-mono text-[8.5px] sm:text-[9.5px] text-[#0B57D0] dark:text-amber-300 font-bold bg-[#D3E3FD] dark:bg-amber-500/10 px-1 py-0.2 rounded border border-[#A8C7FA]/40 dark:border-amber-500/20 truncate">
                                   {formatUpdateTime(latest)}
                                 </span>
                               </span>
-                              <span className="text-xs sm:text-sm font-extrabold text-amber-400 font-mono mt-0.5 truncate">
+                              <span className="text-xs sm:text-sm font-extrabold text-[#0B57D0] dark:text-amber-400 font-mono mt-0.5 truncate">
                                 {formatVal(latestVal)}
                               </span>
                             </div>
 
                             {/* 전일 대비 변동폭 */}
-                            <div className="bg-slate-900/90 py-1 px-2 sm:py-1.5 sm:px-2.5 rounded-lg border border-slate-800/80 flex flex-col justify-between min-w-0">
+                            <div className="bg-[#FFFFFF] dark:bg-[#1E1E1E] py-1 px-2 sm:py-1.5 sm:px-2.5 rounded-lg border border-[#DADCE0] dark:border-[#333333] flex flex-col justify-between min-w-0">
                               <div className="flex items-center justify-between">
-                                <span className="text-[10px] sm:text-[11px] text-slate-400 font-semibold truncate">변동폭</span>
-                                <span className={`text-[9px] sm:text-xs px-1 py-0.2 sm:px-1.5 sm:py-0.5 rounded font-bold font-mono ${isUp ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20' : 'bg-blue-500/10 text-blue-400 border border-blue-500/20'}`}>
+                                <span className="text-[10px] sm:text-[11px] text-[#5F6368] dark:text-[#8E918F] font-semibold truncate">변동폭</span>
+                                <span className={`text-[9px] sm:text-xs px-1 py-0.2 sm:px-1.5 sm:py-0.5 rounded font-bold font-mono ${isUp ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20' : 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20'}`}>
                                   {diffPct >= 0 ? '+' : ''}{diffPct.toFixed(2)}%
                                 </span>
                               </div>
-                              <span className={`text-xs sm:text-sm font-extrabold font-mono mt-0.5 truncate ${isUp ? 'text-rose-400' : 'text-blue-400'}`}>
+                              <span className={`text-xs sm:text-sm font-extrabold font-mono mt-0.5 truncate ${isUp ? 'text-rose-600 dark:text-rose-400' : 'text-blue-600 dark:text-blue-400'}`}>
                                 {isUp ? '▲' : '▼'}{formatDiff(diff)}
                               </span>
                             </div>
@@ -3769,18 +3776,23 @@ export function App() {
                         <div className="h-[320px] sm:h-[540px] lg:h-[580px] xl:h-[620px]">
                           <ResponsiveContainer width="100%" height="100%">
                             <LineChart data={processedMacroData.filter((d) => d.date >= startDate)}>
-                              <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
-                              <XAxis dataKey="date" stroke="#CBD5E1" fontSize={13} tick={{ fill: '#CBD5E1', fontSize: 13 }} />
+                              <CartesianGrid strokeDasharray="3 3" stroke={theme === 'light' ? '#E0E2EC' : '#334155'} />
+                              <XAxis dataKey="date" stroke={theme === 'light' ? '#747775' : '#CBD5E1'} fontSize={13} tick={{ fill: theme === 'light' ? '#5F6368' : '#CBD5E1', fontSize: 13 }} />
                               <YAxis
-                                stroke="#CBD5E1"
+                                stroke={theme === 'light' ? '#747775' : '#CBD5E1'}
                                 fontSize={13}
-                                tick={{ fill: '#CBD5E1', fontSize: 13 }}
+                                tick={{ fill: theme === 'light' ? '#5F6368' : '#CBD5E1', fontSize: 13 }}
                                 domain={['auto', 'auto']}
                                 tickFormatter={(v) => (activeItemCode === 'US10Y' || activeItemCode === 'KR_BOND_3Y' || activeItemCode === 'KR3Y' ? `${Number(v).toFixed(3)}%` : activeItemCode === 'USDJPY' ? `${Number(v).toFixed(3)}엔` : activeItemCode === 'WTI' ? `$${Number(v).toFixed(3)}` : String(v))}
                               />
                               <Tooltip
                                 cursor={false}
-                                contentStyle={{ backgroundColor: '#1E293B', borderColor: '#475569', borderRadius: '12px' }}
+                                contentStyle={{
+                                  backgroundColor: theme === 'light' ? '#FFFFFF' : '#1E1E1E',
+                                  borderColor: theme === 'light' ? '#DADCE0' : '#333333',
+                                  color: theme === 'light' ? '#1F1F1F' : '#E3E3E3',
+                                  borderRadius: '12px',
+                                }}
                                 formatter={(val: any) => [formatMacroTooltip(Number(val), activeItemCode), '지표 값']}
                               />
                               <Legend />
@@ -3822,20 +3834,20 @@ export function App() {
                     );
 
                     return (
-                      <div className="bg-slate-900/90 rounded-2xl p-2.5 sm:p-4 lg:p-4 border border-slate-700/80 shadow-xl shadow-slate-950/60 space-y-2 sm:space-y-2.5">
+                      <div className="bg-[#FFFFFF] dark:bg-[#1E1E1E] rounded-2xl p-2.5 sm:p-4 lg:p-4 border border-[#DADCE0] dark:border-[#333333] shadow-sm space-y-2 sm:space-y-2.5">
                         <div className="flex items-center justify-between gap-1.5 sm:gap-2">
                           <div className="flex items-center space-x-1.5 sm:space-x-2.5 min-w-0">
                             {/* 시장 상태 및 시세 소스 스위처 */}
                             {activeCategory === 'STOCK_US' ? (
-                              <div className="flex items-center gap-1 px-2 py-1 rounded-xl bg-slate-950 border border-slate-700/80 text-xs font-bold text-slate-200 shrink-0 shadow-sm">
+                              <div className="flex items-center gap-1 px-2 py-1 rounded-xl bg-[#F1F3F4] dark:bg-[#242424] border border-[#DADCE0] dark:border-slate-700/80 text-xs font-bold text-[#1F1F1F] dark:text-slate-200 shrink-0 shadow-sm">
                                 <span>🇺🇸</span>
-                                <span className="text-indigo-300">미국</span>
+                                <span className="text-[#0B57D0] dark:text-indigo-300">미국</span>
                               </div>
                             ) : (
                               /* 국내 주식: 통합 시세(NXT+KRX) vs KRX 정규장 원클릭 토글 스위처 */
                               <div
                                 onClick={() => setStockMarketSource((prev) => (prev === 'ALL' ? 'KRX' : 'ALL'))}
-                                className="flex items-center bg-slate-950 p-0.5 rounded-xl border border-slate-800 hover:border-slate-600 shadow-inner shrink-0 cursor-pointer select-none transition"
+                                className="flex items-center bg-[#F1F3F4] dark:bg-[#242424] p-0.5 rounded-xl border border-[#DADCE0] dark:border-slate-800 hover:border-[#747775] dark:hover:border-slate-600 shadow-inner shrink-0 cursor-pointer select-none transition"
                                 title="클릭 시 통합 시세(08:00~20:00) / KRX 정규장(09:00~15:30) 자동 전환"
                               >
                                 <button
@@ -3845,8 +3857,8 @@ export function App() {
                                   }}
                                   className={`px-1.5 py-0.5 sm:px-2 sm:py-1 rounded-lg text-[11px] sm:text-xs font-bold transition flex items-center gap-0.5 sm:gap-1 cursor-pointer ${
                                     stockMarketSource === 'ALL'
-                                      ? 'bg-gradient-to-r from-indigo-500 to-indigo-600 text-white shadow-md'
-                                      : 'text-slate-400 hover:text-slate-200'
+                                      ? 'bg-[#0B57D0] text-white shadow-sm dark:bg-indigo-600 dark:text-white'
+                                      : 'text-[#5F6368] dark:text-[#8E918F] hover:text-[#1F1F1F] dark:hover:text-[#E3E3E3]'
                                   }`}
                                 >
                                   <span>🌐</span>
@@ -3859,8 +3871,8 @@ export function App() {
                                   }}
                                   className={`px-1.5 py-0.5 sm:px-2 sm:py-1 rounded-lg text-[11px] sm:text-xs font-bold transition flex items-center gap-0.5 sm:gap-1 cursor-pointer ${
                                     stockMarketSource === 'KRX'
-                                      ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md'
-                                      : 'text-slate-400 hover:text-slate-200'
+                                      ? 'bg-[#0B57D0] text-white shadow-sm dark:bg-emerald-600 dark:text-white'
+                                      : 'text-[#5F6368] dark:text-[#8E918F] hover:text-[#1F1F1F] dark:hover:text-[#E3E3E3]'
                                   }`}
                                 >
                                   <span>🏛️</span>
@@ -3876,16 +3888,16 @@ export function App() {
                                 const code = e.target.value;
                                 handleSelectMenuItem(activeCategory, code, code);
                               }}
-                              className="bg-slate-950 text-amber-300 font-bold text-xs px-2 py-1 sm:px-3 sm:py-1.5 rounded-xl border border-slate-700 hover:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer shadow-md max-w-[125px] xs:max-w-[170px] sm:max-w-[220px] truncate"
+                              className="bg-[#F1F3F4] dark:bg-[#242424] text-[#0B57D0] dark:text-amber-300 font-bold text-xs px-2 py-1 sm:px-3 sm:py-1.5 rounded-xl border border-[#DADCE0] dark:border-slate-700 hover:border-[#0B57D0] dark:hover:border-indigo-500 focus:outline-none cursor-pointer shadow-sm max-w-[125px] xs:max-w-[170px] sm:max-w-[220px] truncate"
                             >
                               {currentCategoryStocks.map((stock) => (
-                                <option key={stock.stock_code} value={stock.stock_code} className="bg-slate-900 text-white font-medium">
+                                <option key={stock.stock_code} value={stock.stock_code} className="bg-[#FFFFFF] dark:bg-[#1E1E1E] text-[#1F1F1F] dark:text-white font-medium">
                                   {stock.stock_name} ({stock.stock_code})
                                 </option>
                               ))}
                             </select>
 
-                            <div className="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] sm:text-xs font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/20 shadow-sm shrink-0">
+                            <div className="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] sm:text-xs font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20 shadow-sm shrink-0">
                               <span className="relative flex h-1.5 w-1.5">
                                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                                 <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
@@ -3895,13 +3907,13 @@ export function App() {
                           </div>
 
                           {/* 모바일 컴팩트 이모티콘 차트 형태 스위치 (화면 < sm) */}
-                          <div className="flex sm:hidden items-center bg-slate-950 p-0.5 rounded-lg border border-slate-800 shrink-0">
+                          <div className="flex sm:hidden items-center bg-[#F1F3F4] dark:bg-[#242424] p-0.5 rounded-lg border border-[#DADCE0] dark:border-[#333333] shrink-0">
                             <button
                               onClick={() => setStockChartType('bar')}
                               className={`px-1.5 py-0.5 rounded-md text-xs font-bold transition flex items-center justify-center cursor-pointer ${
                                 stockChartType === 'bar'
-                                  ? 'bg-gradient-to-r from-indigo-500 to-indigo-600 text-white shadow-sm'
-                                  : 'text-slate-400 hover:text-slate-200'
+                                  ? 'bg-[#0B57D0] text-white shadow-sm dark:bg-indigo-600 dark:text-white'
+                                  : 'text-[#5F6368] dark:text-[#8E918F] hover:text-[#1F1F1F] dark:hover:text-[#E3E3E3]'
                               }`}
                               title="봉차트 보기"
                             >
@@ -3911,8 +3923,8 @@ export function App() {
                               onClick={() => setStockChartType('line')}
                               className={`px-1.5 py-0.5 rounded-md text-xs font-bold transition flex items-center justify-center cursor-pointer ${
                                 stockChartType === 'line'
-                                  ? 'bg-gradient-to-r from-indigo-500 to-indigo-600 text-white shadow-md'
-                                  : 'text-slate-400 hover:text-slate-200'
+                                  ? 'bg-[#0B57D0] text-white shadow-sm dark:bg-indigo-600 dark:text-white'
+                                  : 'text-[#5F6368] dark:text-[#8E918F] hover:text-[#1F1F1F] dark:hover:text-[#E3E3E3]'
                               }`}
                               title="라인차트 보기"
                             >
@@ -3921,14 +3933,14 @@ export function App() {
                           </div>
 
                           {/* PC 화면 전용 차트 형태 전환 스위치 (화면 >= sm) */}
-                          <div className="hidden sm:flex items-center space-x-1.5 bg-slate-950/90 p-1 rounded-xl border border-slate-800 shrink-0">
-                            <span className="text-[11px] text-slate-400 font-semibold px-1">차트 형태:</span>
+                          <div className="hidden sm:flex items-center space-x-1.5 bg-[#F1F3F4] dark:bg-[#242424] p-1 rounded-xl border border-[#DADCE0] dark:border-[#333333] shrink-0">
+                            <span className="text-[11px] text-[#5F6368] dark:text-[#8E918F] font-semibold px-1">차트 형태:</span>
                             <button
                               onClick={() => setStockChartType('bar')}
                               className={`px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
                                 stockChartType === 'bar'
-                                  ? 'bg-gradient-to-r from-indigo-500 to-indigo-600 text-white shadow-md'
-                                  : 'text-slate-400 hover:text-slate-200'
+                                  ? 'bg-[#0B57D0] text-white shadow-sm dark:bg-indigo-600 dark:text-white'
+                                  : 'text-[#5F6368] dark:text-[#8E918F] hover:text-[#1F1F1F] dark:hover:text-[#E3E3E3]'
                               }`}
                             >
                               봉차트 (기본)
@@ -3937,8 +3949,8 @@ export function App() {
                               onClick={() => setStockChartType('line')}
                               className={`px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
                                 stockChartType === 'line'
-                                  ? 'bg-gradient-to-r from-indigo-500 to-indigo-600 text-white shadow-md'
-                                  : 'text-slate-400 hover:text-slate-200'
+                                  ? 'bg-[#0B57D0] text-white shadow-sm dark:bg-indigo-600 dark:text-white'
+                                  : 'text-[#5F6368] dark:text-[#8E918F] hover:text-[#1F1F1F] dark:hover:text-[#E3E3E3]'
                               }`}
                             >
                               라인차트
@@ -3981,42 +3993,42 @@ export function App() {
                               : `${v >= 0 ? '+' : ''}${v.toLocaleString()} 원`;
 
                           return (
-                            <div className="grid grid-cols-3 gap-1.5 sm:gap-2.5 p-1.5 sm:p-2 sm:py-1.5 bg-slate-950/80 rounded-xl border border-slate-800 font-sans">
+                            <div className="grid grid-cols-3 gap-1.5 sm:gap-2.5 p-1.5 sm:p-2 sm:py-1.5 bg-[#F1F3F4] dark:bg-[#242424] rounded-xl border border-[#DADCE0] dark:border-[#333333] font-sans">
                               {/* 직전 거래일 주가 (국내 주식은 항상 KRX 공식 종가) */}
-                              <div className="bg-slate-900/90 py-1 px-2 sm:py-1.5 sm:px-2.5 rounded-lg border border-slate-800/80 flex flex-col justify-between min-w-0">
-                                <span className="text-[10px] sm:text-[11px] text-slate-400 font-semibold flex items-center justify-between">
+                              <div className="bg-[#FFFFFF] dark:bg-[#1E1E1E] py-1 px-2 sm:py-1.5 sm:px-2.5 rounded-lg border border-[#DADCE0] dark:border-[#333333] flex flex-col justify-between min-w-0">
+                                <span className="text-[10px] sm:text-[11px] text-[#5F6368] dark:text-[#8E918F] font-semibold flex items-center justify-between">
                                   <span className="truncate">직전 {activeCategory === 'STOCK' ? '(KRX)' : '거래일'}</span>
-                                  <span className="font-mono text-[9px] sm:text-[10px] text-slate-400 font-bold">{effectivePrevDate}</span>
+                                  <span className="font-mono text-[9px] sm:text-[10px] text-[#5F6368] dark:text-[#8E918F] font-bold">{effectivePrevDate}</span>
                                 </span>
-                                <span className="text-xs sm:text-sm font-bold text-slate-200 font-mono mt-0.5 truncate">
+                                <span className="text-xs sm:text-sm font-bold text-[#1F1F1F] dark:text-[#E3E3E3] font-mono mt-0.5 truncate">
                                   {formatVal(prevVal)}
                                 </span>
                               </div>
 
                               {/* 최근 거래일 주가 */}
-                              <div className="bg-slate-900/90 py-1 px-2 sm:py-1.5 sm:px-2.5 rounded-lg border border-slate-800/80 flex flex-col justify-between min-w-0">
-                                <span className="text-[10px] sm:text-[11px] text-slate-400 font-semibold flex items-center justify-between gap-1">
+                              <div className="bg-[#FFFFFF] dark:bg-[#1E1E1E] py-1 px-2 sm:py-1.5 sm:px-2.5 rounded-lg border border-[#DADCE0] dark:border-[#333333] flex flex-col justify-between min-w-0">
+                                <span className="text-[10px] sm:text-[11px] text-[#5F6368] dark:text-[#8E918F] font-semibold flex items-center justify-between gap-1">
                                   <span className="truncate">
                                     최근 {activeCategory === 'STOCK' ? (stockMarketSource === 'KRX' ? '(KRX)' : '(통합)') : ''}
                                   </span>
-                                  <span className="font-mono text-[8.5px] sm:text-[9.5px] text-amber-300 font-bold bg-amber-500/10 px-1 py-0.2 rounded border border-amber-500/20 truncate">
+                                  <span className="font-mono text-[8.5px] sm:text-[9.5px] text-[#0B57D0] dark:text-amber-300 font-bold bg-[#D3E3FD] dark:bg-amber-500/10 px-1 py-0.2 rounded border border-[#A8C7FA]/40 dark:border-amber-500/20 truncate">
                                     {formatUpdateTime(latest)}
                                   </span>
                                 </span>
-                                <span className="text-xs sm:text-sm font-extrabold text-indigo-400 font-mono mt-0.5 truncate">
+                                <span className="text-xs sm:text-sm font-extrabold text-[#0B57D0] dark:text-indigo-400 font-mono mt-0.5 truncate">
                                   {formatVal(latestVal)}
                                 </span>
                               </div>
 
                               {/* 전일 대비 변동폭 */}
-                              <div className="bg-slate-900/90 py-1 px-2 sm:py-1.5 sm:px-2.5 rounded-lg border border-slate-800/80 flex flex-col justify-between min-w-0">
+                              <div className="bg-[#FFFFFF] dark:bg-[#1E1E1E] py-1 px-2 sm:py-1.5 sm:px-2.5 rounded-lg border border-[#DADCE0] dark:border-[#333333] flex flex-col justify-between min-w-0">
                                 <div className="flex items-center justify-between">
-                                  <span className="text-[10px] sm:text-[11px] text-slate-400 font-semibold truncate">변동폭</span>
-                                  <span className={`text-[9px] sm:text-xs px-1 py-0.2 sm:px-1.5 sm:py-0.5 rounded font-bold font-mono ${isUp ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20' : 'bg-blue-500/10 text-blue-400 border border-blue-500/20'}`}>
+                                  <span className="text-[10px] sm:text-[11px] text-[#5F6368] dark:text-[#8E918F] font-semibold truncate">변동폭</span>
+                                  <span className={`text-[9px] sm:text-xs px-1 py-0.2 sm:px-1.5 sm:py-0.5 rounded font-bold font-mono ${isUp ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20' : 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20'}`}>
                                     {diffPct >= 0 ? '+' : ''}{diffPct.toFixed(2)}%
                                   </span>
                                 </div>
-                                <span className={`text-xs sm:text-sm font-extrabold font-mono mt-0.5 truncate ${isUp ? 'text-rose-400' : 'text-blue-400'}`}>
+                                <span className={`text-xs sm:text-sm font-extrabold font-mono mt-0.5 truncate ${isUp ? 'text-rose-600 dark:text-rose-400' : 'text-blue-600 dark:text-blue-400'}`}>
                                   {isUp ? '▲' : '▼'}{formatDiff(diff)}
                                 </span>
                               </div>
@@ -4030,12 +4042,17 @@ export function App() {
                           <div className="h-[320px] sm:h-[540px] lg:h-[580px] xl:h-[620px]">
                             <ResponsiveContainer width="100%" height="100%">
                               <LineChart data={processedStockData.filter((d) => d.date >= startDate)}>
-                                <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
-                                <XAxis dataKey="date" stroke="#CBD5E1" fontSize={13} tick={{ fill: '#CBD5E1', fontSize: 13 }} />
-                                <YAxis stroke="#CBD5E1" fontSize={13} tick={{ fill: '#CBD5E1', fontSize: 13 }} domain={['auto', 'auto']} />
+                                <CartesianGrid strokeDasharray="3 3" stroke={theme === 'light' ? '#E0E2EC' : '#334155'} />
+                                <XAxis dataKey="date" stroke={theme === 'light' ? '#747775' : '#CBD5E1'} fontSize={13} tick={{ fill: theme === 'light' ? '#5F6368' : '#CBD5E1', fontSize: 13 }} />
+                                <YAxis stroke={theme === 'light' ? '#747775' : '#CBD5E1'} fontSize={13} tick={{ fill: theme === 'light' ? '#5F6368' : '#CBD5E1', fontSize: 13 }} domain={['auto', 'auto']} />
                                 <Tooltip
                                   cursor={false}
-                                  contentStyle={{ backgroundColor: '#1E293B', borderColor: '#475569', borderRadius: '12px' }}
+                                  contentStyle={{
+                                    backgroundColor: theme === 'light' ? '#FFFFFF' : '#1E1E1E',
+                                    borderColor: theme === 'light' ? '#DADCE0' : '#333333',
+                                    color: theme === 'light' ? '#1F1F1F' : '#E3E3E3',
+                                    borderRadius: '12px',
+                                  }}
                                   formatter={(val: any, name: any) => [
                                     isUsStock
                                       ? `$ ${Number(val).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -4061,10 +4078,10 @@ export function App() {
                 {hasNext ? (
                   <button
                     onClick={() => nextItem && handleSelectMenuItem(nextItem.categoryCode, nextItem.itemCode, nextItem.symbol)}
-                    className="w-10 h-10 rounded-xl bg-slate-900/90 hover:bg-amber-500/20 hover:border-amber-500/50 border border-slate-700/80 text-slate-300 hover:text-amber-300 shadow-2xl backdrop-blur-md transition-all duration-200 hover:scale-110 active:scale-95 flex items-center justify-center cursor-pointer z-10"
+                    className="w-10 h-10 rounded-xl bg-[#FFFFFF] hover:bg-[#F1F3F4] border border-[#DADCE0] text-[#444746] hover:text-[#0B57D0] shadow-sm transition-all duration-200 hover:scale-110 active:scale-95 flex items-center justify-center cursor-pointer z-10 dark:bg-[#1E1E1E] dark:hover:bg-[#242424] dark:border-[#333333] dark:text-[#C4C7C5] dark:hover:text-[#A8C7FA]"
                     title={`다음 지표: ${nextItem?.title}`}
                   >
-                    <ChevronRight className="w-5 h-5 text-amber-400" />
+                    <ChevronRight className="w-5 h-5 text-[#0B57D0] dark:text-amber-400" />
                   </button>
                 ) : null}
               </div>
@@ -4073,14 +4090,14 @@ export function App() {
 
           {/* 모바일 전용 하단 고정 지표 네비게이터 바 (화면 < 1024px, HOME 제외) */}
           {activeCategory !== 'HOME' && (
-            <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-slate-900/95 border-t border-slate-800 px-3 py-2.5 backdrop-blur-md flex items-center justify-between gap-2 shadow-2xl shadow-slate-950">
+            <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#FFFFFF]/95 dark:bg-[#1E1E1E]/95 border-t border-[#DADCE0] dark:border-[#333333] px-3 py-2.5 backdrop-blur-md flex items-center justify-between gap-2 shadow-lg dark:shadow-2xl">
               <button
                 disabled={!hasPrev}
                 onClick={() => prevItem && handleSelectMenuItem(prevItem.categoryCode, prevItem.itemCode, prevItem.symbol)}
                 className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition ${
                   hasPrev
-                    ? 'bg-slate-800 text-amber-300 border border-slate-700 hover:bg-slate-700 active:scale-95'
-                    : 'opacity-30 bg-slate-950 text-slate-600 border border-slate-800 cursor-not-allowed'
+                    ? 'bg-[#D3E3FD] text-[#041E49] border border-[#A8C7FA]/40 hover:bg-[#C2E7FF] dark:bg-slate-800 dark:text-amber-300 dark:border-slate-700 dark:hover:bg-slate-700 active:scale-95'
+                    : 'opacity-40 bg-[#F1F3F4] text-[#747775] border border-[#DADCE0] dark:bg-slate-950 dark:text-slate-600 dark:border-slate-800 cursor-not-allowed'
                 }`}
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -4089,7 +4106,7 @@ export function App() {
 
               <button
                 onClick={() => setIsMobileMenuOpen(true)}
-                className="px-3.5 py-2.5 rounded-xl text-xs font-extrabold bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 shadow-md flex items-center gap-1.5 shrink-0 active:scale-95 transition"
+                className="px-3.5 py-2.5 rounded-xl text-xs font-extrabold bg-[#0B57D0] hover:bg-[#174EA6] text-white shadow-md dark:bg-gradient-to-r dark:from-amber-500 dark:to-amber-600 dark:text-slate-950 flex items-center gap-1.5 shrink-0 active:scale-95 transition"
               >
                 <Menu className="w-4 h-4" />
                 <span>지표 메뉴</span>
@@ -4100,8 +4117,8 @@ export function App() {
                 onClick={() => nextItem && handleSelectMenuItem(nextItem.categoryCode, nextItem.itemCode, nextItem.symbol)}
                 className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition ${
                   hasNext
-                    ? 'bg-slate-800 text-amber-300 border border-slate-700 hover:bg-slate-700 active:scale-95'
-                    : 'opacity-30 bg-slate-950 text-slate-600 border border-slate-800 cursor-not-allowed'
+                    ? 'bg-[#D3E3FD] text-[#041E49] border border-[#A8C7FA]/40 hover:bg-[#C2E7FF] dark:bg-slate-800 dark:text-amber-300 dark:border-slate-700 dark:hover:bg-slate-700 active:scale-95'
+                    : 'opacity-40 bg-[#F1F3F4] text-[#747775] border border-[#DADCE0] dark:bg-slate-950 dark:text-slate-600 dark:border-slate-800 cursor-not-allowed'
                 }`}
               >
                 <span className="truncate">{nextItem ? '다음 지표' : '마지막'}</span>
