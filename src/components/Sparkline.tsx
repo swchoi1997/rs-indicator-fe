@@ -1,15 +1,15 @@
-import React, { useId } from 'react';
+import React from 'react';
 
-interface SparklineProps {
+export interface SparklineProps {
   data: number[];
   width?: number | string;
   height?: number;
   color?: string;
   isUp?: boolean;
   strokeWidth?: number;
-  showGradient?: boolean;
+  showGradient?: boolean; // Retained for backward-compat; area gradient slop strictly eliminated
   showDot?: boolean;
-  smooth?: boolean;
+  smooth?: boolean; // Retained for backward-compat; cubic bezier slop strictly replaced by crisp linear segments
   className?: string;
 }
 
@@ -19,60 +19,64 @@ export const Sparkline: React.FC<SparklineProps> = ({
   height = 28,
   color,
   isUp,
-  strokeWidth = 2,
-  showGradient = true,
-  showDot = true,
-  smooth = true,
+  strokeWidth = 1.5,
+  showGradient: _showGradient, // Intentionally unused: linearGradient slop eliminated
+  showDot = false,
+  smooth: _smooth, // Intentionally unused: monotone curve slop eliminated in favor of crisp linear segments
   className = '',
 }) => {
-  const gradientId = useId();
+  const placeholderStyle = {
+    width: typeof width === 'number' ? `${width}px` : width,
+    height: `${height}px`,
+  };
 
   if (!data || data.length < 2) {
-    return <div style={{ width: typeof width === 'number' ? `${width}px` : width, height: `${height}px` }} className={`opacity-10 ${className}`} />;
+    return <div style={placeholderStyle} className={`opacity-10 ${className}`} />;
   }
 
   // Filter out non-numeric values
-  const cleanData = data.filter((v) => v !== undefined && v !== null && !isNaN(v));
-  if (cleanData.length < 2) return null;
+  const cleanData = data.filter((v) => typeof v === 'number' && !isNaN(v));
+  if (cleanData.length < 2) {
+    return <div style={placeholderStyle} className={`opacity-10 ${className}`} />;
+  }
 
   // Determine line color if not explicitly provided
-  // In Korean finance style: rose/red is UP (#f43f5e), blue is DOWN (#38bdf8 or #60a5fa)
-  const isTrendUp = isUp !== undefined ? isUp : cleanData[cleanData.length - 1] >= cleanData[0];
-  const resolvedColor = color || (isTrendUp ? '#f43f5e' : '#38bdf8');
+  // Korean financial market semantics: Rose/Red is UP (#f43f5e), Blue is DOWN (#3b82f6), Neutral is (#737373)
+  const firstVal = cleanData[0];
+  const lastVal = cleanData[cleanData.length - 1];
+  const isTrendUp = isUp !== undefined ? isUp : lastVal > firstVal;
+  const isTrendNeutral = isUp === undefined && lastVal === firstVal;
+
+  const defaultColor = isTrendNeutral
+    ? '#737373'
+    : isTrendUp
+      ? '#f43f5e'
+      : '#3b82f6';
+
+  const resolvedColor = color || defaultColor;
 
   const min = Math.min(...cleanData);
   const max = Math.max(...cleanData);
-  const range = max - min === 0 ? 1 : max - min;
+  const isFlat = max === min;
+  const range = isFlat ? 1 : max - min;
 
   const vbWidth = typeof width === 'number' ? width : 260;
-  const paddingY = 4;
-  const usableHeight = height - paddingY * 2;
+  const paddingY = 3;
+  const usableHeight = Math.max(height - paddingY * 2, 1);
 
-  // Generate coordinates
+  // Generate crisp linear coordinates
   const points = cleanData.map((val, idx) => {
     const x = (idx / (cleanData.length - 1)) * vbWidth;
-    const y = height - paddingY - ((val - min) / range) * usableHeight;
+    const y = isFlat
+      ? height / 2
+      : height - paddingY - ((val - min) / range) * usableHeight;
     return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)) };
   });
 
-  // Construct SVG path (Smooth Bezier curve)
-  let pathD = '';
-  if (smooth && points.length > 2) {
-    pathD = `M ${points[0].x},${points[0].y}`;
-    for (let i = 1; i < points.length; i++) {
-      const prev = points[i - 1];
-      const cur = points[i];
-      const midX = (prev.x + cur.x) / 2;
-      pathD += ` C ${midX},${prev.y} ${midX},${cur.y} ${cur.x},${cur.y}`;
-    }
-  } else {
-    pathD = points.reduce((acc, pt, i) => {
-      return i === 0 ? `M ${pt.x},${pt.y}` : `${acc} L ${pt.x},${pt.y}`;
-    }, '');
-  }
-
-  // Fill area path down to base
-  const areaD = `${pathD} L ${vbWidth},${height} L 0,${height} Z`;
+  // Construct SVG path (Crisp straight linear segments)
+  const pathD = points.reduce((acc, pt, i) => {
+    return i === 0 ? `M ${pt.x},${pt.y}` : `${acc} L ${pt.x},${pt.y}`;
+  }, '');
 
   const lastPoint = points[points.length - 1];
 
@@ -85,18 +89,7 @@ export const Sparkline: React.FC<SparklineProps> = ({
       className={`overflow-visible shrink-0 ${className}`}
       aria-hidden="true"
     >
-      <defs>
-        <linearGradient id={gradientId} x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor={resolvedColor} stopOpacity={0.35} />
-          <stop offset="85%" stopColor={resolvedColor} stopOpacity={0.05} />
-          <stop offset="100%" stopColor={resolvedColor} stopOpacity={0.0} />
-        </linearGradient>
-      </defs>
-
-      {/* Subtle area gradient below the line */}
-      {showGradient && <path d={areaD} fill={`url(#${gradientId})`} />}
-
-      {/* Main Sparkline Stroke */}
+      {/* Crisp Linear Trendline Stroke */}
       <path
         d={pathD}
         fill="none"
@@ -104,14 +97,17 @@ export const Sparkline: React.FC<SparklineProps> = ({
         strokeWidth={strokeWidth}
         strokeLinecap="round"
         strokeLinejoin="round"
+        vectorEffect="non-scaling-stroke"
       />
 
-      {/* Active End Dot */}
+      {/* Optional Crisp Terminal Dot (Flat, zero artificial glow/shadow) */}
       {showDot && typeof width === 'number' && (
-        <>
-          <circle cx={lastPoint.x} cy={lastPoint.y} r={strokeWidth * 1.6} fill={resolvedColor} opacity={0.3} />
-          <circle cx={lastPoint.x} cy={lastPoint.y} r={strokeWidth * 0.9} fill={resolvedColor} />
-        </>
+        <circle
+          cx={lastPoint.x}
+          cy={lastPoint.y}
+          r={Math.max(strokeWidth * 1.2, 2)}
+          fill={resolvedColor}
+        />
       )}
     </svg>
   );

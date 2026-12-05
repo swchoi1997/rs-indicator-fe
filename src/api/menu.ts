@@ -22,7 +22,18 @@ export interface MenuCategory {
   items: MenuItem[];
 }
 
-export const getMenuTree = async (): Promise<MenuCategory[]> => {
-  const { data } = await api.get<MenuCategory[]>('/menu/tree');
-  return data;
+// 사이드바와 페이지 제목이 같은 메뉴 트리를 쓰므로 한 번만 요청 (실패하면 다음 호출에서 다시 요청)
+let menuTreePromise: Promise<MenuCategory[]> | null = null;
+
+export const getMenuTree = (): Promise<MenuCategory[]> => {
+  if (!menuTreePromise) {
+    menuTreePromise = api
+      .get<MenuCategory[]>('/menu/tree')
+      .then(({ data }) => data)
+      .catch((err: unknown) => {
+        menuTreePromise = null;
+        throw err;
+      });
+  }
+  return menuTreePromise;
 };

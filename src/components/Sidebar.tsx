@@ -1,10 +1,30 @@
-import { useEffect, useState } from 'react';
-import { Home, Activity, Briefcase, Globe, Layers, ChevronDown, ChevronRight, Bug, Mail, Copy, Check, X, Sun, Moon, LayoutDashboard } from 'lucide-react';
+import { useEffect, useState, useMemo } from 'react';
+import {
+  Home,
+  Activity,
+  Briefcase,
+  Globe,
+  Layers,
+  ChevronDown,
+  Mail,
+  Copy,
+  Check,
+  X,
+  Sun,
+  Moon,
+  LayoutDashboard,
+  Sparkles,
+  Search,
+  type LucideIcon,
+} from 'lucide-react';
 
-import { getMenuTree } from '../api/menu';
-import type { MenuCategory } from '../api/menu';
-import { getTrackedStocks } from '../api/client';
-import type { TrackedStock } from '../api/types';
+import { getMenuTree, getTrackedStocks } from '../api';
+import type { MenuCategory, TrackedStock, ThemeMode } from '../types';
+import {
+  DEFAULT_MENU_STRUCTURE,
+  US_OTHER_ITEM,
+} from '../constants/menu';
+import { splitTrackedStocks } from '../constants/menuOrder';
 
 interface SidebarProps {
   activeCategory: string;
@@ -12,18 +32,55 @@ interface SidebarProps {
   onSelectMenuItem: (categoryCode: string, itemCode: string, targetSymbol?: string) => void;
   isMobileOpen?: boolean;
   onCloseMobile?: () => void;
-  theme: 'dark' | 'light';
+  theme: ThemeMode;
   onToggleTheme: () => void;
 }
 
-const ICON_MAP: Record<string, any> = {
+const ICON_MAP: Record<string, LucideIcon> = {
   MARKET: Activity,
   INVESTOR: Briefcase,
   MACRO: Globe,
   STOCK: Layers,
+  CUSTOM: Sparkles,
 };
 
-export function Sidebar({ activeCategory, activeItemCode, onSelectMenuItem, isMobileOpen, onCloseMobile, theme, onToggleTheme }: SidebarProps) {
+interface StockGroupItem {
+  id?: number; // '다른 종목 보기'(US_OTHER)는 DB 행이 아니라 id 없음
+  item_code: string;
+  item_name: string;
+  target_symbol?: string;
+}
+
+interface StockGroup {
+  title: string;
+  categoryCode: string;
+  badge: string;
+  items: StockGroupItem[];
+}
+
+interface SidebarCategory {
+  category_code: string;
+  category_name: string;
+  icon?: string;
+  isGrouped?: boolean;
+  groups?: StockGroup[];
+  items?: {
+    id: number;
+    item_code: string;
+    item_name: string;
+    target_symbol?: string;
+  }[];
+}
+
+export function Sidebar({
+  activeCategory,
+  activeItemCode,
+  onSelectMenuItem,
+  isMobileOpen,
+  onCloseMobile,
+  theme,
+  onToggleTheme,
+}: SidebarProps) {
   const [categories, setCategories] = useState<MenuCategory[]>([]);
   const [trackedStocks, setTrackedStocks] = useState<TrackedStock[]>([]);
   const [copiedEmail, setCopiedEmail] = useState(false);
@@ -36,12 +93,12 @@ export function Sidebar({ activeCategory, activeItemCode, onSelectMenuItem, isMo
 
   useEffect(() => {
     getMenuTree()
-      .then((data) => setCategories(data))
-      .catch((err) => console.error('Failed to load menu tree:', err));
+      .then((data: MenuCategory[]) => setCategories(data))
+      .catch((err: unknown) => console.error('Failed to load menu tree:', err));
 
     getTrackedStocks()
-      .then((stocks) => setTrackedStocks(stocks))
-      .catch((err) => console.error('Failed to load tracked stocks in sidebar:', err));
+      .then((stocks: TrackedStock[]) => setTrackedStocks(stocks))
+      .catch((err: unknown) => console.error('Failed to load tracked stocks in sidebar:', err));
   }, []);
 
   const toggleCategory = (catCode: string) => {
@@ -58,190 +115,109 @@ export function Sidebar({ activeCategory, activeItemCode, onSelectMenuItem, isMo
     }
   };
 
-  const defaultMenuStructure = [
-    {
-      category_code: 'INVESTOR',
-      category_name: '수급 분석',
-      icon: 'users',
-      items: [
-        { id: 1, item_code: 'FOREIGNER_2Y_CUM', item_name: '외국인 2년 누적 (주봉)', target_symbol: 'FOREIGNER' },
-        { id: 2, item_code: 'MAIN_3SUB_CUM', item_name: '외국인, 개인, 기관, 연기금 누적 (주봉)', target_symbol: 'FOREIGNER,INDIVIDUAL,INSTITUTION,PENSION' },
-        { id: 25, item_code: 'INVESTOR_DAILY_NET', item_name: '주체별 순매수 (1일)', target_symbol: 'ALL' },
-        { id: 3, item_code: 'INVESTOR_NET', item_name: '주체별 순매수', target_symbol: 'ALL' },
-      ],
-    },
-    {
-      category_code: 'MACRO',
-      category_name: '거시 경제',
-      icon: 'globe',
-      items: [
-        { id: 8, item_code: 'US10Y', item_name: '미국채 10년물 금리', target_symbol: 'US10Y' },
-        { id: 9, item_code: 'KR_BOND_3Y', item_name: '한국 국고채 3년물 금리', target_symbol: 'KR_BOND_3Y' },
-        { id: 27, item_code: 'GOLD', item_name: '금 선물 (GOLD)', target_symbol: 'GOLD' },
-        { id: 10, item_code: 'WTI', item_name: 'WTI 유가 선물', target_symbol: 'WTI' },
-        { id: 7, item_code: 'USDKRW', item_name: '원/달러 환율', target_symbol: 'USDKRW' },
-        { id: 26, item_code: 'USDJPY', item_name: '달러/엔 환율', target_symbol: 'USDJPY' },
-        { id: 28, item_code: 'POLICY_RATES', item_name: '주요국 기준금리 비교', target_symbol: 'ALL' },
-      ],
+  const menuList: SidebarCategory[] = useMemo(() => {
+    const baseList: MenuCategory[] = categories.length > 0 ? categories : DEFAULT_MENU_STRUCTURE;
 
+    // 국내·미국 나누기와 '다른 종목 보기'는 이전/다음 순서와 같은 규칙 (constants/menuOrder.ts, TODO 032)
+    const { domestic: domesticItems, us: usItems } = splitTrackedStocks(trackedStocks);
 
+    // DB 메뉴의 STOCK 카테고리('관심 종목 리스트')는 아래 국내/미국 그룹으로 대체하므로 제외 (중복 표시 방지)
+    // 사용자 지표 카테고리는 공개된 항목이 있을 때만 표시
+    const list: SidebarCategory[] = baseList
+      .filter((cat) => cat.category_code !== 'STOCK')
+      .filter((cat) => cat.category_code !== 'CUSTOM' || (cat.items?.length ?? 0) > 0)
+      .map((cat) => ({
+      category_code: cat.category_code,
+      category_name: cat.category_name,
+      icon: cat.icon,
+      items: cat.items?.map((it) => ({
+        id: it.id,
+        item_code: it.item_code,
+        item_name: it.item_name,
+        target_symbol: it.target_symbol,
+      })),
+    }));
 
-    },
-    {
-      category_code: 'MARKET',
-      category_name: '시장 지수',
-      icon: 'chart-line',
-      items: [
-        { id: 3, item_code: 'KOSPI', item_name: '코스피 (KOSPI)', target_symbol: 'KOSPI' },
-        { id: 4, item_code: 'KOSDAQ', item_name: '코스닥 (KOSDAQ)', target_symbol: 'KOSDAQ' },
-        { id: 5, item_code: 'NASDAQ', item_name: '나스닥 (NASDAQ)', target_symbol: '^IXIC' },
-        { id: 6, item_code: 'S&P500', item_name: 'S&P500', target_symbol: '^GSPC' },
-      ],
-    },
-    {
+    // 관심 종목 카테고리 추가 (이모지 제거 및 미니멀 타이틀 유지)
+    list.push({
       category_code: 'STOCK',
       category_name: '관심 종목',
-      icon: 'star',
       isGrouped: true,
       groups: [
         {
-          title: '🇰🇷 국내 증시',
+          title: '국내 증시',
           categoryCode: 'STOCK',
           badge: '15분',
-          items: [
-            { id: 11, item_code: '005930', item_name: '삼성전자 (005930)', target_symbol: '005930' },
-            { id: 12, item_code: '000660', item_name: 'SK하이닉스 (000660)', target_symbol: '000660' },
-            { id: 13, item_code: '035420', item_name: 'NAVER (035420)', target_symbol: '035420' },
-          ],
+          items: domesticItems,
         },
         {
-          title: '🇺🇸 미국 증시',
+          title: '미국 증시',
           categoryCode: 'STOCK_US',
-          badge: '10분',
-          items: [
-            { id: 14, item_code: 'NVDA', item_name: '엔비디아 (NVDA)', target_symbol: 'NVDA' },
-            { id: 15, item_code: 'GOOGL', item_name: '구글 (GOOGL)', target_symbol: 'GOOGL' },
-            { id: 16, item_code: 'ORCL', item_name: '오라클 (ORCL)', target_symbol: 'ORCL' },
-          ],
+          // 미국 종목은 수집하지 않고 TradingView 지연 시세로 보여 줌 (TODO 025·028)
+          badge: '지연 시세',
+          items: usItems,
         },
       ],
-    },
-  ];
+    });
 
-  const defaultDomestic = [
-    { id: 11, item_code: '005930', item_name: '삼성전자 (005930)', target_symbol: '005930' },
-    { id: 12, item_code: '000660', item_name: 'SK하이닉스 (000660)', target_symbol: '000660' },
-    { id: 13, item_code: '035420', item_name: 'NAVER (035420)', target_symbol: '035420' },
-  ];
-
-  const defaultUs = [
-    { id: 14, item_code: 'NVDA', item_name: '엔비디아 (NVDA)', target_symbol: 'NVDA' },
-    { id: 15, item_code: 'GOOGL', item_name: '구글 (GOOGL)', target_symbol: 'GOOGL' },
-    { id: 16, item_code: 'ORCL', item_name: '오라클 (ORCL)', target_symbol: 'ORCL' },
-  ];
-
-  const menuList = (categories.length > 0 ? categories : (defaultMenuStructure as any[])).map((cat) => {
-    if (cat.category_code === 'STOCK') {
-      const isUsStock = (s: TrackedStock) =>
-        ['NASDAQ', 'NYSE', 'AMEX'].includes((s.market || '').toUpperCase()) ||
-        ['NVDA', 'GOOGL', 'ORCL', 'AAPL', 'MSFT', 'TSLA'].includes(s.stock_code.toUpperCase());
-
-      const dbDomestic = trackedStocks
-        .filter((s) => !isUsStock(s) && s.stock_code !== 'TRACKED_STOCKS')
-        .map((s) => ({
-          id: s.id,
-          item_code: s.stock_code,
-          item_name: `${s.stock_name} (${s.stock_code})`,
-          target_symbol: s.stock_code,
-        }));
-
-      const dbUs = trackedStocks
-        .filter((s) => isUsStock(s) && s.stock_code !== 'TRACKED_STOCKS')
-        .map((s) => ({
-          id: s.id,
-          item_code: s.stock_code,
-          item_name: `${s.stock_name} (${s.stock_code})`,
-          target_symbol: s.stock_code,
-        }));
-
-      const domesticItems = dbDomestic.length > 0 ? dbDomestic : defaultDomestic;
-      const usItems = dbUs.length > 0 ? dbUs : defaultUs;
-
-      return {
-        ...cat,
-        category_name: '관심 종목',
-        isGrouped: true,
-        groups: [
-          {
-            title: '🇰🇷 국내 증시',
-            categoryCode: 'STOCK',
-            badge: '15분',
-            items: domesticItems,
-          },
-          {
-            title: '🇺🇸 미국 증시',
-            categoryCode: 'STOCK_US',
-            badge: '10분',
-            items: usItems,
-          },
-        ],
-      };
-    }
-    return cat;
-  });
+    return list;
+  }, [categories, trackedStocks]);
 
   const renderContent = () => (
     <>
-      <div className="p-4 border-b border-[#DADCE0] dark:border-[#333333] flex items-center justify-between">
-        <h2 className="text-xs font-semibold text-[#444746] dark:text-[#8E918F] uppercase tracking-wider">
+      {/* 헤더 섹션: 미니멀 타이포그래피 */}
+      <div className="p-4 border-b border-hairline flex items-center justify-between">
+        <h2 className="font-mono text-xs font-medium text-muted">
           지표 메뉴 탐색
         </h2>
         {/* 모바일 닫기 버튼 */}
         {onCloseMobile && (
           <button
+            type="button"
             onClick={onCloseMobile}
-            className="lg:hidden p-1.5 rounded-lg hover:bg-[#F1F3F4] dark:hover:bg-white/10 text-[#747775] hover:text-[#1F1F1F] dark:text-[#8E918F] dark:hover:text-[#FFFFFF] transition cursor-pointer"
+            className="lg:hidden w-7 h-7 rounded-full flex items-center justify-center text-muted hover:text-ink hover:bg-surface-soft transition-colors cursor-pointer"
             aria-label="메뉴 닫기"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         )}
       </div>
 
-      <nav className="flex-1 p-3 space-y-1.5 overflow-y-auto">
-        {/* HOME 메뉴 (시작/요약 선택 화면) */}
+      <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
+        {/* HOME 메뉴 */}
         <button
+          type="button"
           onClick={() => handleItemClick('HOME', 'HOME')}
-          className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-full text-sm font-medium transition cursor-pointer ${
+          className={`w-full flex items-center justify-between px-3.5 py-2 rounded-pill text-xs transition-colors cursor-pointer ${
             activeCategory === 'HOME' && activeItemCode !== 'SUMMARY'
-              ? 'bg-[#D3E3FD] text-[#041E49] border border-[#A8C7FA]/50 dark:bg-blue-500/15 dark:text-[#A8C7FA] dark:border-blue-500/25 font-semibold shadow-sm'
-              : 'text-[#444746] hover:bg-[#F1F3F4] hover:text-[#1F1F1F] dark:text-[#C4C7C5] dark:hover:bg-[#242424] dark:hover:text-[#FFFFFF]'
+              ? 'bg-surface-soft border border-hairline text-ink font-medium'
+              : 'border border-transparent text-muted hover:text-ink hover:bg-surface-soft'
           }`}
         >
           <div className="flex items-center space-x-3">
-            <Home className="w-4 h-4 text-[#0B57D0] dark:text-[#A8C7FA]" />
+            <Home className="w-4 h-4" />
             <span>HOME</span>
           </div>
         </button>
 
-        {/* 전체 요약 메뉴 (HOME 아래 배치) */}
+        {/* 전체 요약 메뉴 */}
         <button
+          type="button"
           onClick={() => handleItemClick('HOME', 'SUMMARY')}
-          className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-full text-sm font-medium transition cursor-pointer ${
+          className={`w-full flex items-center justify-between px-3.5 py-2 rounded-pill text-xs transition-colors cursor-pointer ${
             activeCategory === 'HOME' && activeItemCode === 'SUMMARY'
-              ? 'bg-[#D3E3FD] text-[#041E49] border border-[#A8C7FA]/50 dark:bg-blue-500/15 dark:text-[#A8C7FA] dark:border-blue-500/25 font-semibold shadow-sm'
-              : 'text-[#444746] hover:bg-[#F1F3F4] hover:text-[#1F1F1F] dark:text-[#C4C7C5] dark:hover:bg-[#242424] dark:hover:text-[#FFFFFF]'
+              ? 'bg-surface-soft border border-hairline text-ink font-medium'
+              : 'border border-transparent text-muted hover:text-ink hover:bg-surface-soft'
           }`}
         >
           <div className="flex items-center space-x-3">
-            <LayoutDashboard className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+            <LayoutDashboard className="w-4 h-4" />
             <span>전체 요약</span>
           </div>
         </button>
 
-
         {/* 대카테고리 & 소카테고리 리스트 */}
-        {menuList.map((cat: any) => {
+        {menuList.map((cat) => {
           const IconComp = ICON_MAP[cat.category_code] || Activity;
           const isCategoryActive =
             activeCategory === cat.category_code ||
@@ -249,59 +225,68 @@ export function Sidebar({ activeCategory, activeItemCode, onSelectMenuItem, isMo
           const isOpen = openCategories[cat.category_code] ?? true;
 
           return (
-            <div key={cat.category_code} className="space-y-1">
-              {/* 대카테고리 토글 버튼 */}
+            <div key={cat.category_code} className="space-y-0.5 pt-1">
+              {/* 대카테고리 아코디언 토글 버튼 */}
               <button
+                type="button"
                 onClick={() => toggleCategory(cat.category_code)}
-                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition cursor-pointer ${
+                className={`w-full flex items-center justify-between px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
                   isCategoryActive
-                    ? 'bg-[#F1F3F4] text-[#0B57D0] dark:bg-[#242424] dark:text-[#A8C7FA] font-semibold'
-                    : 'text-[#444746] hover:bg-[#F1F3F4] hover:text-[#1F1F1F] dark:text-[#C4C7C5] dark:hover:bg-[#242424] dark:hover:text-[#FFFFFF]'
+                    ? 'text-ink'
+                    : 'text-muted hover:text-ink hover:bg-surface-soft/60'
                 }`}
               >
-                <div className="flex items-center space-x-3">
-                  <IconComp className="w-4 h-4 text-[#0B57D0] dark:text-[#A8C7FA]" />
-                  <span>{cat.category_name}</span>
+                <div className="flex items-center space-x-2.5">
+                  <IconComp className="w-3.5 h-3.5" />
+                  <span className="tracking-tight">{cat.category_name}</span>
                 </div>
-                {isOpen ? (
-                  <ChevronDown className="w-4 h-4 text-[#747775] dark:text-[#8E918F]" />
-                ) : (
-                  <ChevronRight className="w-4 h-4 text-[#747775] dark:text-[#8E918F]" />
-                )}
+                <ChevronDown
+                  className={`w-3.5 h-3.5 text-muted transition-transform duration-150 ${
+                    isOpen ? '' : '-rotate-90'
+                  }`}
+                />
               </button>
 
               {/* 소카테고리 세부 항목 목록 */}
               {isOpen && (
-                cat.isGrouped ? (
+                cat.isGrouped && cat.groups ? (
                   /* 관심종목 하위 서브 그룹 (국내 증시 / 미국 증시) */
-                  <div className="pl-3 pr-1 py-1 space-y-2 border-l border-[#DADCE0] dark:border-[#333333] ml-4">
-                    {cat.groups.map((group: any) => (
+                  <div className="pl-3 pr-1 py-1 space-y-2 border-l border-hairline ml-3.5">
+                    {cat.groups.map((group) => (
                       <div key={group.title} className="space-y-1">
                         <div className="flex items-center justify-between px-2 pt-1 pb-0.5">
-                          <span className="text-[11px] font-semibold text-[#0B57D0] dark:text-[#A8C7FA] flex items-center gap-1">
+                          <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-muted">
                             {group.title}
                           </span>
-                          <span className="text-[9px] font-mono font-medium px-1.5 py-0.2 rounded-full bg-[#D3E3FD] text-[#041E49] dark:bg-blue-500/10 dark:text-blue-300 border border-[#A8C7FA]/40 dark:border-blue-500/20">
+                          <span className="font-mono text-[11px] text-muted tracking-tight tabular-nums">
                             {group.badge}
                           </span>
                         </div>
                         <div className="space-y-0.5">
-                          {group.items.map((item: any) => {
+                          {group.items.map((item) => {
                             const isItemActive = activeCategory === group.categoryCode && activeItemCode === item.item_code;
                             return (
-                              <div
+                              <button
                                 key={item.id || item.item_code}
+                                type="button"
                                 onClick={() =>
                                   handleItemClick(group.categoryCode, item.item_code, item.target_symbol)
                                 }
-                                className={`text-xs px-3 py-1.5 rounded-full cursor-pointer transition font-medium flex items-center justify-between ${
+                                className={`w-full text-xs px-3 py-1.5 rounded-pill cursor-pointer transition-colors text-left flex items-center justify-between ${
                                   isItemActive
-                                    ? 'bg-[#D3E3FD] text-[#041E49] border border-[#A8C7FA]/50 dark:bg-blue-500/15 dark:text-[#A8C7FA] dark:border-blue-500/25 font-semibold shadow-sm'
-                                    : 'text-[#444746] hover:bg-[#F1F3F4] hover:text-[#1F1F1F] dark:text-[#C4C7C5] dark:hover:bg-[#242424] dark:hover:text-[#FFFFFF]'
+                                    ? 'bg-surface-soft border border-hairline text-ink font-medium'
+                                    : 'border border-transparent text-muted hover:text-ink hover:bg-surface-soft'
                                 }`}
                               >
-                                <span className="truncate">{item.item_name}</span>
-                              </div>
+                                {item.item_code === US_OTHER_ITEM ? (
+                                  <span className="flex items-center gap-1.5 min-w-0">
+                                    <Search className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                    <span className="truncate">{item.item_name}</span>
+                                  </span>
+                                ) : (
+                                  <span className="truncate">{item.item_name}</span>
+                                )}
+                              </button>
                             );
                           })}
                         </div>
@@ -310,23 +295,24 @@ export function Sidebar({ activeCategory, activeItemCode, onSelectMenuItem, isMo
                   </div>
                 ) : (
                   cat.items && cat.items.length > 0 && (
-                    <div className="pl-3 pr-1 py-1 space-y-0.5 border-l border-[#DADCE0] dark:border-[#333333] ml-4">
-                      {cat.items.map((item: any) => {
+                    <div className="pl-3 pr-1 py-0.5 space-y-0.5 border-l border-hairline ml-3.5">
+                      {cat.items.map((item) => {
                         const isItemActive = activeItemCode === item.item_code;
                         return (
-                          <div
+                          <button
                             key={item.id || item.item_code}
+                            type="button"
                             onClick={() =>
                               handleItemClick(cat.category_code, item.item_code, item.target_symbol)
                             }
-                            className={`text-xs px-3 py-1.5 rounded-full cursor-pointer transition font-medium flex items-center justify-between ${
+                            className={`w-full text-xs px-3 py-1.5 rounded-pill cursor-pointer transition-colors text-left flex items-center justify-between ${
                               isItemActive
-                                ? 'bg-[#D3E3FD] text-[#041E49] border border-[#A8C7FA]/50 dark:bg-blue-500/15 dark:text-[#A8C7FA] dark:border-blue-500/25 font-semibold shadow-sm'
-                                : 'text-[#444746] hover:bg-[#F1F3F4] hover:text-[#1F1F1F] dark:text-[#C4C7C5] dark:hover:bg-[#242424] dark:hover:text-[#FFFFFF]'
+                                ? 'bg-surface-soft border border-hairline text-ink font-medium'
+                                : 'border border-transparent text-muted hover:text-ink hover:bg-surface-soft'
                             }`}
                           >
                             <span className="truncate">{item.item_name}</span>
-                          </div>
+                          </button>
                         );
                       })}
                     </div>
@@ -338,94 +324,90 @@ export function Sidebar({ activeCategory, activeItemCode, onSelectMenuItem, isMo
         })}
       </nav>
 
-      {/* 라이트 / 다크 테마 전환 토글 버튼 */}
+      {/* 라이트 / 다크 테마 전환 알약 토글 버튼 */}
       <div className="px-3 pt-2">
         <button
           id="theme-toggle-btn"
+          type="button"
           onClick={onToggleTheme}
-          className="w-full flex items-center justify-center space-x-2 py-2.5 px-4 rounded-full text-xs font-semibold transition bg-[#F1F3F4] hover:bg-[#E8EAED] text-[#1F1F1F] border border-[#DADCE0] dark:bg-[#242424] dark:hover:bg-[#2D2D2D] dark:text-[#E3E3E3] dark:border-[#333333] shadow-sm cursor-pointer"
+          className="w-full flex items-center justify-center space-x-2 py-2 px-4 rounded-pill text-xs font-medium transition-colors bg-surface border border-hairline text-ink hover:bg-surface-soft cursor-pointer"
           title="라이트/다크 테마 모드 전환"
         >
           {theme === 'dark' ? (
             <>
-              <Sun className="w-4 h-4 text-amber-400" />
-              <span>☀️ 라이트 모드로 전환</span>
+              <Sun className="w-3.5 h-3.5 text-ink" />
+              <span>라이트 모드로 전환</span>
             </>
           ) : (
             <>
-              <Moon className="w-4 h-4 text-[#0B57D0]" />
-              <span>🌙 다크 모드로 전환</span>
+              <Moon className="w-3.5 h-3.5 text-ink" />
+              <span>다크 모드로 전환</span>
             </>
           )}
         </button>
       </div>
 
-      {/* 버그 제보 안내 카드 */}
-      <div className="p-3.5 m-3 bg-[#F8F9FA] dark:bg-[#1E1E1E] rounded-2xl border border-[#DADCE0] dark:border-[#333333] space-y-2 shadow-sm">
-        <div className="flex items-center justify-between">
-          <span className="text-[11px] font-semibold text-[#0B57D0] dark:text-[#A8C7FA] flex items-center gap-1.5">
-            <Bug className="w-3.5 h-3.5 text-rose-500 dark:text-rose-400" /> 버그 제보 & 문의
-          </span>
-          <span className="text-[9px] bg-[#D3E3FD] text-[#041E49] dark:bg-blue-500/15 dark:text-[#A8C7FA] font-bold px-2 py-0.5 rounded-full border border-[#A8C7FA]/40 dark:border-blue-500/20">
-            HELP
-          </span>
-        </div>
-        <p className="text-[11px] text-[#5F6368] dark:text-[#8E918F] leading-snug">
-          기능 이상 또는 버그 발견 시 아래 이메일로 제보해 주세요.
-        </p>
-        <div className="flex items-center justify-between pt-1 font-mono text-[11px]">
+      {/* 사이드바 하단 미니멀 푸터 (박스형 카드 제거, 미니멀 클린 타이포그래피 적용) */}
+      <div className="p-3 border-t border-hairline mt-2">
+        <div className="flex items-center justify-between font-mono text-[11px] text-muted">
           <a
             href="mailto:choisw1997@gmail.com"
-            className="text-[#0B57D0] dark:text-[#A8C7FA] hover:underline underline-offset-2 truncate font-medium flex items-center gap-1"
-            title="이메일 보내기 (choisw1997@gmail.com)"
+            className="hover:text-ink transition-colors truncate flex items-center gap-1.5"
+            title="이메일 문의: choisw1997@gmail.com"
           >
-            <Mail className="w-3 h-3 text-[#0B57D0] dark:text-[#A8C7FA] shrink-0" />
+            <Mail className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">choisw1997@gmail.com</span>
           </a>
           <button
+            type="button"
             onClick={() => {
               navigator.clipboard.writeText('choisw1997@gmail.com');
               setCopiedEmail(true);
               setTimeout(() => setCopiedEmail(false), 2000);
             }}
-            className="px-2 py-0.5 rounded-md bg-[#F1F3F4] hover:bg-[#E8EAED] text-[10px] text-[#444746] border border-[#DADCE0] dark:bg-white/10 dark:hover:bg-white/20 dark:text-[#C4C7C5] dark:border-transparent transition flex items-center gap-1 shrink-0 cursor-pointer ml-1"
+            className="hover:text-ink transition-colors cursor-pointer shrink-0 ml-1.5"
             title="이메일 주소 복사"
           >
             {copiedEmail ? (
-              <>
-                <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
-                <span className="text-emerald-600 dark:text-emerald-400 font-semibold">복사됨</span>
-              </>
+              <span className="text-semantic-success flex items-center gap-0.5">
+                <Check className="w-3 h-3" /> 복사됨
+              </span>
             ) : (
-              <>
-                <Copy className="w-3 h-3 text-[#747775] dark:text-white/60" />
-                <span>복사</span>
-              </>
+              <span className="flex items-center gap-0.5">
+                <Copy className="w-3 h-3" /> 복사
+              </span>
             )}
           </button>
         </div>
+        {/* 개인정보 처리방침 (TODO 035). 모바일 메뉴도 같은 내용을 씀 */}
+        <a
+          href="/privacy"
+          className="mt-1 flex items-center min-h-11 lg:min-h-0 lg:py-1 text-[11px] text-muted hover:text-ink transition-colors"
+        >
+          개인정보 처리방침
+        </a>
       </div>
     </>
   );
 
   return (
     <>
-      {/* 1. PC 데스크탑 고정 사이드바 (화면 >= 1024px) */}
-      <aside className="hidden lg:flex w-64 bg-[#FFFFFF] dark:bg-[#161616] border-r border-[#DADCE0] dark:border-[#333333] flex-col shrink-0 min-h-[calc(100vh-4rem)]">
+      {/* 1. PC 데스크탑 고정 사이드바 */}
+      <aside className="hidden lg:flex w-64 bg-canvas border-r border-hairline flex-col shrink-0 min-h-[calc(100vh-4rem)]">
         {renderContent()}
       </aside>
 
-      {/* 2. 모바일 슬라이드 드로어 사이드바 (화면 < 1024px) */}
+      {/* 2. 모바일 슬라이드 드로어 사이드바 */}
       {isMobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
-          {/* 어두운 배경 오버레이 (클릭 시 닫힘) */}
+          {/* 어두운 배경 오버레이 (블러 제거, 플랫 스크림 적용) */}
           <div
             onClick={onCloseMobile}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
+            className="fixed inset-0 bg-overlay-scrim transition-opacity"
           />
 
-          {/* 슬라이드 드로어 본체 */}
-          <div className="relative w-72 max-w-[82vw] bg-[#FFFFFF] dark:bg-[#1E1E1E] border-r border-[#DADCE0] dark:border-[#333333] h-full flex flex-col z-10 shadow-2xl animate-fadeIn">
+          {/* 슬라이드 드로어 본체 (헤비 섀도우 제거, 헤어라인 적용) */}
+          <div className="relative w-72 max-w-[82vw] bg-canvas border-r border-hairline h-full flex flex-col z-10 animate-fadeIn">
             {renderContent()}
           </div>
         </div>
@@ -433,4 +415,3 @@ export function Sidebar({ activeCategory, activeItemCode, onSelectMenuItem, isMo
     </>
   );
 }
-

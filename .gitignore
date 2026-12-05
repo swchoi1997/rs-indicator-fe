@@ -22,3 +22,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Agent Orchestration Metadata
+.agents
+.agents/**
+
+# Local workspace TODO notes (not versioned)
+TODO/
