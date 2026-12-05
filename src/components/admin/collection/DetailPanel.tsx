@@ -16,7 +16,7 @@ import { Toggle, useAdminList } from '../adminUi';
 import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, INPUT, LABEL } from '../adminStyles';
 import { BackfillButton } from '../DateRangeFields';
 import { PROVIDER_SHORT, WARNING_META, focusHref, formatYmd, isExternalView } from '../catalogUi';
-import type { AddTarget } from './collectionModel';
+import { noBackfillNoteOf, type AddTarget } from './collectionModel';
 import { freshness, normalizeError, rowStatus } from './dashboardModel';
 import { FreshnessMeter, TONE_DOT, TONE_TEXT, scheduleLabel } from './DataList';
 import { formatElapsed, shortTime } from './RunHistory';
@@ -31,6 +31,8 @@ export type RowConfig =
   | { kind: 'stock'; stock: AdminTrackedStock }
   | { kind: 'macro'; cfg: AdminMacroConfig }
   | { kind: 'index'; idx: AdminMarketIndexConfig }
+  // 설정 대상은 없고 과거 데이터 받기 작업만 있는 데이터 (수급, TODO 039)
+  | { kind: 'task'; task: string }
   | null;
 
 export interface DetailActions {
@@ -209,7 +211,7 @@ const TargetSettings: React.FC<{ d: CatalogDataset; config: RowConfig; busy: boo
       </p>
     );
   }
-  if (!config) return <p className="text-sm text-muted">여기서 바꿀 수 있는 설정이 없습니다.</p>;
+  if (!config || config.kind === 'task') return <p className="text-sm text-muted">여기서 바꿀 수 있는 설정이 없습니다.</p>;
 
   const dirty = stock
     ? name.trim() !== stock.stock_name || market !== (stock.market ?? 'KOSPI')
@@ -425,7 +427,9 @@ export const DetailPanel: React.FC<DetailPanelProps> = (p) => {
     config?.kind === 'stock' ? config.stock.is_active : config?.kind === 'macro' ? config.cfg.is_active : config?.kind === 'index' ? config.idx.is_active : true;
   const canToggle = config?.kind === 'stock' || config?.kind === 'index' || (config?.kind === 'macro' && config.cfg.editable);
   // 미국 관심 종목은 TradingView 로 보여 주고 수집하지 않아 과거 데이터를 받지 않음 (TODO 025)
-  const canBackfill = (config?.kind === 'stock' && !isExternalView(d)) || config?.kind === 'index' || (config?.kind === 'macro' && !!config.cfg.backfill_task);
+  const canBackfill =
+    (config?.kind === 'stock' && !isExternalView(d)) || config?.kind === 'index' || config?.kind === 'task' || (config?.kind === 'macro' && !!config.cfg.backfill_task);
+  const noBackfillNote = canBackfill ? null : noBackfillNoteOf(d.key);
   const onToggle = (next: boolean) => {
     if (config?.kind === 'stock') void actions.saveStock(config.stock.stock_code, { stock_name: config.stock.stock_name, market: config.stock.market ?? 'KOSPI', is_active: next });
     else if (config?.kind === 'macro') void actions.saveMacro(config.cfg.symbol, { series_id: config.cfg.series_id, name: config.cfg.name, unit: config.cfg.unit ?? '', is_active: next });
@@ -517,6 +521,7 @@ export const DetailPanel: React.FC<DetailPanelProps> = (p) => {
               onRequest={(range) => void actions.backfill(config, range)}
             />
           )}
+          {noBackfillNote && <p className="w-full text-sm text-muted">{noBackfillNote}</p>}
         </section>
 
         {runsJob && (

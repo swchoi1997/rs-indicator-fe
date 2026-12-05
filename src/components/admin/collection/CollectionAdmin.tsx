@@ -30,7 +30,7 @@ import { FeedbackLine, useAdminAction, useAdminList } from '../adminUi';
 import { BTN_PRIMARY, BTN_SECONDARY, INPUT } from '../adminStyles';
 import { PROVIDER_SHORT, focusHref } from '../catalogUi';
 import { resolveAdminHash, type CollectionTab } from '../adminHash';
-import { buildCollectionGroups, collectionSummary, filterCollectionGroups, type AddTarget, type FilterMode } from './collectionModel';
+import { backfillTaskOf, buildCollectionGroups, collectionSummary, filterCollectionGroups, type AddTarget, type FilterMode } from './collectionModel';
 import { buildDataList, groupProblems, timelineLanes, type ListEntry, type Problem } from './dashboardModel';
 import { ScheduleTimeline } from './ScheduleTimeline';
 import { ProblemList } from './ProblemList';
@@ -162,7 +162,10 @@ export const CollectionAdmin: React.FC<CollectionAdminProps> = ({ onUnauthorized
 
   const configOf = (d: CatalogDataset): RowConfig => {
     const t = d.target;
-    if (!t) return null;
+    if (!t) {
+      const task = backfillTaskOf(d.key);
+      return task ? { kind: 'task', task } : null;
+    }
     if (t.kind === 'stock') {
       const stock = stocks.data?.find((s) => s.stock_code === t.key);
       return stock ? { kind: 'stock', stock } : null;
@@ -249,7 +252,9 @@ export const CollectionAdmin: React.FC<CollectionAdminProps> = ({ onUnauthorized
           ? () => adminBackfillStock(config.stock.stock_code, range)
           : config.kind === 'macro'
             ? () => adminBackfillMacro(config.cfg.symbol, range)
-            : () => adminRunInit('market_indices', undefined, range);
+            : config.kind === 'task'
+              ? () => adminRunInit(config.task, undefined, range)
+              : () => adminRunInit('market_indices', undefined, range);
       const res = await run(`bf:${config.kind}`, call, acceptedMessage, '과거 데이터 받기를 요청하지 못했습니다.');
       if (res.ok) bumpRequests();
     },
@@ -272,6 +277,7 @@ export const CollectionAdmin: React.FC<CollectionAdminProps> = ({ onUnauthorized
         }
         return res.ok;
       }
+      if (config.kind === 'task') return false;
       const code = config.idx.index_code;
       const res = await run(`del:${code}`, () => adminDeleteIndex(code), '삭제했습니다.', '삭제하지 못했습니다.');
       if (res.ok) {

@@ -8,6 +8,8 @@ import {
   collectionSummary,
   filterCollectionGroups,
   initTaskTakesStockCode,
+  backfillTaskOf,
+  noBackfillNoteOf,
   jobProblem,
   initYearChoices,
   yearsAgoStart,
@@ -304,5 +306,20 @@ describe('데이터 추가: 대시보드 메뉴 자리 (TODO 031)', () => {
   it('완료 안내: 공개 / 숨김', () => {
     expect(menuAddedMessage('MARKET', true)).toBe("대시보드 '시장 지수' 메뉴에 추가했습니다.");
     expect(menuAddedMessage('MACRO', false)).toBe("대시보드 '거시 경제' 메뉴에 숨긴 채 넣었습니다. 메뉴 편집에서 켜면 대시보드에 보입니다.");
+  });
+});
+
+describe('설정 대상이 없는 데이터의 과거 데이터 받기 (TODO 039)', () => {
+  it('마감 확정 수급은 investor_net 초기 수집으로 받는다', () => {
+    expect(backfillTaskOf('investor:net')).toBe('investor_net');
+    expect(noBackfillNoteOf('investor:net')).toBe(null);
+  });
+  it('장중 가집계 수급은 받을 곳이 없어 안내만 보인다', () => {
+    expect(backfillTaskOf('investor:daily')).toBe(null);
+    expect(noBackfillNoteOf('investor:daily')).toContain('평일 08~20시');
+  });
+  it('다른 데이터는 해당 없음 (대상 설정으로 받음)', () => {
+    expect(backfillTaskOf('macro:US10Y')).toBe(null);
+    expect(noBackfillNoteOf('macro:US10Y')).toBe(null);
   });
 });

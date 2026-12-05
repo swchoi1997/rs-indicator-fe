@@ -156,6 +156,16 @@ export function collectionSummary(catalog: AdminDataCatalog, schedules: AdminBat
 const STOCK_CODE_INIT_TASKS = new Set(['tracked_stock_candles', 'tracked_stock_candles_krw', 'tracked_us_stock_candles', 'stock_daily_trends']);
 export const initTaskTakesStockCode = (task: string): boolean => STOCK_CODE_INIT_TASKS.has(task);
 
+// ---------------- 설정 대상이 없는 데이터의 과거 데이터 받기 (TODO 039) ----------------
+// 수급처럼 설정 표 없이 일정으로만 모으는 데이터 → 초기 수집 작업 (백엔드 INIT_TASKS 이름)
+const BACKFILL_TASK_BY_DATASET: Record<string, string> = { 'investor:net': 'investor_net' };
+// 과거 데이터를 받을 곳이 없는 데이터 → 버튼 대신 보여 줄 안내
+const NO_BACKFILL_NOTE_BY_DATASET: Record<string, string> = {
+  'investor:daily': '장중 가집계는 과거 데이터를 받을 곳이 없어, 평일 08~20시 일정으로만 쌓입니다.',
+};
+export const backfillTaskOf = (datasetKey: string): string | null => BACKFILL_TASK_BY_DATASET[datasetKey] ?? null;
+export const noBackfillNoteOf = (datasetKey: string): string | null => NO_BACKFILL_NOTE_BY_DATASET[datasetKey] ?? null;
+
 // ---------------- 과거 데이터 받기: 받을 기간 버튼 (021) ----------------
 const INIT_RANGE_YEARS = [1, 3, 5, 10, 20];
 

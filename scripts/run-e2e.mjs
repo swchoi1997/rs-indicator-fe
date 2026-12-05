@@ -28,6 +28,7 @@ import '../tests/us-stock-search.test.ts';
 import '../tests/menu-order.test.ts';
 import '../tests/market-index.test.ts';
 import '../tests/ads.test.ts';
+import '../tests/mobile-dock.test.ts';
 
 const args = process.argv.slice(2);
 const jsonOutput = args.includes('--json');
