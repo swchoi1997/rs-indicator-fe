@@ -16,6 +16,7 @@ import {
   Sparkles,
   Search,
   type LucideIcon,
+  Gamepad2,
 } from 'lucide-react';
 
 import { getMenuTree, getTrackedStocks } from '../api';
@@ -42,6 +43,7 @@ const ICON_MAP: Record<string, LucideIcon> = {
   MACRO: Globe,
   STOCK: Layers,
   CUSTOM: Sparkles,
+  FUN: Gamepad2,
 };
 
 interface StockGroupItem {
@@ -121,25 +123,9 @@ export function Sidebar({
     // 국내·미국 나누기와 '다른 종목 보기'는 이전/다음 순서와 같은 규칙 (constants/menuOrder.ts, TODO 032)
     const { domestic: domesticItems, us: usItems } = splitTrackedStocks(trackedStocks);
 
-    // DB 메뉴의 STOCK 카테고리('관심 종목 리스트')는 아래 국내/미국 그룹으로 대체하므로 제외 (중복 표시 방지)
+    // DB 메뉴의 STOCK 카테고리('관심 종목 리스트')는 그 자리(DB display_order)에 국내/미국 그룹으로 바꿔 넣음. 없으면 맨 뒤
     // 사용자 지표 카테고리는 공개된 항목이 있을 때만 표시
-    const list: SidebarCategory[] = baseList
-      .filter((cat) => cat.category_code !== 'STOCK')
-      .filter((cat) => cat.category_code !== 'CUSTOM' || (cat.items?.length ?? 0) > 0)
-      .map((cat) => ({
-      category_code: cat.category_code,
-      category_name: cat.category_name,
-      icon: cat.icon,
-      items: cat.items?.map((it) => ({
-        id: it.id,
-        item_code: it.item_code,
-        item_name: it.item_name,
-        target_symbol: it.target_symbol,
-      })),
-    }));
-
-    // 관심 종목 카테고리 추가 (이모지 제거 및 미니멀 타이틀 유지)
-    list.push({
+    const stockCategory: SidebarCategory = {
       category_code: 'STOCK',
       category_name: '관심 종목',
       isGrouped: true,
@@ -158,7 +144,26 @@ export function Sidebar({
           items: usItems,
         },
       ],
-    });
+    };
+
+    const list: SidebarCategory[] = baseList
+      .filter((cat) => cat.category_code !== 'CUSTOM' || (cat.items?.length ?? 0) > 0)
+      .map((cat) =>
+        cat.category_code === 'STOCK'
+          ? stockCategory
+          : {
+              category_code: cat.category_code,
+              category_name: cat.category_name,
+              icon: cat.icon,
+              items: cat.items?.map((it) => ({
+                id: it.id,
+                item_code: it.item_code,
+                item_name: it.item_name,
+                target_symbol: it.target_symbol,
+              })),
+            }
+      );
+    if (!list.some((cat) => cat.category_code === 'STOCK')) list.push(stockCategory);
 
     return list;
   }, [categories, trackedStocks]);

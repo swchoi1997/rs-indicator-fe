@@ -12,6 +12,7 @@ import { DateRangeControls } from './components/common/DateRangeControls';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { AdSlot } from './components/ads/AdSlot';
 import { MobileDock } from './components/layout/MobileDock';
+import { PopupHost } from './components/notice/PopupHost';
 import { INVESTOR_CUM_ITEM_CODE, customCodeFromItem, isCustomMenuItem } from './constants/menu';
 
 import { InvestorCumulativeView } from './components/views/InvestorCumulativeView';
@@ -23,6 +24,8 @@ import { PolicyRatesView } from './components/views/PolicyRatesView';
 import { MacroSeriesGroupView } from './components/views/MacroSeriesGroupView';
 import { StockCandleView } from './components/views/StockCandleView';
 import { CustomIndicatorView } from './components/views/CustomIndicatorView';
+import { WhatIfView } from './components/fun/WhatIfView';
+import { VoteView } from './components/fun/VoteView';
 
 export default function App() {
   const { theme, toggleTheme } = useTheme();
@@ -71,6 +74,10 @@ export default function App() {
         />
       );
     }
+
+    // 재미 (TODO 053): 날짜 선택 줄 없이 자체 입력
+    if (activeCategory === 'FUN' && activeItemCode === 'WHAT_IF') return <WhatIfView />;
+    if (activeCategory === 'FUN' && activeItemCode === 'VOTE') return <VoteView />;
 
     if (activeCategory === 'INVESTOR') {
       if (activeItemCode === INVESTOR_CUM_ITEM_CODE) {
@@ -226,6 +233,8 @@ export default function App() {
               </div>
 
               <div className="space-y-3 sm:space-y-4 flex-1 min-w-0">
+                {/* 재미 화면(TODO 053)은 자체 입력이 있어 날짜 선택 줄을 숨김 */}
+                {activeCategory !== 'FUN' && (
                 <DateRangeControls
                   activeCategory={activeCategory}
                   activeItemCode={activeItemCode}
@@ -240,6 +249,7 @@ export default function App() {
                   onIntradayDateChange={setIntradayDate}
                   onRefresh={() => setRefreshKey((prev) => prev + 1)}
                 />
+                )}
 
                 <ErrorBoundary>
                   {renderView()}
@@ -274,10 +284,13 @@ export default function App() {
             currentItem={currentItem}
             currentCategoryMeta={currentCategoryMeta}
             currentCategorySubItems={currentCategorySubItems}
+            menuOrder={menuOrder}
             onSelectMenuItem={(cat, item, sym) => navigateTo(cat, item, sym)}
           />
         </main>
       </div>
+      {/* 공지 팝업 (TODO 056) */}
+      <PopupHost />
     </div>
   );
 }

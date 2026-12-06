@@ -88,6 +88,20 @@ export function routeMeta(nav: RouteNav, name?: string | null): RouteMeta {
         description: `${full} 미국 주식 주가를 TradingView 차트로 확인합니다.`,
       };
     }
+    case 'FUN':
+      if (item === 'WHAT_IF') {
+        return {
+          title: withSite('그때 샀더라면 계산기 · 코스피·나스닥·금·삼성전자 수익률'),
+          description: '그날 코스피·나스닥·S&P500·금·달러·국내 종목을 샀다면 지금 얼마일까? 수익률·연평균 수익률·최대 낙폭을 계산하고 금·달러·예금과 비교합니다.',
+        };
+      }
+      if (item === 'VOTE') {
+        return {
+          title: withSite('오늘의 오를까 내릴까 · 주식·지수 상승 하락 예측 투표'),
+          description: '하루 한 문제, 코스피·나스닥·S&P500·국내 종목이 다음 장에 오를지 내릴지 투표하고 적중률 순위를 확인합니다. 로그인 없이 닉네임으로 참여합니다.',
+        };
+      }
+      return { title: withSite(label), description: HOME_META.description };
     case 'CUSTOM':
       return {
         title: withSite(`${label} · 사용자 지표`),

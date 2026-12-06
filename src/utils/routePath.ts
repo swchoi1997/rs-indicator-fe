@@ -30,6 +30,7 @@ const CATEGORY_SLUGS: Record<string, string> = {
   STOCK: 'stock',
   STOCK_US: 'us',
   CUSTOM: 'custom',
+  FUN: 'fun',
 };
 const SLUG_TO_CATEGORY: Record<string, string> = Object.fromEntries(
   Object.entries(CATEGORY_SLUGS).map(([code, slug]) => [slug, code]),

@@ -88,3 +88,12 @@ describe('주소 읽기 (TODO 045)', () => {
     expect(parseLocation('/market/kosdaq', '')).toEqual({ category: 'MARKET', item: 'KOSDAQ', symbol: 'KOSDAQ' });
   });
 });
+
+describe('routePath: 재미 (TODO 053)', () => {
+  it("'/fun/what-if' ↔ FUN / WHAT_IF", () => {
+    expect(buildRoutePath({ category: 'FUN', item: 'WHAT_IF', symbol: 'WHAT_IF' })).toBe('/fun/what-if');
+    expect(parseRoutePath('/fun/what-if')).toEqual({ category: 'FUN', item: 'WHAT_IF', symbol: 'WHAT_IF' });
+    expect(buildRoutePath({ category: 'FUN', item: 'VOTE', symbol: 'VOTE' })).toBe('/fun/vote');
+    expect(parseRoutePath('/fun/vote')).toEqual({ category: 'FUN', item: 'VOTE', symbol: 'VOTE' });
+  });
+});

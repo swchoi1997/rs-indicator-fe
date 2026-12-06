@@ -39,22 +39,11 @@ export function splitTrackedStocks(trackedStocks: TrackedStock[]): { domestic: S
 }
 
 /**
- * 사이드바 순서 그대로: 메뉴 트리 카테고리(관심 종목 카테고리 제외, 사용자 지표는 항목이 있을 때만) → 관심 종목 국내 → 미국.
- * 숨긴 항목은 메뉴 트리에 이미 없음. 트리가 비면 고정 목록.
+ * 사이드바 순서 그대로: 메뉴 트리 카테고리 순서(DB display_order)를 따르고, 관심 종목 카테고리 자리에 국내 → 미국 종목을 넣는다.
+ * 트리에 관심 종목 카테고리가 없으면 맨 뒤. 사용자 지표는 항목이 있을 때만. 숨긴 항목은 메뉴 트리에 이미 없음. 트리가 비면 고정 목록.
  */
 export function buildMenuOrder(categories: MenuCategory[], trackedStocks: TrackedStock[]): FlatMenuItem[] {
   if (categories.length === 0) return ORDERED_MENU_ITEMS;
-  const items: FlatMenuItem[] = categories
-    .filter((cat) => cat.category_code !== 'STOCK')
-    .filter((cat) => cat.category_code !== 'CUSTOM' || (cat.items?.length ?? 0) > 0)
-    .flatMap((cat) =>
-      (cat.items ?? []).map((it) => ({
-        categoryCode: cat.category_code,
-        itemCode: it.item_code,
-        symbol: it.target_symbol || it.item_code,
-        title: `${cat.category_name} > ${it.item_name}`,
-      }))
-    );
   const { domestic, us } = splitTrackedStocks(trackedStocks);
   const stockItem = (categoryCode: string, label: string) => (s: StockMenuEntry): FlatMenuItem => ({
     categoryCode,
@@ -62,5 +51,19 @@ export function buildMenuOrder(categories: MenuCategory[], trackedStocks: Tracke
     symbol: s.target_symbol || s.item_code,
     title: `${label} > ${s.item_name}`,
   });
-  return [...items, ...domestic.map(stockItem('STOCK', '관심 종목 (국내)')), ...us.map(stockItem('STOCK_US', '관심 종목 (미국)'))];
+  const stockItems = [...domestic.map(stockItem('STOCK', '관심 종목 (국내)')), ...us.map(stockItem('STOCK_US', '관심 종목 (미국)'))];
+  const hasStockCategory = categories.some((cat) => cat.category_code === 'STOCK');
+  const items: FlatMenuItem[] = categories
+    .filter((cat) => cat.category_code !== 'CUSTOM' || (cat.items?.length ?? 0) > 0)
+    .flatMap((cat) =>
+      cat.category_code === 'STOCK'
+        ? stockItems
+        : (cat.items ?? []).map((it) => ({
+            categoryCode: cat.category_code,
+            itemCode: it.item_code,
+            symbol: it.target_symbol || it.item_code,
+            title: `${cat.category_name} > ${it.item_name}`,
+          }))
+    );
+  return hasStockCategory ? items : [...items, ...stockItems];
 }

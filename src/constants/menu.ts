@@ -1,4 +1,4 @@
-import { Users, Globe, TrendingUp, Layers, Activity, Sparkles } from 'lucide-react';
+import { Users, Globe, TrendingUp, Layers, Activity, Sparkles, Gamepad2 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { FlatMenuItem, MenuCategory } from '../types';
 
@@ -34,6 +34,7 @@ const CATEGORY_META: Record<string, CategoryMeta> = {
   STOCK: { name: '관심 종목', icon: Layers, desc: '국내외 핵심 주도 종목' },
   STOCK_US: { name: '관심 종목', icon: Layers, desc: '국내외 핵심 주도 종목' },
   CUSTOM: { name: '사용자 지표', icon: Sparkles, desc: '기존 데이터를 묶어 만든 지표' },
+  FUN: { name: '재미', icon: Gamepad2, desc: '계산기·투표 같은 재미 기능' },
 };
 
 export const getCategoryMeta = (categoryCode: string): CategoryMeta =>
@@ -71,6 +72,10 @@ export const ORDERED_MENU_ITEMS: FlatMenuItem[] = [
   { categoryCode: 'STOCK_US', itemCode: 'ORCL', symbol: 'ORCL', title: '관심 종목 (미국) > 오라클 (ORCL)' },
   // 관심 종목 밖 미국 종목을 찾아 TradingView 차트로 보기 (TODO 029). 주소 symbol = '시장:티커' (예: NASDAQ:AAPL)
   { categoryCode: 'STOCK_US', itemCode: US_OTHER_ITEM, symbol: US_OTHER_ITEM, title: '관심 종목 (미국) > 다른 종목 보기' },
+
+  // 재미 (TODO 053)
+  { categoryCode: 'FUN', itemCode: 'WHAT_IF', symbol: 'WHAT_IF', title: '재미 > 그때 샀더라면' },
+  { categoryCode: 'FUN', itemCode: 'VOTE', symbol: 'VOTE', title: '재미 > 오늘의 투표' },
 ];
 
 export const DEFAULT_MENU_STRUCTURE: MenuCategory[] = [
@@ -116,6 +121,18 @@ export const DEFAULT_MENU_STRUCTURE: MenuCategory[] = [
       { id: 4, category_code: 'MARKET', item_code: 'KOSDAQ', item_name: '코스닥 (KOSDAQ)', target_type: 'INDEX', target_symbol: 'KOSDAQ', route_path: '/market/kosdaq', display_order: 2, is_active: true },
       { id: 5, category_code: 'MARKET', item_code: 'NASDAQ', item_name: '나스닥 (NASDAQ)', target_type: 'INDEX', target_symbol: '^IXIC', route_path: '/market/nasdaq', display_order: 3, is_active: true },
       { id: 6, category_code: 'MARKET', item_code: 'S&P500', item_name: 'S&P500', target_type: 'INDEX', target_symbol: '^GSPC', route_path: '/market/sp500', display_order: 4, is_active: true },
+    ],
+  },
+  {
+    id: 6,
+    category_code: 'FUN',
+    category_name: '재미',
+    icon: 'gamepad',
+    display_order: 6,
+    is_active: true,
+    items: [
+      { id: 60, category_code: 'FUN', item_code: 'WHAT_IF', item_name: '그때 샀더라면', target_type: 'FUN_WHAT_IF', target_symbol: 'WHAT_IF', route_path: '/fun/what-if', display_order: 1, is_active: true },
+      { id: 61, category_code: 'FUN', item_code: 'VOTE', item_name: '오늘의 투표', target_type: 'FUN_VOTE', target_symbol: 'VOTE', route_path: '/fun/vote', display_order: 2, is_active: true },
     ],
   },
 ];

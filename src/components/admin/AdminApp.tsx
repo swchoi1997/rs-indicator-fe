@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, Database, LayoutList, LogOut, Moon, Settings2, Sparkles, Sun } from 'lucide-react';
+import { ArrowLeft, Database, LayoutList, LogOut, Megaphone, Moon, Settings2, Sparkles, Sun, Vote } from 'lucide-react';
 import { adminMe, isUnauthorizedError, setAdminToken } from '../../api/client';
 import { useTheme } from '../../hooks/useTheme';
 import { LoadingSpinner } from '../common/LoadingSpinner';
 import { AdminLogin } from './AdminLogin';
 import { CustomIndicatorAdmin } from './CustomIndicatorAdmin';
 import { MenuAdmin } from './MenuAdmin';
+import { NoticeAdmin } from './NoticeAdmin';
+import { VoteScheduleAdmin } from './VoteScheduleAdmin';
 import { CollectionAdmin } from './collection/CollectionAdmin';
 import { resolveAdminHash, type CollectionTab } from './adminHash';
 
@@ -35,6 +37,8 @@ const NAV_ITEMS = [
   { key: 'custom', label: '사용자 지표', icon: Sparkles },
   { key: 'menu', label: '메뉴 편집', icon: LayoutList },
   { key: 'collect', label: '데이터 수집', icon: Database },
+  { key: 'notice', label: '공지', icon: Megaphone },
+  { key: 'vote', label: '투표', icon: Vote },
 ] as const;
 
 type SectionKey = (typeof NAV_ITEMS)[number]['key'];
@@ -200,6 +204,8 @@ export default function AdminApp() {
           {section === 'custom' && <CustomIndicatorAdmin theme={theme} onUnauthorized={handleUnauthorized} />}
           {section === 'menu' && <MenuAdmin onUnauthorized={handleUnauthorized} focusKey={focusKey} />}
           {section === 'collect' && <CollectionAdmin onUnauthorized={handleUnauthorized} focusKey={focusKey} tab={collectTab} onTabChange={setCollectTab} />}
+          {section === 'notice' && <NoticeAdmin onUnauthorized={handleUnauthorized} />}
+          {section === 'vote' && <VoteScheduleAdmin onUnauthorized={handleUnauthorized} />}
         </main>
       </div>
     </div>
