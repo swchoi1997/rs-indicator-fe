@@ -1,0 +1,151 @@
+// 경로별 검색·공유용 제목과 설명 (TODO 050, 순수 함수)
+// 빌드 때 페이지별 HTML 을 만드는 vite.config.ts(seoPages)와, 화면 이동 때 head 를 바꾸는 useDocumentMeta 가 같이 씀
+import type { RouteNav } from '../utils/routePath.ts';
+
+export const SITE_NAME = 'Indicator Tracker';
+export const SITE_ORIGIN = 'https://www.rsindicatortracker.xyz';
+export const OG_IMAGE_PATH = '/og-default.png';
+export const PRIVACY_PATH = '/privacy';
+
+export interface RouteMeta {
+  title: string;
+  description: string;
+}
+
+const HOME_META: RouteMeta = {
+  title: `${SITE_NAME} · 국내외 지수·수급·거시지표 대시보드`,
+  description:
+    '코스피·코스닥·나스닥 지수, 외국인·기관·개인 수급, 금리·환율·원자재 거시지표와 관심 종목 시세를 한 화면에서 확인하는 무료 대시보드입니다.',
+};
+
+const withSite = (title: string) => `${title} · ${SITE_NAME}`;
+
+/** 메뉴 제목 '카테고리 > 이름' 에서 이름만 (없으면 null) */
+export function menuItemName(menuTitle: string | null | undefined): string | null {
+  if (!menuTitle) return null;
+  const parts = menuTitle.split(' > ');
+  const name = parts[parts.length - 1].trim();
+  return name.length > 0 ? name : null;
+}
+
+/** '삼성전자 (005930)' → '삼성전자' (코드 꼬리가 없으면 그대로) */
+const stripCode = (name: string, code: string): string => {
+  const suffix = ` (${code})`;
+  return name.endsWith(suffix) ? name.slice(0, -suffix.length) : name;
+};
+
+/**
+ * 화면 → 제목·설명. name 은 메뉴에 보이는 이름 (모르면 항목 코드로 대신함)
+ */
+export function routeMeta(nav: RouteNav, name?: string | null): RouteMeta {
+  const { category, item } = nav;
+  if (category === 'HOME') {
+    if (item === 'SUMMARY') {
+      return {
+        title: withSite('전체 요약'),
+        description: '주요 지수, 기준금리, 수급, 관심 종목 등락을 한 화면에 모은 시장 요약입니다.',
+      };
+    }
+    return HOME_META;
+  }
+
+  const label = name?.trim() || item;
+  switch (category) {
+    case 'INVESTOR':
+      return {
+        title: withSite(`${label} · 투자자별 수급`),
+        description: `코스피·코스닥 외국인·개인·기관·연기금 순매수 동향(${label})을 차트로 확인합니다.`,
+      };
+    case 'MACRO':
+      return {
+        title: withSite(`${label} 차트`),
+        description: `${label} 추이를 차트로 확인합니다. 금리·환율·원자재·물가 등 주요 거시지표를 매일 수집합니다.`,
+      };
+    case 'MARKET':
+      return {
+        title: withSite(`${label} 지수 차트`),
+        description: `${label} 지수 일봉·주봉 캔들 차트와 이동평균선·볼린저밴드·일목균형표를 확인합니다.`,
+      };
+    case 'STOCK': {
+      const stock = stripCode(label, item);
+      const full = stock === item ? item : `${stock}(${item})`;
+      return {
+        title: withSite(`${full} 주가·수급`),
+        description: `${full} 주가 차트와 외국인·기관·개인 순매수, 프로그램 매매, 공매도, 신용잔고, 대차 데이터를 확인합니다.`,
+      };
+    }
+    case 'STOCK_US': {
+      if (item === 'US_OTHER') {
+        return {
+          title: withSite('미국 주식 종목 찾기'),
+          description: '미국 상장 종목을 검색해 TradingView 차트로 확인합니다.',
+        };
+      }
+      const stock = stripCode(label, item);
+      const full = stock === item ? item : `${stock}(${item})`;
+      return {
+        title: withSite(`${full} 주가 차트`),
+        description: `${full} 미국 주식 주가를 TradingView 차트로 확인합니다.`,
+      };
+    }
+    case 'CUSTOM':
+      return {
+        title: withSite(`${label} · 사용자 지표`),
+        description: `수집한 지표를 조합해 계산한 사용자 지표 ${label}의 추이를 확인합니다.`,
+      };
+    default:
+      return {
+        title: withSite(label),
+        description: HOME_META.description,
+      };
+  }
+}
+
+export const PRIVACY_META: RouteMeta = {
+  title: withSite('개인정보 처리방침'),
+  description: `${SITE_NAME} 개인정보 처리방침입니다.`,
+};
+
+/** 절대 주소 (경로는 '/' 로 시작) */
+export const absoluteUrl = (path: string): string => `${SITE_ORIGIN}${path}`;
+
+const escapeAttr = (value: string): string =>
+  value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+const escapeText = (value: string): string =>
+  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/**
+ * index.html 의 head 태그 값을 이 경로 것으로 바꿈 (빌드 때 페이지별 HTML 만들기).
+ * index.html 에 같은 태그가 미리 있어야 함 (title, description, canonical, og:*, twitter:*)
+ */
+export function applyMetaToHtml(html: string, meta: RouteMeta, path: string): string {
+  const url = escapeAttr(absoluteUrl(path));
+  const title = escapeAttr(meta.title);
+  const description = escapeAttr(meta.description);
+  const setContent = (source: string, attr: 'name' | 'property', key: string, value: string) =>
+    source.replace(new RegExp(`(<meta ${attr}="${key}" content=")[^"]*(")`), `$1${value}$2`);
+
+  let out = html.replace(/<title>[^<]*<\/title>/, `<title>${escapeText(meta.title)}</title>`);
+  out = out.replace(/(<link rel="canonical" href=")[^"]*(")/, `$1${url}$2`);
+  out = setContent(out, 'name', 'description', description);
+  out = setContent(out, 'property', 'og:title', title);
+  out = setContent(out, 'property', 'og:description', description);
+  out = setContent(out, 'property', 'og:url', url);
+  out = setContent(out, 'name', 'twitter:title', title);
+  out = setContent(out, 'name', 'twitter:description', description);
+  return out;
+}
+
+/** sitemap.xml 내용 (경로 목록, lastmod = YYYY-MM-DD) */
+export function buildSitemap(paths: string[], lastmod: string): string {
+  const urls = paths
+    .map((p) => `  <url><loc>${escapeText(absoluteUrl(p))}</loc><lastmod>${lastmod}</lastmod></url>`)
+    .join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+}
+
+/** robots.txt 내용 (관리자 주소는 비밀이라 적지 않음, 관리자 화면은 자체 noindex) */
+export function buildRobotsTxt(): string {
+  return `User-agent: *\nAllow: /\n\nSitemap: ${absoluteUrl('/sitemap.xml')}\n`;
+}
