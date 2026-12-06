@@ -139,9 +139,10 @@ export function MobileDock({
       ref={rootRef}
       className="lg:hidden fixed inset-x-0 bottom-0 z-40 pointer-events-none flex flex-col items-center gap-2 px-3 pb-[calc(12px+env(safe-area-inset-bottom))]"
     >
-      {/* 위 알약: 지표 이전 / 지표명(세부 지표 시트) / 다음 (개별 지표 화면에서만) */}
+      {/* 위 알약: 지표 이전 / 지표명(세부 지표 시트) / 다음 (개별 지표 화면에서만)
+          지표명 길이와 상관없이 폭을 고정해 좌우 화살표 자리가 움직이지 않게 함 (긴 이름은 말줄임) */}
       {activeCategory !== 'HOME' && (
-        <div className="pointer-events-auto max-w-full h-10 flex items-center rounded-pill border border-hairline bg-surface/90 backdrop-blur-md shadow-float transition-colors">
+        <div className="pointer-events-auto w-72 max-w-full h-10 flex items-center rounded-pill border border-hairline bg-surface/90 backdrop-blur-md shadow-float transition-colors">
           <button
             disabled={!hasPrev}
             onClick={() => prevItem && onSelectMenuItem(prevItem.categoryCode, prevItem.itemCode, prevItem.symbol)}
@@ -156,7 +157,7 @@ export function MobileDock({
 
           <button
             onClick={() => setIsSubMenuOpen((prev) => !prev)}
-            className="min-w-0 h-10 flex items-center gap-1.5 px-2 rounded-pill text-ink hover:bg-surface-soft active:scale-[0.98] transition cursor-pointer"
+            className="flex-1 min-w-0 h-10 flex items-center justify-center gap-1.5 px-2 rounded-pill text-ink hover:bg-surface-soft active:scale-[0.98] transition cursor-pointer"
             title={`${currentCategoryMeta.name} 세부 지표 목록 열기`}
             aria-expanded={isSubMenuOpen}
           >
