@@ -4,6 +4,9 @@ import './index.css'
 import App from './App.tsx'
 import { LoadingSpinner } from './components/common/LoadingSpinner'
 import { PrivacyPolicy } from './components/PrivacyPolicy'
+import { InfoPage } from './components/content/InfoPage'
+import { ABOUT_DOC, ABOUT_PATH, GUIDE_DOC, GUIDE_PATH } from './content/sitePages'
+import type { ContentDoc } from './content/indicatorDocs'
 import { isAdminPath, isLegacyAdminPath } from './utils/adminPath'
 import { parseLocation } from './utils/routePath'
 
@@ -14,6 +17,13 @@ const AdminApp = lazy(() => import('./components/admin/AdminApp'))
 // 개인정보 처리방침 (TODO 035): /privacy (Vercel rewrite 로 index.html 이 서빙됨)
 const isPrivacyPath = (pathname: string) => /^\/privacy\/?$/.test(pathname)
 
+// 글 위주 페이지 (TODO 061): /about, /guide
+const INFO_PAGES: Record<string, ContentDoc> = { [ABOUT_PATH]: ABOUT_DOC, [GUIDE_PATH]: GUIDE_DOC }
+const infoPathOf = (pathname: string): string | null => {
+  const path = pathname.replace(/\/+$/, '')
+  return Object.hasOwn(INFO_PAGES, path) ? path : null
+}
+
 const addRobotsMeta = (content: string) => {
   const meta = document.createElement('meta')
   meta.name = 'robots'
@@ -23,7 +33,7 @@ const addRobotsMeta = (content: string) => {
 
 // 알 수 없는 주소 (TODO 050): 화면은 홈으로 열리지만 그 주소는 검색엔진에 색인되지 않게
 const isUnknownPath = ({ pathname, search }: Location) =>
-  pathname !== '/' && !isPrivacyPath(pathname) && parseLocation(pathname, search) === null
+  pathname !== '/' && !isPrivacyPath(pathname) && infoPathOf(pathname) === null && parseLocation(pathname, search) === null
 
 const render = (admin: boolean) => {
   if (admin) {
@@ -32,6 +42,7 @@ const render = (admin: boolean) => {
   } else if (isUnknownPath(window.location)) {
     addRobotsMeta('noindex')
   }
+  const infoPath = infoPathOf(window.location.pathname)
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       {admin ? (
@@ -40,6 +51,8 @@ const render = (admin: boolean) => {
         </Suspense>
       ) : isPrivacyPath(window.location.pathname) ? (
         <PrivacyPolicy />
+      ) : infoPath ? (
+        <InfoPage doc={INFO_PAGES[infoPath]} path={infoPath} />
       ) : (
         <App />
       )}

@@ -11,6 +11,7 @@ import { HomePage } from './components/home/HomePage';
 import { DateRangeControls } from './components/common/DateRangeControls';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { AdSlot } from './components/ads/AdSlot';
+import { IndicatorDoc } from './components/content/IndicatorDoc';
 import { MobileDock } from './components/layout/MobileDock';
 import { PopupHost } from './components/notice/PopupHost';
 import { INVESTOR_CUM_ITEM_CODE, customCodeFromItem, isCustomMenuItem } from './constants/menu';
@@ -214,6 +215,10 @@ export default function App() {
                 theme={theme}
                 initialView={activeItemCode === 'SUMMARY' ? 'SUMMARY' : 'CHOICE'}
               />
+              {/* 화면 설명 (TODO 061): 차트를 가리지 않게 내용 아래에 */}
+              <div className="w-full max-w-[1400px] mx-auto">
+                <IndicatorDoc category="HOME" itemCode={activeItemCode} />
+              </div>
               {/* 홈 맨 아래 광고 (TODO 035). 오류가 나면 ErrorBoundary 가 함께 숨김 */}
               <AdSlot key={`home:${activeItemCode}`} place="home" />
             </ErrorBoundary>
@@ -253,6 +258,8 @@ export default function App() {
 
                 <ErrorBoundary>
                   {renderView()}
+                  {/* 지표 설명 (TODO 061): 차트를 가리지 않게 화면 내용 아래, 광고 앞에 */}
+                  <IndicatorDoc category={activeCategory} itemCode={activeItemCode} menuTitle={currentItem?.title} />
                   {/* 지표 화면 아래 광고 (TODO 035): 화면을 바꾸면 key 가 바뀌어 새 광고 요청 */}
                   <AdSlot key={`view:${activeCategory}:${activeItemCode}:${targetSymbol}`} place="view" />
                 </ErrorBoundary>

@@ -120,6 +120,17 @@ export const PRIVACY_META: RouteMeta = {
   description: `${SITE_NAME} 개인정보 처리방침입니다.`,
 };
 
+// 글 위주 페이지 (TODO 061)
+export const ABOUT_META: RouteMeta = {
+  title: withSite('사이트 소개'),
+  description: `${SITE_NAME}가 무엇을 보여 주는지, 데이터는 어디서 오는지, 이용 시 유의사항을 안내합니다.`,
+};
+
+export const GUIDE_META: RouteMeta = {
+  title: withSite('이용 가이드와 용어집'),
+  description: '대시보드 사용법과 캔들·이동평균선·수급·기준금리·국채 금리·환율 등 시장 용어를 쉽게 정리했습니다.',
+};
+
 /** 절대 주소 (경로는 '/' 로 시작) */
 export const absoluteUrl = (path: string): string => `${SITE_ORIGIN}${path}`;
 
