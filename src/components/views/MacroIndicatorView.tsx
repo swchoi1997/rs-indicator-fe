@@ -1,8 +1,7 @@
 import React, { useCallback, useMemo } from 'react';
-import dayjs from 'dayjs';
 import { getMacroIndicators } from '../../api/client';
 import type { MacroIndicatorItem, PeriodType, ThemeMode } from '../../types';
-import { toInputDate, formatUpdateTime } from '../../utils/formatters';
+import { formatUpdateTime } from '../../utils/formatters';
 import { getSyncBadgeText } from '../../constants/menu';
 import { SyncInfoButton } from '../common/SyncInfoButton';
 import { MacroCandleChart } from '../charts/MacroCandleChart';
@@ -27,7 +26,6 @@ interface MacroIndicatorViewProps {
   endDate: string;
   periodType: PeriodType;
   onPeriodTypeChange: (val: PeriodType) => void;
-  onStartDateChange: (val: string) => void;
   theme: ThemeMode;
   refreshKey?: number;
 }
@@ -39,7 +37,6 @@ export const MacroIndicatorView: React.FC<MacroIndicatorViewProps> = ({
   endDate,
   periodType,
   onPeriodTypeChange,
-  onStartDateChange,
   theme,
   refreshKey,
 }) => {
@@ -86,17 +83,6 @@ export const MacroIndicatorView: React.FC<MacroIndicatorViewProps> = ({
       };
     });
   }, [data]);
-
-  // 월봉은 1년 범위면 봉이 12개뿐이라, 조회 기간이 5년보다 짧으면 5년으로 넓힘
-  const handlePeriodSelect = (val: PeriodType) => {
-    onPeriodTypeChange(val);
-    if (val === 'M') {
-      const minStart = dayjs(toInputDate(endDate)).subtract(5, 'year').format('YYYYMMDD');
-      if (startDate > minStart) {
-        onStartDateChange(minStart);
-      }
-    }
-  };
 
   if (isInitialLoading) {
     return <LoadingSpinner message="거시 경제 데이터를 불러오는 중입니다..." />;
@@ -197,7 +183,7 @@ export const MacroIndicatorView: React.FC<MacroIndicatorViewProps> = ({
           theme={theme}
           formatValue={customFormat}
           toolbarStart={
-            <PeriodSwitch options={PERIOD_OPTIONS} value={periodType} onChange={handlePeriodSelect} />
+            <PeriodSwitch options={PERIOD_OPTIONS} value={periodType} onChange={onPeriodTypeChange} />
           }
         />
       </div>

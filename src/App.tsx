@@ -128,7 +128,6 @@ export default function App() {
           endDate={endDate}
           periodType={periodType}
           onPeriodTypeChange={changePeriodType}
-          onStartDateChange={setStartDate}
           theme={theme}
           refreshKey={refreshKey}
         />

@@ -204,7 +204,7 @@ export function useNavigation(menuItems: FlatMenuItem[] = ORDERED_MENU_ITEMS) {
     activeCategory === 'STOCK_US' ||
     activeCategory === 'CUSTOM' ||
     isCustomMenuItem(activeItemCode);
-  // 주봉에서 나갈 때 원래 기간으로 되돌리려고 넓힌 기록을 둠 (TODO 047)
+  // 주봉·월봉에서 나갈 때 원래 기간으로 되돌리려고 넓힌 기록을 둠 (TODO 047, 046)
   const widenedRef = useRef<WidenedRange | null>(null);
   const changePeriodType = useCallback(
     (next: PeriodType) => {
