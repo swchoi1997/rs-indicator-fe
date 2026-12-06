@@ -32,6 +32,7 @@ import '../tests/mobile-dock.test.ts';
 import '../tests/period-range.test.ts';
 import '../tests/route-path.test.ts';
 import '../tests/route-meta.test.ts';
+import '../tests/content-docs.test.ts';
 import '../tests/markdown.test.ts';
 import '../tests/notice-storage.test.ts';
 import '../tests/what-if-model.test.ts';

@@ -26,6 +26,14 @@ import {
   US_OTHER_ITEM,
 } from '../constants/menu';
 import { splitTrackedStocks } from '../constants/menuOrder';
+import { ABOUT_PATH, GUIDE_PATH } from '../content/sitePages';
+
+// 사이드바 맨 아래 사이트 링크 (TODO 035, 061)
+const SITE_LINKS = [
+  { href: ABOUT_PATH, label: '사이트 소개' },
+  { href: GUIDE_PATH, label: '이용 가이드' },
+  { href: '/privacy', label: '개인정보 처리방침' },
+];
 
 interface SidebarProps {
   activeCategory: string;
@@ -384,13 +392,18 @@ export function Sidebar({
             )}
           </button>
         </div>
-        {/* 개인정보 처리방침 (TODO 035). 모바일 메뉴도 같은 내용을 씀 */}
-        <a
-          href="/privacy"
-          className="mt-1 flex items-center min-h-11 lg:min-h-0 lg:py-1 text-[11px] text-muted hover:text-ink transition-colors"
-        >
-          개인정보 처리방침
-        </a>
+        {/* 사이트 소개·이용 가이드 (TODO 061), 개인정보 처리방침 (TODO 035). 모바일 메뉴도 같은 내용을 씀 */}
+        <div className="mt-1 flex flex-wrap items-center gap-x-3">
+          {SITE_LINKS.map((link) => (
+            <a
+              key={link.href}
+              href={link.href}
+              className="flex items-center min-h-11 lg:min-h-0 lg:py-1 text-[11px] text-muted hover:text-ink transition-colors"
+            >
+              {link.label}
+            </a>
+          ))}
+        </div>
       </div>
     </>
   );
