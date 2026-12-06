@@ -102,7 +102,7 @@ export const PolicyRateBoard: React.FC<PolicyRateBoardProps> = ({
             onClick={() => onToggle(c.code)}
             aria-pressed={isSelected}
             title={isSelected ? `${c.shortName} 차트에서 숨기기` : `${c.shortName} 차트에 표시`}
-            className={`p-2 sm:p-3 rounded-input border text-left transition cursor-pointer active:scale-[0.99] ${
+            className={`min-h-11 px-2 py-1.5 sm:p-3 rounded-input border text-left transition cursor-pointer active:scale-[0.99] ${
               isSelected
                 ? 'bg-surface border-hairline hover:border-ink'
                 : 'bg-surface-soft border-hairline-soft opacity-55 hover:opacity-100'
@@ -111,14 +111,17 @@ export const PolicyRateBoard: React.FC<PolicyRateBoardProps> = ({
             <div className="flex items-center gap-1.5 min-w-0">
               <LineSwatch country={c} theme={theme} active={isSelected} />
               <span className="font-mono text-[11px] font-bold text-muted">{c.isoCode}</span>
-              {/* 모바일은 국가명·중앙은행 생략 (카드를 작게 유지) */}
+              {/* 모바일은 국가명·중앙은행 생략, 금리를 같은 줄 오른쪽에 (카드를 두 줄로 유지, TODO 051) */}
               <span className="hidden sm:inline text-xs font-semibold text-ink truncate">{c.shortName}</span>
               <span className="hidden sm:inline text-[11px] text-muted ml-auto shrink-0">{c.bank}</span>
+              <span className="sm:hidden ml-auto text-sm font-bold text-ink font-mono num leading-tight">
+                {rateVal !== undefined ? `${rateVal.toFixed(2)}%` : '-'}
+              </span>
             </div>
-            <div className="mt-1 sm:mt-1.5 text-base sm:text-xl font-bold text-ink font-mono num leading-tight">
+            <div className="hidden sm:block mt-1.5 text-xl font-bold text-ink font-mono num leading-tight">
               {rateVal !== undefined ? `${rateVal.toFixed(2)}%` : '-'}
             </div>
-            <div className="mt-0.5 text-[11px] text-muted truncate">
+            <div className="mt-0.5 text-[11px] text-muted truncate max-sm:text-right">
               {change ? (
                 <>
                   <span className="font-mono num text-ink">
@@ -126,7 +129,8 @@ export const PolicyRateBoard: React.FC<PolicyRateBoardProps> = ({
                     {Math.abs(change.delta).toFixed(2)}
                     <span className="hidden sm:inline">%p</span>
                   </span>
-                  <span className="font-mono num"> · {change.date.slice(2, 4)}.{change.date.slice(4, 6)}</span>
+                  {/* 변경 날짜는 PC만 (모바일은 카드 높이를 줄이려고 생략) */}
+                  <span className="hidden sm:inline font-mono num"> · {change.date.slice(2, 4)}.{change.date.slice(4, 6)}</span>
                 </>
               ) : (
                 <>
