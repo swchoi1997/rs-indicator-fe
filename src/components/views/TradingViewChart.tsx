@@ -1,10 +1,11 @@
 // 미국 관심 종목 차트 (TODO 025, 026): TradingView Advanced Real-Time Chart 위젯 + 차트 바로 위 한 줄 도구모음(브라우저에 기억)
 // - 주기·모양: 붙어 있는 선택 스위치 (하나만 선택, 국내 차트의 일봉/주봉 스위치와 같은 모양)
-// - 보조지표: '보조지표 N' 버튼 → 체크박스 목록, 닫거나 적용할 때 한 번만 차트에 반영 (지표마다 위젯을 다시 그리지 않게)
+// - 보조지표: '보조지표 N' 버튼 → 체크박스 목록, 체크하면 바로 차트에 반영 (TODO 049, 연달아 누르면 마지막에 한 번만 다시 그림)
 // 위젯은 TradingView 데이터(미국 주식 지연 시세)만 보여 주고, TradingView 표기는 약관대로 항상 둠
 import React, { useEffect, useRef, useState } from 'react';
 import { Activity, ChartArea, ChartCandlestick, ChartLine, ChevronDown, ExternalLink, RotateCcw, type LucideIcon } from 'lucide-react';
 import type { ThemeMode } from '../../types';
+import { useIsMobile } from '../../hooks/useIsMobile';
 import {
   CHART_PREFS_KEY,
   DEFAULT_PREFS,
@@ -35,14 +36,15 @@ const STYLE_ICON: Record<string, LucideIcon> = { candles: ChartCandlestick, line
 const FOCUS = 'outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0075de]';
 
 // 붙어 있는 선택 스위치: 하나만 고름 (모바일은 누르기 쉽게 44px). 다크에서는 강조색이 배경과 비슷해 색을 뒤집어 대비 확보
-function Segmented<T extends string>({ label, options, value, onChange }: {
+function Segmented<T extends string>({ label, options, value, onChange, className = '' }: {
   label: string;
   options: readonly { key: T; label: string }[];
   value: T;
   onChange: (v: T) => void;
+  className?: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex items-center bg-surface-soft p-0.5 rounded-pill border border-hairline shrink-0">
+    <div role="radiogroup" aria-label={label} className={`flex items-center bg-surface-soft p-0.5 rounded-pill border border-hairline shrink-0 ${className}`}>
       {options.map((o) => {
         const on = o.key === value;
         const Icon = STYLE_ICON[o.key];
@@ -66,9 +68,22 @@ function Segmented<T extends string>({ label, options, value, onChange }: {
   );
 }
 
-// 보조지표 목록: 고르는 동안은 초안만 바꾸고, '적용'·바깥 누르기·Esc 로 닫을 때 한 번 반영
-const StudiesMenu: React.FC<{ value: StudyKey[]; onApply: (next: StudyKey[]) => void }> = ({ value, onApply }) => {
-  const [open, setOpen] = useState(false);
+// 보조지표 목록: 체크하면 잠깐 뒤 바로 반영 (TODO 049). 연달아 누르면 마지막 상태로 한 번만 위젯을 다시 그림.
+// '닫기'·바깥 누르기·Esc 로 닫을 때 아직 반영 안 된 변경이 있으면 바로 반영
+const STUDY_APPLY_DELAY_MS = 400;
+
+const StudiesMenu: React.FC<{
+  value: StudyKey[];
+  onApply: (next: StudyKey[]) => void;
+  // 열림 상태를 부모에 알림 (열린 동안 차트 위에 탭 받는 막을 깔기 위해, TODO 048)
+  onOpenChange?: (open: boolean) => void;
+  className?: string;
+}> = ({ value, onApply, onOpenChange, className = '' }) => {
+  const [open, setOpenState] = useState(false);
+  const setOpen = (next: boolean) => {
+    setOpenState(next);
+    onOpenChange?.(next);
+  };
   const [draft, setDraft] = useState<StudyKey[]>(value);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -85,36 +100,76 @@ const StudiesMenu: React.FC<{ value: StudyKey[]; onApply: (next: StudyKey[]) => 
     setBoth(value);
     setOpen(true);
   };
-  const closeRef = useRef<() => void>(() => undefined);
-  closeRef.current = () => {
-    setOpen(false);
+  // 체크 후 반영까지 기다리는 시간 (연달아 누를 때 위젯을 매번 다시 그리지 않게)
+  const applyTimerRef = useRef<number | undefined>(undefined);
+  const applyRef = useRef<() => void>(() => undefined);
+  applyRef.current = () => {
+    window.clearTimeout(applyTimerRef.current);
     const next = draftRef.current;
     const cur = valueRef.current;
     if (next.length !== cur.length || next.some((k) => !cur.includes(k))) onApply(next);
+  };
+  useEffect(() => () => window.clearTimeout(applyTimerRef.current), []);
+  const closeRef = useRef<() => void>(() => undefined);
+  closeRef.current = () => {
+    setOpen(false);
+    applyRef.current();
     triggerRef.current?.focus();
   };
 
+  // 바깥 누르기·Esc·차트(iframe) 누르기로 닫고 적용 (TODO 041)
+  // - pointerdown: 아이폰 Safari는 누를 수 없는 빈 곳을 탭하면 mousedown 을 보내지 않음
+  // - blur: TradingView iframe 안을 누르면 우리 문서로 이벤트가 오지 않고 창 포커스만 iframe 으로 넘어감
   useEffect(() => {
     if (!open) return;
     firstRef.current?.focus();
-    const onDown = (e: MouseEvent) => {
-      if (e.target instanceof Node && rootRef.current && !rootRef.current.contains(e.target)) closeRef.current();
+    const onDown = (e: PointerEvent) => {
+      if (!(e.target instanceof Node) || !rootRef.current || rootRef.current.contains(e.target)) return;
+      // 닫으며 적용하면 '기본값' 버튼 등이 손가락 아래에 새로 생길 수 있음 (TODO 048).
+      // 터치 뒤 브라우저가 이어 보내는 클릭이 그 새 요소에 떨어지면 무시 (누르기 시작할 때 있던 요소는 그대로 동작)
+      const under = document.elementsFromPoint(e.clientX, e.clientY);
+      const swallowGhostClick = (ce: MouseEvent) => {
+        if (ce.target instanceof Element && !under.includes(ce.target)) {
+          ce.preventDefault();
+          ce.stopPropagation();
+        }
+        stopWatching();
+      };
+      const stopWatching = () => {
+        window.clearTimeout(timer);
+        document.removeEventListener('click', swallowGhostClick, true);
+      };
+      const timer = window.setTimeout(stopWatching, 1000);
+      document.addEventListener('click', swallowGhostClick, true);
+      closeRef.current();
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') closeRef.current();
     };
-    document.addEventListener('mousedown', onDown);
+    const onBlur = () => {
+      // blur 직후에야 activeElement 가 iframe 으로 바뀜
+      window.setTimeout(() => {
+        if (document.activeElement instanceof HTMLIFrameElement) closeRef.current();
+      }, 0);
+    };
+    document.addEventListener('pointerdown', onDown);
     document.addEventListener('keydown', onKey);
+    window.addEventListener('blur', onBlur);
     return () => {
-      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('pointerdown', onDown);
       document.removeEventListener('keydown', onKey);
+      window.removeEventListener('blur', onBlur);
     };
   }, [open]);
 
-  const toggle = (key: StudyKey) => setBoth(draft.includes(key) ? draft.filter((k) => k !== key) : [...draft, key]);
+  const toggle = (key: StudyKey) => {
+    setBoth(draft.includes(key) ? draft.filter((k) => k !== key) : [...draft, key]);
+    window.clearTimeout(applyTimerRef.current);
+    applyTimerRef.current = window.setTimeout(() => applyRef.current(), STUDY_APPLY_DELAY_MS);
+  };
 
   return (
-    <div ref={rootRef} className="sm:relative">
+    <div ref={rootRef} className={`sm:relative ${className}`}>
       <button
         ref={triggerRef}
         type="button"
@@ -162,7 +217,7 @@ const StudiesMenu: React.FC<{ value: StudyKey[]; onApply: (next: StudyKey[]) => 
               onClick={() => closeRef.current()}
               className={`h-10 sm:h-8 px-4 rounded-pill bg-primary text-on-primary dark:bg-ink dark:text-canvas text-xs font-medium cursor-pointer ${FOCUS}`}
             >
-              적용
+              닫기
             </button>
           </div>
         </div>
@@ -176,7 +231,9 @@ export const TradingViewChart: React.FC<{ symbol: string; theme: ThemeMode }> = 
   // 스크립트를 못 불러온 설정 (설정·종목이 바뀌면 다시 시도)
   const [failedFor, setFailedFor] = useState<string | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
-  const configJson = JSON.stringify(widgetConfig(prefs, symbol, theme === 'light' ? 'light' : 'dark'));
+  const isMobile = useIsMobile();
+  const [studiesOpen, setStudiesOpen] = useState(false);
+  const configJson = JSON.stringify(widgetConfig(prefs, symbol, theme === 'light' ? 'light' : 'dark', isMobile));
   const failed = failedFor === configJson;
 
   // 설정·종목·테마가 바뀌면 위젯을 새로 그림 (위젯은 설정을 바꿔 다시 넣어야 반영됨)
@@ -236,18 +293,26 @@ export const TradingViewChart: React.FC<{ symbol: string; theme: ThemeMode }> = 
       {/* 차트 바로 위 한 줄 도구모음 (이 브라우저에 저장되고 모든 미국 종목에 적용) */}
       <div role="toolbar" aria-label="차트 보기 설정" className="relative flex flex-wrap items-center gap-2">
         <Segmented label="주기" options={INTERVALS} value={prefs.interval} onChange={(interval) => update({ ...prefs, interval })} />
-        <Segmented label="모양" options={STYLES} value={prefs.style} onChange={(style) => update({ ...prefs, style })} />
-        <StudiesMenu value={prefs.studies} onApply={(studies) => update({ ...prefs, studies })} />
+        {/* 모바일: 기본값 아이콘을 첫 줄(주기 옆)에 두려고 모양·보조지표를 뒤로 보냄 */}
+        <Segmented label="모양" options={STYLES} value={prefs.style} onChange={(style) => update({ ...prefs, style })} className="max-md:order-2" />
+        <StudiesMenu
+          value={prefs.studies}
+          onApply={(studies) => update({ ...prefs, studies })}
+          onOpenChange={setStudiesOpen}
+          className="max-md:order-2"
+        />
         <span className="hidden md:block min-w-0 truncate text-xs text-muted">{studySummary(prefs.studies)}</span>
         {!isDefault && (
+          // 모바일은 아이콘만 (주기 스위치 옆 첫 줄), 데스크톱은 글자와 함께 오른쪽 끝
           <button
             type="button"
             onClick={() => update(DEFAULT_PREFS)}
             title="주기·모양·보조지표를 처음 상태로"
-            className={`ml-auto h-11 sm:h-8 px-2.5 rounded-pill text-xs text-muted hover:text-ink inline-flex items-center gap-1 cursor-pointer ${FOCUS}`}
+            aria-label="기본값으로 되돌리기"
+            className={`max-md:order-1 md:ml-auto h-11 w-11 md:w-auto md:h-8 md:px-2.5 justify-center rounded-pill text-xs text-muted hover:text-ink inline-flex items-center gap-1 cursor-pointer ${FOCUS}`}
           >
             <RotateCcw aria-hidden className="w-3.5 h-3.5" />
-            기본값
+            <span className="hidden md:inline">기본값</span>
           </button>
         )}
       </div>
@@ -261,8 +326,11 @@ export const TradingViewChart: React.FC<{ symbol: string; theme: ThemeMode }> = 
         </div>
       ) : (
         // 위젯 스크립트가 컨테이너 크기를 100%로 바꾸므로 바깥 상자에 높이를 둠
-        <div className="h-[480px] sm:h-[640px] w-full overflow-hidden rounded-md">
+        // 모바일은 화면 높이에 맞춰 하단 독 위에 한 화면에 들어가게 (TODO 041)
+        <div className="relative h-[min(64svh,520px)] md:h-[640px] w-full overflow-hidden rounded-md">
           <div ref={boxRef} className="tradingview-widget-container h-full w-full text-muted" />
+          {/* 보조지표 메뉴가 열린 동안 차트 위 투명한 막: 차트(iframe)를 탭하면 우리 문서가 받아 메뉴를 닫고 적용 (TODO 048) */}
+          {studiesOpen && <div aria-hidden className="absolute inset-0 z-10" />}
         </div>
       )}
     </div>

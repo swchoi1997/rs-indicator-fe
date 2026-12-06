@@ -26,7 +26,7 @@ Deploy: Vercel. `vercel.json` rewrites `/api/*` to `https://api.rsindicatortrack
 
 ## Architecture
 
-- No router library. Views are driven by the backend menu tree (`/api/v1/menu/tree`, `src/api/menu.ts`): `target_type` / `target_symbol` decide what renders. The current view is restored from the URL query first, then `localStorage`.
+- No router library. Views are driven by the backend menu tree (`/api/v1/menu/tree`, `src/api/menu.ts`): `target_type` / `target_symbol` decide what renders. The current view is restored from the URL path first (`/stock/005930`, `/market/kospi`; mapping in `src/utils/routePath.ts`, legacy `?category=` links are redirected), then `localStorage` for the bare `/`.
 - Most logic lives in `src/App.tsx` (~4k lines), including the custom SVG `MacroCandleChart` (MA / Bollinger / Ichimoku). Other screens: `src/components/`.
 - `src/utils/analytics.ts` pings `/api/v1/analytics/ping` (feeds DAU/WAU/MAU and a Telegram report batch).
 

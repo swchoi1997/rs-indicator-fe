@@ -37,7 +37,7 @@ export default function App() {
     activeItemCode,
     targetSymbol,
     periodType,
-    setPeriodType,
+    changePeriodType,
     startDate,
     setStartDate,
     endDate,
@@ -62,7 +62,7 @@ export default function App() {
           startDate={startDate}
           endDate={endDate}
           periodType={periodType}
-          onPeriodTypeChange={setPeriodType}
+          onPeriodTypeChange={changePeriodType}
           theme={theme}
           refreshKey={refreshKey}
         />
@@ -124,7 +124,7 @@ export default function App() {
           startDate={startDate}
           endDate={endDate}
           periodType={periodType}
-          onPeriodTypeChange={setPeriodType}
+          onPeriodTypeChange={changePeriodType}
           onStartDateChange={setStartDate}
           theme={theme}
           refreshKey={refreshKey}
@@ -140,7 +140,7 @@ export default function App() {
           startDate={startDate}
           endDate={endDate}
           periodType={periodType}
-          onPeriodTypeChange={setPeriodType}
+          onPeriodTypeChange={changePeriodType}
           theme={theme}
           refreshKey={refreshKey}
         />
@@ -156,7 +156,7 @@ export default function App() {
           startDate={startDate}
           endDate={endDate}
           periodType={periodType}
-          onPeriodTypeChange={setPeriodType}
+          onPeriodTypeChange={changePeriodType}
           theme={theme}
           onSelectStock={(cat, code, sym) => navigateTo(cat, code, sym)}
           refreshKey={refreshKey}
@@ -233,7 +233,7 @@ export default function App() {
                   onEndDateChange={setEndDate}
                   onQuickPeriodSelect={handleQuickPeriodSelect}
                   periodType={periodType}
-                  onPeriodTypeChange={setPeriodType}
+                  onPeriodTypeChange={changePeriodType}
                   intradayDate={intradayDate}
                   onIntradayDateChange={setIntradayDate}
                   onRefresh={() => setRefreshKey((prev) => prev + 1)}

@@ -49,6 +49,17 @@ describe('위젯 설정', () => {
   it('거래량을 끄면 hide_volume', () => {
     expect(widgetConfig({ ...DEFAULT_PREFS, studies: [] }, 'NYSE:ORCL', 'light').hide_volume).toBe(true);
   });
+  it('데스크톱은 위젯 도구줄을 그대로 둠', () => {
+    const c = widgetConfig(DEFAULT_PREFS, 'NASDAQ:NVDA', 'light');
+    expect(c.hide_top_toolbar).toBe(false);
+    expect(c.hide_side_toolbar).toBe(false);
+  });
+  it('모바일(compact)은 위쪽 도구줄·그리기 막대를 숨기고 보조지표는 그대로 (TODO 041)', () => {
+    const c = widgetConfig({ ...DEFAULT_PREFS, studies: ['ma', 'rsi'] }, 'NASDAQ:NVDA', 'dark', true);
+    expect(c.hide_top_toolbar).toBe(true);
+    expect(c.hide_side_toolbar).toBe(true);
+    expect(c.studies).toEqual(['MASimple@tv-basicstudies', 'RSI@tv-basicstudies']);
+  });
 });
 
 describe('차트 도구모음 (TODO 026)', () => {

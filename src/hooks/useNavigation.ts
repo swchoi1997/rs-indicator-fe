@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import dayjs from 'dayjs';
 import {
   ORDERED_MENU_ITEMS,
@@ -8,6 +8,8 @@ import {
   normalizeItemCode,
 } from '../constants/menu';
 import { sendAnalyticsPing } from '../utils/analytics';
+import { nextRangeOnPeriodChange, type WidenedRange } from '../utils/periodRange';
+import { HOME_NAV, buildRoutePath, parseLocation } from '../utils/routePath';
 import type { FlatMenuItem, PeriodType } from '../types';
 
 interface NavigationState {
@@ -16,23 +18,18 @@ interface NavigationState {
   symbol: string;
 }
 
+// 화면 상태 → history.state (주소는 경로 방식, TODO 045)
+const historyEntry = (nav: NavigationState) => ({ category: nav.category, item: nav.item, symbol: nav.symbol });
+
 const getInitialNavigation = (): NavigationState => {
   if (typeof window !== 'undefined') {
+    // 주소 우선: 경로(/stock/005930) 또는 예전 쿼리(?category=…). 루트('/')는 아래 localStorage 로 마지막 화면 복원
     try {
-      const params = new URLSearchParams(window.location.search);
-      const urlCategory = params.get('category');
-      const urlItem = params.get('item');
-      const urlSymbol = params.get('symbol');
-
-      if (urlCategory) {
-        const item = normalizeItemCode(
-          urlItem || (urlCategory === 'HOME' ? 'HOME' : INVESTOR_CUM_ITEM_CODE)
-        );
-        return {
-          category: urlCategory,
-          item,
-          symbol: item === urlItem ? urlSymbol || item : item,
-        };
+      const { pathname, search } = window.location;
+      if (pathname !== '/' || search) {
+        const fromUrl = parseLocation(pathname, search);
+        // 알 수 없는 경로는 홈으로 (주소는 마운트 때 '/'로 바뀜)
+        return fromUrl ?? HOME_NAV;
       }
     } catch {
       // fallback
@@ -125,29 +122,15 @@ export function useNavigation(menuItems: FlatMenuItem[] = ORDERED_MENU_ITEMS) {
         // ignore
       }
 
-      let newUrl = window.location.pathname;
+      const nav = { category: categoryCode, item: itemCode, symbol: nextSymbol };
+      const newUrl = buildRoutePath(nav);
       try {
-        const params = new URLSearchParams();
-        params.set('category', categoryCode);
-        params.set('item', itemCode);
-        if (nextSymbol) params.set('symbol', nextSymbol);
-        const newQuery = `?${params.toString()}`;
-        newUrl = `${window.location.pathname}${newQuery}`;
-
         if (pushToHistory) {
-          if (window.location.search !== newQuery) {
-            window.history.pushState(
-              { category: categoryCode, item: itemCode, symbol: nextSymbol },
-              '',
-              newUrl
-            );
+          if (`${window.location.pathname}${window.location.search}` !== newUrl) {
+            window.history.pushState(historyEntry(nav), '', newUrl);
           }
         } else {
-          window.history.replaceState(
-            { category: categoryCode, item: itemCode, symbol: nextSymbol },
-            '',
-            newUrl
-          );
+          window.history.replaceState(historyEntry(nav), '', newUrl);
         }
       } catch (e) {
         console.warn('Failed to update browser history:', e);
@@ -189,41 +172,21 @@ export function useNavigation(menuItems: FlatMenuItem[] = ORDERED_MENU_ITEMS) {
     [applyMenuItemSelection]
   );
 
-  // 브라우저 popstate 감지
+  // 지금 화면을 주소에 맞춤 (예전 쿼리 주소·알 수 없는 경로·루트 복원을 새 경로로 바꿈) + 브라우저 popstate 감지
   useEffect(() => {
+    const nav = { category: activeCategory, item: activeItemCode, symbol: targetSymbol };
     try {
-      const params = new URLSearchParams(window.location.search);
-      const curCategory = params.get('category') || activeCategory;
-      const rawItem = params.get('item') || activeItemCode;
-      const curItem = normalizeItemCode(rawItem);
-      const curSymbol = curItem === rawItem ? params.get('symbol') || targetSymbol : targetSymbol;
-
-      const initParams = new URLSearchParams();
-      initParams.set('category', curCategory);
-      initParams.set('item', curItem);
-      if (curSymbol) initParams.set('symbol', curSymbol);
-      window.history.replaceState(
-        { category: curCategory, item: curItem, symbol: curSymbol },
-        '',
-        `${window.location.pathname}?${initParams.toString()}`
-      );
+      window.history.replaceState(historyEntry(nav), '', buildRoutePath(nav));
     } catch {
       // fallback
     }
 
     sendAnalyticsPing();
 
-    const handlePopState = (event: PopStateEvent) => {
+    const handlePopState = () => {
       try {
-        const urlParams = new URLSearchParams(window.location.search);
-        const category = urlParams.get('category') || event.state?.category || 'HOME';
-        const item =
-          urlParams.get('item') ||
-          event.state?.item ||
-          (category === 'HOME' ? 'HOME' : INVESTOR_CUM_ITEM_CODE);
-        const symbol = urlParams.get('symbol') || event.state?.symbol || item;
-
-        applyMenuItemSelection(category, item, symbol, false);
+        const next = parseLocation(window.location.pathname, window.location.search) ?? HOME_NAV;
+        applyMenuItemSelection(next.category, next.item, next.symbol, false);
       } catch (err) {
         console.error('Error handling popstate:', err);
       }
@@ -232,6 +195,27 @@ export function useNavigation(menuItems: FlatMenuItem[] = ORDERED_MENU_ITEMS) {
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, [activeCategory, activeItemCode, targetSymbol, applyMenuItemSelection]);
+
+  // 봉 주기 전환 (TODO 044·047): 봉차트 화면에서 주봉을 고르면 최소 최근 12개월이 보이게 넓히고, 나가면 되돌림
+  const isCandleScreen =
+    activeCategory === 'MACRO' ||
+    activeCategory === 'MARKET' ||
+    activeCategory === 'STOCK' ||
+    activeCategory === 'STOCK_US' ||
+    activeCategory === 'CUSTOM' ||
+    isCustomMenuItem(activeItemCode);
+  // 주봉에서 나갈 때 원래 기간으로 되돌리려고 넓힌 기록을 둠 (TODO 047)
+  const widenedRef = useRef<WidenedRange | null>(null);
+  const changePeriodType = useCallback(
+    (next: PeriodType) => {
+      setPeriodType(next);
+      if (!isCandleScreen) return;
+      const result = nextRangeOnPeriodChange(next, startDate, widenedRef.current);
+      widenedRef.current = result.widened;
+      setStartDate(result.startDate);
+    },
+    [isCandleScreen, startDate]
+  );
 
   // 빠른 기간 선택 핸들러
   const handleQuickPeriodSelect = useCallback(
@@ -278,6 +262,7 @@ export function useNavigation(menuItems: FlatMenuItem[] = ORDERED_MENU_ITEMS) {
     targetSymbol,
     periodType,
     setPeriodType,
+    changePeriodType,
     startDate,
     setStartDate,
     endDate,

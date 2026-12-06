@@ -368,10 +368,10 @@ function challengeStockCandleViewPillsAndToggles(): ChallengerResult {
     result.failures.push('StockCandleView session toggle missing "통합" and "KRX" button text');
   }
 
-  // 2. 종목 선택 select (28px 알약)
+  // 2. 종목 선택 select는 없앰 (TODO 043, 종목 이동은 사이드 메뉴)
   result.totalChecks++;
-  if (!stockCandleViewCode.includes('h-7 bg-surface-soft text-ink font-medium text-xs px-2.5 rounded-pill border border-hairline')) {
-    result.failures.push('StockCandleView stock select dropdown missing 28px pill styling');
+  if (stockCandleViewCode.includes('aria-label="종목 선택"')) {
+    result.failures.push('StockCandleView should not render the stock select dropdown (TODO 043)');
   }
 
   // 3. 국내 일봉은 KRX 직전 종가 기준 표시
