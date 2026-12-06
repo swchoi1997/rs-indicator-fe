@@ -17,6 +17,7 @@ import {
   DEFAULT_SELECTED_RATE_COUNTRIES,
 } from '../../constants/policyRates';
 import { getSyncBadgeText } from '../../constants/menu';
+import { SyncInfoButton } from '../common/SyncInfoButton';
 import { LoadingSpinner } from '../common/LoadingSpinner';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { EmptyState } from '../common/EmptyState';
@@ -203,10 +204,7 @@ export const PolicyRatesView: React.FC<PolicyRatesViewProps> = ({
     <div className="bg-surface rounded-panel p-3 sm:p-5 border border-hairline shadow-flat space-y-3 sm:space-y-4">
       {/* 상단: 수집 주기 + 국가 선택 단축 버튼 */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-muted">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400 shrink-0" />
-          <span>{getSyncBadgeText('MACRO', 'POLICY_RATES')}</span>
-        </div>
+        <SyncInfoButton text={getSyncBadgeText('MACRO', 'POLICY_RATES')} />
         <div className="flex items-center gap-1.5">
           <button
             type="button"

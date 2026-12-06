@@ -4,6 +4,7 @@ import { getMacroIndicators } from '../../api/client';
 import type { MacroIndicatorItem, PeriodType, ThemeMode } from '../../types';
 import { toInputDate, formatUpdateTime } from '../../utils/formatters';
 import { getSyncBadgeText } from '../../constants/menu';
+import { SyncInfoButton } from '../common/SyncInfoButton';
 import { MacroCandleChart } from '../charts/MacroCandleChart';
 import { LoadingSpinner } from '../common/LoadingSpinner';
 import { PeriodSwitch, type PeriodOption } from '../common/PeriodSwitch';
@@ -178,12 +179,8 @@ export const MacroIndicatorView: React.FC<MacroIndicatorViewProps> = ({
                 </span>
               </>
             )}
+            <SyncInfoButton text={getSyncBadgeText('MACRO', itemCode)} className="ml-1" />
           </div>
-        </div>
-
-        <div className="flex items-center gap-1.5 text-xs text-muted shrink-0 sm:pt-2">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400 shrink-0" />
-          <span>{getSyncBadgeText('MACRO', itemCode)}</span>
         </div>
       </div>
 

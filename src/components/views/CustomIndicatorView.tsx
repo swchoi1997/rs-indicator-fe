@@ -3,6 +3,7 @@ import { getCustomIndicatorCandles } from '../../api/client';
 import type { CustomIndicatorCandle, PeriodType, ThemeMode } from '../../types';
 import { formatUpdateTime } from '../../utils/formatters';
 import { getSyncBadgeText } from '../../constants/menu';
+import { SyncInfoButton } from '../common/SyncInfoButton';
 import { MacroCandleChart } from '../charts/MacroCandleChart';
 import { LoadingSpinner } from '../common/LoadingSpinner';
 import { PeriodSwitch, type PeriodOption } from '../common/PeriodSwitch';
@@ -117,12 +118,8 @@ export const CustomIndicatorView: React.FC<CustomIndicatorViewProps> = ({
                 {prevLabel} <span className="font-mono num text-ink">{withUnit(formatNumber(prevVal))}</span>
               </>
             )}
+            <SyncInfoButton text={getSyncBadgeText('CUSTOM', code)} className="ml-1" />
           </div>
-        </div>
-
-        <div className="flex items-center gap-1.5 text-xs text-muted shrink-0 sm:pt-2">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400 shrink-0" />
-          <span>{getSyncBadgeText('CUSTOM', code)}</span>
         </div>
       </div>
 

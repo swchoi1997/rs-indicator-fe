@@ -6,6 +6,7 @@ import { searchUsStocks } from '../../api/client';
 import type { UsStockSearchItem } from '../../api/types';
 import type { ThemeMode } from '../../types';
 import { getSyncBadgeText, US_OTHER_ITEM } from '../../constants/menu';
+import { SyncInfoButton } from '../common/SyncInfoButton';
 import { TradingViewChart } from './TradingViewChart';
 import { tvSymbol } from './tradingViewModel';
 import { UsStockSearch } from './UsStockSearch';
@@ -72,17 +73,12 @@ export function UsOtherStockView({ symbol, defaultCodes, theme, onNavigate }: Us
           {parsed ? (
             <p className="text-xs text-muted">
               <span className="font-mono">{parsed.code}</span> · {parsed.market}
+              <SyncInfoButton text={getSyncBadgeText('STOCK_US', US_OTHER_ITEM)} className="ml-1" />
             </p>
           ) : (
             <p className="text-xs text-muted">티커나 영문 이름으로 찾아 보세요. 한글 이름과 일부 ETF는 찾을 수 없습니다.</p>
           )}
         </div>
-        {parsed && (
-          <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-muted min-w-0 shrink-0">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400 shrink-0" />
-            <span className="truncate">{getSyncBadgeText('STOCK_US', US_OTHER_ITEM)}</span>
-          </div>
-        )}
       </div>
 
       <UsStockSearch onPick={onPick} autoFocus={!parsed} />

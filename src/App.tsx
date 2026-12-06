@@ -37,7 +37,7 @@ export default function App() {
     activeItemCode,
     targetSymbol,
     periodType,
-    setPeriodType,
+    changePeriodType,
     startDate,
     setStartDate,
     endDate,
@@ -62,7 +62,7 @@ export default function App() {
           startDate={startDate}
           endDate={endDate}
           periodType={periodType}
-          onPeriodTypeChange={setPeriodType}
+          onPeriodTypeChange={changePeriodType}
           theme={theme}
           refreshKey={refreshKey}
         />
@@ -124,7 +124,7 @@ export default function App() {
           startDate={startDate}
           endDate={endDate}
           periodType={periodType}
-          onPeriodTypeChange={setPeriodType}
+          onPeriodTypeChange={changePeriodType}
           onStartDateChange={setStartDate}
           theme={theme}
           refreshKey={refreshKey}
@@ -140,7 +140,7 @@ export default function App() {
           startDate={startDate}
           endDate={endDate}
           periodType={periodType}
-          onPeriodTypeChange={setPeriodType}
+          onPeriodTypeChange={changePeriodType}
           theme={theme}
           refreshKey={refreshKey}
         />
@@ -156,7 +156,7 @@ export default function App() {
           startDate={startDate}
           endDate={endDate}
           periodType={periodType}
-          onPeriodTypeChange={setPeriodType}
+          onPeriodTypeChange={changePeriodType}
           theme={theme}
           onSelectStock={(cat, code, sym) => navigateTo(cat, code, sym)}
           refreshKey={refreshKey}
@@ -192,8 +192,12 @@ export default function App() {
         />
 
         {/* 우측 메인 컨텐츠 */}
-        {/* 모바일 하단 독(약 106px + 홈 바 여백)에 마지막 콘텐츠(광고 칸 등)가 가리지 않게 아래 여백을 독보다 크게 (TODO 035) */}
-        <main className="flex-1 flex flex-col p-3 sm:p-5 lg:p-6 overflow-y-auto pb-[calc(7.5rem+env(safe-area-inset-bottom))] sm:pb-[calc(7.5rem+env(safe-area-inset-bottom))] lg:pb-6">
+        {/* 모바일 하단 아일랜드(홈 약 68px, 지표 화면 약 116px + 홈 바 여백)에 마지막 콘텐츠(광고 칸 등)가 가리지 않게 아래 여백을 그보다 크게 (TODO 035, 040) */}
+        <main
+          className={`flex-1 flex flex-col p-3 sm:p-5 lg:p-6 overflow-y-auto lg:pb-6 ${
+            activeCategory === 'HOME' ? 'pb-[calc(5.5rem+env(safe-area-inset-bottom))]' : 'pb-[calc(7.5rem+env(safe-area-inset-bottom))]'
+          }`}
+        >
           {activeCategory === 'HOME' ? (
             <ErrorBoundary>
               <HomePage
@@ -229,7 +233,7 @@ export default function App() {
                   onEndDateChange={setEndDate}
                   onQuickPeriodSelect={handleQuickPeriodSelect}
                   periodType={periodType}
-                  onPeriodTypeChange={setPeriodType}
+                  onPeriodTypeChange={changePeriodType}
                   intradayDate={intradayDate}
                   onIntradayDateChange={setIntradayDate}
                   onRefresh={() => setRefreshKey((prev) => prev + 1)}

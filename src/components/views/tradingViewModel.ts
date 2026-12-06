@@ -79,6 +79,7 @@ export interface TradingViewWidgetConfig {
   theme: 'light' | 'dark';
   style: string;
   locale: string;
+  hide_top_toolbar: boolean;
   hide_side_toolbar: boolean;
   hide_volume: boolean;
   allow_symbol_change: boolean;
@@ -88,8 +89,16 @@ export interface TradingViewWidgetConfig {
   support_host: string;
 }
 
-/** 내 설정 + 심볼 + 앱 테마 → 위젯 설정 JSON */
-export function widgetConfig(prefs: ChartPrefs, symbol: string, theme: 'light' | 'dark'): TradingViewWidgetConfig {
+/**
+ * 내 설정 + 심볼 + 앱 테마 → 위젯 설정 JSON
+ * compact(모바일, TODO 041): 위젯 위쪽 도구줄(주기·모양은 우리 도구모음과 겹침)과 왼쪽 그리기 막대를 숨겨 차트 폭 확보
+ */
+export function widgetConfig(
+  prefs: ChartPrefs,
+  symbol: string,
+  theme: 'light' | 'dark',
+  compact = false,
+): TradingViewWidgetConfig {
   return {
     autosize: true,
     symbol,
@@ -98,7 +107,8 @@ export function widgetConfig(prefs: ChartPrefs, symbol: string, theme: 'light' |
     theme,
     style: STYLES.find((s) => s.key === prefs.style)?.code ?? '1',
     locale: 'kr',
-    hide_side_toolbar: false,
+    hide_top_toolbar: compact,
+    hide_side_toolbar: compact,
     hide_volume: !prefs.studies.includes('volume'),
     allow_symbol_change: false,
     save_image: false,

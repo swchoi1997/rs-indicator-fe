@@ -6,6 +6,7 @@ import { toInputDate, formatUpdateTime } from '../../utils/formatters';
 import { getSyncBadgeText, US_OTHER_ITEM } from '../../constants/menu';
 import { MacroCandleChart } from '../charts/MacroCandleChart';
 import { LoadingSpinner } from '../common/LoadingSpinner';
+import { SyncInfoButton } from '../common/SyncInfoButton';
 import { PeriodSwitch, type PeriodOption } from '../common/PeriodSwitch';
 import { useCandleHistory } from '../../hooks/useCandleHistory';
 import { StockDailyTrends } from './StockDailyTrends';
@@ -216,7 +217,7 @@ export function StockCandleView({
     );
   }
 
-  // 미국 관심 종목: TradingView 차트 (종목 선택·목록은 같음)
+  // 미국 관심 종목: TradingView 차트 (종목 목록은 같음)
   if (isUsCategory) {
     if (stocksLoading && trackedStocks.length === 0) return <LoadingSpinner message="종목 목록을 불러오는 중..." />;
     if (stocksError) {
@@ -231,26 +232,9 @@ export function StockCandleView({
             {stock && (
               <p className="text-xs text-muted">
                 <span className="font-mono">{stock.stock_code}</span> · {stock.market}
+                <SyncInfoButton text={getSyncBadgeText(activeCategory, activeItemCode)} className="ml-1" />
               </p>
             )}
-          </div>
-          <div className="flex sm:flex-col items-center sm:items-end gap-2 sm:gap-1.5 shrink-0 min-w-0">
-            <select
-              value={code ?? ''}
-              onChange={(e) => onSelectStock(activeCategory, e.target.value, e.target.value)}
-              aria-label="종목 선택"
-              className="h-9 sm:h-7 bg-surface-soft text-ink font-medium text-xs px-2.5 rounded-pill border border-hairline hover:border-ink focus:outline-none cursor-pointer max-w-[200px] sm:max-w-[240px] truncate"
-            >
-              {currentCategoryStocks.map((s) => (
-                <option key={s.stock_code} value={s.stock_code} className="bg-surface text-ink">
-                  {s.stock_name} ({s.stock_code})
-                </option>
-              ))}
-            </select>
-            <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-muted min-w-0">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400 shrink-0" />
-              <span className="truncate">{getSyncBadgeText(activeCategory, activeItemCode)}</span>
-            </div>
           </div>
         </div>
         {code ? (
@@ -334,31 +318,10 @@ export function StockCandleView({
                   </span>
                 </>
               )}
-            </div>
-          </div>
-
-          {/* 종목 선택 + 수집 주기 */}
-          <div className="flex sm:flex-col items-center sm:items-end gap-2 sm:gap-1.5 shrink-0 min-w-0">
-            <select
-              value={activeItemCode}
-              onChange={(e) => {
-                const nextCode = e.target.value;
-                onSelectStock(activeCategory, nextCode, nextCode);
-              }}
-              aria-label="종목 선택"
-              className="h-7 bg-surface-soft text-ink font-medium text-xs px-2.5 rounded-pill border border-hairline hover:border-ink focus:outline-none cursor-pointer max-w-[180px] sm:max-w-[240px] truncate"
-            >
-              {currentCategoryStocks.map((stock) => (
-                <option key={stock.stock_code} value={stock.stock_code} className="bg-surface text-ink">
-                  {stock.stock_name} ({stock.stock_code})
-                </option>
-              ))}
-            </select>
-            <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-muted min-w-0">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400 shrink-0" />
-              <span className="truncate">
-                {getSyncBadgeText(activeCategory, activeItemCode, undefined, stockMarketSource)}
-              </span>
+              <SyncInfoButton
+                text={getSyncBadgeText(activeCategory, activeItemCode, undefined, stockMarketSource)}
+                className="ml-1"
+              />
             </div>
           </div>
         </div>
