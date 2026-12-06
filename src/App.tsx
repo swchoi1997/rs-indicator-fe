@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTheme } from './hooks/useTheme';
 import { useNavigation } from './hooks/useNavigation';
 import { useMenuOrder } from './hooks/useMenuOrder';
+import { useDocumentMeta } from './hooks/useDocumentMeta';
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
 import { HomePage } from './components/home/HomePage';
@@ -52,6 +53,8 @@ export default function App() {
     currentCategorySubItems,
     currentCategoryMeta,
   } = useNavigation(menuOrder);
+  // 탭 제목·검색/공유용 meta 를 지금 화면에 맞춤 (TODO 050)
+  useDocumentMeta(activeCategory, activeItemCode, targetSymbol, currentItem);
 
   const renderView = () => {
     // 사용자 지표는 메뉴 편집에서 어느 카테고리에든 넣을 수 있어 카테고리보다 먼저 판별
