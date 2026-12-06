@@ -40,6 +40,21 @@ import type {
   AdminBatchJobRun,
   AdminRunRequest,
   AdminRunAccepted,
+  ActiveNotice,
+  AdminNotice,
+  AdminNoticeInput,
+  FunFeatureFlag,
+  FunFeatureFlags,
+  VoteCalendar,
+  VoteCalendarDay,
+  VoteCandidates,
+  VoteScheduleInput,
+  FunPlayerMe,
+  FunTransfer,
+  VoteDirection,
+  VoteRanking,
+  VoteResults,
+  VoteToday,
 } from './types';
 
 
@@ -607,3 +622,108 @@ export const adminListJobRuns = async (filter: {
 };
 
 export default api;
+
+// ==========================================
+// 전체 공지 (TODO 056)
+// ==========================================
+export const getActiveNotice = async (signal?: AbortSignal): Promise<ActiveNotice | null> => {
+  const { data } = await api.get<ActiveNotice | null>('/notices/active', { signal });
+  return data ?? null;
+};
+
+export const adminListNotices = async (): Promise<AdminNotice[]> => {
+  const { data } = await api.get<AdminNotice[]>('/admin/notices', adminConfig());
+  return data;
+};
+
+export const adminCreateNotice = async (input: AdminNoticeInput): Promise<AdminNotice> => {
+  const { data } = await api.post<AdminNotice>('/admin/notices', input, adminConfig());
+  return data;
+};
+
+export const adminUpdateNotice = async (noticeId: number, input: AdminNoticeInput): Promise<AdminNotice> => {
+  const { data } = await api.put<AdminNotice>(`/admin/notices/${noticeId}`, input, adminConfig());
+  return data;
+};
+
+export const adminDeleteNotice = async (noticeId: number): Promise<void> => {
+  await api.delete(`/admin/notices/${noticeId}`, adminConfig());
+};
+
+// ==========================================
+// 오늘의 투표 (TODO 055): 로그인 없이 브라우저 열쇠(X-Player-Key)로 닉네임 구분
+// ==========================================
+const playerConfig = (key: string | null, signal?: AbortSignal) => ({
+  headers: key ? { 'X-Player-Key': key } : {},
+  signal,
+});
+
+export const funCreatePlayer = async (nickname: string, key: string): Promise<FunPlayerMe> => {
+  const { data } = await api.post<FunPlayerMe>('/fun/players', { nickname, key });
+  return data;
+};
+
+export const funGetMe = async (key: string, signal?: AbortSignal): Promise<FunPlayerMe> => {
+  const { data } = await api.get<FunPlayerMe>('/fun/players/me', playerConfig(key, signal));
+  return data;
+};
+
+export const funCreateTransfer = async (key: string): Promise<FunTransfer> => {
+  const { data } = await api.post<FunTransfer>('/fun/players/transfer', null, playerConfig(key));
+  return data;
+};
+
+export const funLinkDevice = async (token: string, key: string): Promise<FunPlayerMe> => {
+  const { data } = await api.post<FunPlayerMe>('/fun/players/link', { token, key });
+  return data;
+};
+
+export const funGetToday = async (key: string | null, signal?: AbortSignal): Promise<VoteToday> => {
+  const { data } = await api.get<VoteToday>('/fun/votes/today', playerConfig(key, signal));
+  return data;
+};
+
+export const funVote = async (key: string, questionId: number, direction: VoteDirection): Promise<VoteToday> => {
+  const { data } = await api.post<VoteToday>('/fun/votes', { question_id: questionId, direction }, playerConfig(key));
+  return data;
+};
+
+export const funGetResults = async (key: string | null, limit = 7, signal?: AbortSignal): Promise<VoteResults> => {
+  const { data } = await api.get<VoteResults>('/fun/votes/results', { ...playerConfig(key, signal), params: { limit } });
+  return data;
+};
+
+export const funGetRanking = async (limit = 20, signal?: AbortSignal): Promise<VoteRanking> => {
+  const { data } = await api.get<VoteRanking>('/fun/votes/ranking', { params: { limit }, signal });
+  return data;
+};
+
+// ---------- 관리자: 오늘의 투표 (TODO 057) ----------
+export const adminGetFunFeatures = async (): Promise<FunFeatureFlags> => {
+  const { data } = await api.get<FunFeatureFlags>('/admin/fun/features', adminConfig());
+  return data;
+};
+
+export const adminSetVoteFeature = async (isEnabled: boolean): Promise<FunFeatureFlag> => {
+  const { data } = await api.put<FunFeatureFlag>('/admin/fun/features/VOTE', { is_enabled: isEnabled }, adminConfig());
+  return data;
+};
+
+export const adminGetVoteCandidates = async (): Promise<VoteCandidates> => {
+  const { data } = await api.get<VoteCandidates>('/admin/fun/vote-candidates', adminConfig());
+  return data;
+};
+
+export const adminGetVoteCalendar = async (month: string): Promise<VoteCalendar> => {
+  const { data } = await api.get<VoteCalendar>('/admin/fun/vote-calendar', { ...adminConfig(), params: { month } });
+  return data;
+};
+
+export const adminSetVoteSchedule = async (date: string, input: VoteScheduleInput): Promise<VoteCalendarDay> => {
+  const { data } = await api.put<VoteCalendarDay>(`/admin/fun/vote-schedule/${date}`, input, adminConfig());
+  return data;
+};
+
+export const adminDeleteVoteSchedule = async (date: string): Promise<void> => {
+  await api.delete(`/admin/fun/vote-schedule/${date}`, adminConfig());
+};

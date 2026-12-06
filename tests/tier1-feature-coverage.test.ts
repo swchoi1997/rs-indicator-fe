@@ -164,13 +164,13 @@ describe('Tier 1: Feature Coverage & Route Contracts', () => {
     }
   });
 
-  it('Menu Invariant: ORDERED_MENU_ITEMS has exactly 21 items in sequential order', () => {
-    // 21번째 = 미국 증시 '다른 종목 보기' (TODO 029)
-    expect(ORDERED_MENU_ITEMS.length).toBe(21);
+  it('Menu Invariant: ORDERED_MENU_ITEMS has exactly 23 items in sequential order', () => {
+    // 21번째 = 미국 증시 '다른 종목 보기' (TODO 029), 22·23번째 = 재미 '그때 샀더라면'(TODO 053)·'오늘의 투표'(TODO 055)
+    expect(ORDERED_MENU_ITEMS.length).toBe(23);
 
     // Verify first and last items
     expect(ORDERED_MENU_ITEMS[0].itemCode).toBe('INVESTOR_CUM');
-    expect(ORDERED_MENU_ITEMS[ORDERED_MENU_ITEMS.length - 1].itemCode).toBe('US_OTHER');
+    expect(ORDERED_MENU_ITEMS[ORDERED_MENU_ITEMS.length - 1].itemCode).toBe('VOTE');
 
     // Verify sequential chevron calculation
     const sim = new NavigationSimulator('?category=INVESTOR&item=INVESTOR_CUM&symbol=FOREIGNER,INDIVIDUAL,INSTITUTION,PENSION');
@@ -189,7 +189,8 @@ describe('Tier 1: Feature Coverage & Route Contracts', () => {
     sim.navigateTo('STOCK_US', 'US_OTHER', 'NASDAQ:AAPL');
     expect(sim.currentIndex).toBe(20);
     expect(sim.hasPrev).toBe(true);
-    expect(sim.hasNext).toBe(false);
+    expect(sim.hasNext).toBe(true);
+    expect(sim.nextItem?.itemCode).toBe('WHAT_IF');
     expect(sim.prevItem?.itemCode).toBe('ORCL');
     expect(sim.locationSearch).toContain('item=US_OTHER');
   });

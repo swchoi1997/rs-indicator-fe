@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Activity,
   Home,
   LayoutDashboard,
   Users,
   Globe,
   TrendingUp,
   Layers,
+  Sparkles,
   ChevronLeft,
   ChevronRight,
   ChevronDown,
@@ -14,8 +16,17 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { FlatMenuItem } from '../../types';
-import { INVESTOR_CUM_ITEM_CODE, INVESTOR_CUM_SYMBOL } from '../../constants/menu';
-import { DOCK_IDLE_EXPAND_MS, dockItemTitle, nextDockCompact } from './mobileDockModel';
+import { DOCK_IDLE_EXPAND_MS, DOCK_ROOMY_COUNT, buildDockTabs, dockItemTitle, nextDockCompact, type DockIconKey } from './mobileDockModel';
+
+// 분류 버튼 아이콘 (사이드바와 같은 모양)
+const DOCK_ICONS: Record<DockIconKey, LucideIcon> = {
+  INVESTOR: Users,
+  MACRO: Globe,
+  MARKET: TrendingUp,
+  STOCK: Layers,
+  CUSTOM: Sparkles,
+  OTHER: Activity,
+};
 
 interface MobileDockProps {
   activeCategory: string;
@@ -28,6 +39,8 @@ interface MobileDockProps {
   currentItem: FlatMenuItem | null;
   currentCategoryMeta: { name: string; icon: LucideIcon };
   currentCategorySubItems: FlatMenuItem[];
+  /** 사이드바와 같은 메뉴 순서. 아래 버튼을 이 순서로 만든다 (TODO 060) */
+  menuOrder: FlatMenuItem[];
   onSelectMenuItem: (categoryCode: string, itemCode: string, symbol?: string) => void;
 }
 
@@ -41,6 +54,7 @@ export function MobileDock({
   currentItem,
   currentCategoryMeta,
   currentCategorySubItems,
+  menuOrder,
   onSelectMenuItem,
 }: MobileDockProps) {
   const [isSubMenuOpen, setIsSubMenuOpen] = useState(false);
@@ -80,6 +94,9 @@ export function MobileDock({
     };
   }, []);
 
+  // 홈·요약은 고정, 그 뒤는 메뉴 편집 순서대로 분류마다 하나 (재미 제외, TODO 060)
+  const dockTabs = useMemo(() => buildDockTabs(menuOrder), [menuOrder]);
+  const activeDockId = activeCategory === 'STOCK_US' ? 'STOCK' : activeCategory;
   const mobileQuickTabs = [
     {
       id: 'HOME',
@@ -95,35 +112,23 @@ export function MobileDock({
       action: () => onSelectMenuItem('HOME', 'SUMMARY', 'SUMMARY'),
       isActive: activeCategory === 'HOME' && activeItemCode === 'SUMMARY',
     },
-    {
-      id: 'INVESTOR',
-      label: '수급',
-      icon: Users,
-      action: () => onSelectMenuItem('INVESTOR', INVESTOR_CUM_ITEM_CODE, INVESTOR_CUM_SYMBOL),
-      isActive: activeCategory === 'INVESTOR',
-    },
-    {
-      id: 'MACRO',
-      label: '거시',
-      icon: Globe,
-      action: () => onSelectMenuItem('MACRO', 'US10Y', 'US10Y'),
-      isActive: activeCategory === 'MACRO',
-    },
-    {
-      id: 'MARKET',
-      label: '지수',
-      icon: TrendingUp,
-      action: () => onSelectMenuItem('MARKET', 'KOSPI', 'KOSPI'),
-      isActive: activeCategory === 'MARKET',
-    },
-    {
-      id: 'STOCK',
-      label: '종목',
-      icon: Layers,
-      action: () => onSelectMenuItem('STOCK', '005930', '005930'),
-      isActive: activeCategory === 'STOCK' || activeCategory === 'STOCK_US',
-    },
+    ...dockTabs.map((tab) => ({
+      id: tab.id,
+      label: tab.label,
+      icon: DOCK_ICONS[tab.iconKey],
+      action: () => onSelectMenuItem(tab.target.categoryCode, tab.target.itemCode, tab.target.symbol),
+      isActive: activeDockId === tab.id,
+    })),
   ];
+  // 버튼이 많으면 좁히고, 그래도 넘치면 바 안에서 옆으로 밂 (화면 전체 가로 스크롤은 없음)
+  const narrow = mobileQuickTabs.length > DOCK_ROOMY_COUNT;
+  const navRef = useRef<HTMLElement>(null);
+
+  // 지금 보는 분류 버튼이 바 안에서 보이게
+  useEffect(() => {
+    const el = navRef.current?.querySelector<HTMLElement>('[aria-current="page"]');
+    el?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [activeDockId, activeItemCode, dockTabs.length]);
 
   // 아래로 스크롤하면 탭 글자를 숨긴 작은 아일랜드로 (세부 지표 시트가 열려 있으면 펼친 채로)
   const isCompact = compact && !isSubMenuOpen;
@@ -175,9 +180,10 @@ export function MobileDock({
         </div>
       )}
 
-      {/* 아래 아일랜드: 6대 카테고리 바로가기 (스크롤 내리면 아이콘만 남는 작은 크기) */}
+      {/* 아래 아일랜드: 홈·요약 + 메뉴 편집 순서의 분류 바로가기 (스크롤 내리면 아이콘만 남는 작은 크기) */}
       <nav
-        className={`pointer-events-auto max-w-full flex items-center gap-0.5 px-1.5 rounded-pill border border-hairline bg-surface/90 backdrop-blur-md shadow-float transition-[height,background-color] duration-200 motion-reduce:transition-none ${
+        ref={navRef}
+        className={`pointer-events-auto max-w-full flex items-center gap-0.5 px-1.5 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-pill border border-hairline bg-surface/90 backdrop-blur-md shadow-float transition-[height,background-color] duration-200 motion-reduce:transition-none ${
           isCompact ? 'h-11' : 'h-[52px]'
         }`}
         aria-label="바로가기"
@@ -188,7 +194,7 @@ export function MobileDock({
             <button
               key={tab.id}
               onClick={tab.action}
-              className="w-12 h-full shrink-0 flex flex-col items-center justify-center gap-1 rounded-pill transition-colors cursor-pointer active:scale-95 group select-none"
+              className={`${narrow ? 'w-11' : 'w-12'} h-full shrink-0 flex flex-col items-center justify-center gap-1 rounded-pill transition-colors cursor-pointer active:scale-95 group select-none`}
               aria-label={tab.label}
               aria-current={tab.isActive ? 'page' : undefined}
             >

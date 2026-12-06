@@ -621,3 +621,164 @@ export interface MacroSeriesGroupResponse {
   title: string;
   series: MacroSeries[];
 }
+
+/** 전체 공지 (TODO 056): GET /notices/active (없으면 null) */
+export interface ActiveNotice {
+  notice_id: number;
+  version: number;
+  title: string;
+  body_md: string;
+  updated_at: string | null;
+}
+
+/** 관리자 공지 (GET/POST/PUT /admin/notices) */
+export interface AdminNotice {
+  notice_id: number;
+  version: number;
+  title: string;
+  body_md: string;
+  is_active: boolean;
+  starts_at: string | null; // 'YYYY-MM-DD HH:MM:SS'
+  ends_at: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface AdminNoticeInput {
+  title: string;
+  body_md: string;
+  is_active: boolean;
+  starts_at: string | null;
+  ends_at: string | null;
+  reshow: boolean; // 고칠 때 버전을 올려 모두에게 다시 보여줌
+}
+
+/** 오늘의 투표 (TODO 055) */
+export type VoteDirection = 'UP' | 'DOWN';
+
+export interface FunPlayerMe {
+  nickname: string;
+  graded: number; // 채점된 투표 수 (보합 제외)
+  correct: number;
+  accuracy: number | null; // %
+  streak: number;
+  rank: number | null; // 채점 rank_min_votes 회 이상일 때만
+  rank_min_votes: number;
+}
+
+export interface FunTransfer {
+  token: string;
+  expires_at: string; // 'YYYY-MM-DD HH:MM:SS' (한국 시간)
+}
+
+export interface VoteCounts {
+  up: number;
+  down: number;
+}
+
+export interface VoteQuestion {
+  question_id: number;
+  question_date: string; // YYYYMMDD
+  market: 'KR' | 'US' | string;
+  target_type: 'INDEX' | 'STOCK' | string;
+  target_code: string;
+  target_name: string;
+  base_date: string; // YYYYMMDD
+  base_close: number;
+  base_change_pct: number | null; // 기준일 등락률 % (TODO 057, 이전 문제는 null)
+  closes_at: string; // 'YYYY-MM-DD HH:MM:SS' (한국 시간)
+  result_min_date: string; // YYYYMMDD (현지)
+  result: 'UP' | 'DOWN' | 'FLAT' | null;
+  result_date: string | null;
+  result_close: number | null;
+  change_pct: number | null;
+}
+
+export interface VoteToday {
+  enabled: boolean; // 관리자가 끄면 false, question 은 null (TODO 057)
+  question: VoteQuestion | null;
+  is_open: boolean;
+  my_vote: VoteDirection | null;
+  counts: VoteCounts | null; // 투표했거나 마감된 뒤에만
+}
+
+export interface VoteResultItem {
+  question: VoteQuestion;
+  counts: VoteCounts;
+  my_vote: VoteDirection | null;
+}
+
+export interface VoteResults {
+  items: VoteResultItem[];
+}
+
+export interface RankingItem {
+  rank: number;
+  nickname: string;
+  graded: number;
+  correct: number;
+  accuracy: number;
+}
+
+export interface VoteRanking {
+  min_votes: number;
+  items: RankingItem[];
+}
+
+// ---------- 관리자: 오늘의 투표 켜기/끄기 · 날짜별 대상 (TODO 057) ----------
+export interface FunFeatureFlag {
+  feature_code: string;
+  is_enabled: boolean;
+}
+
+export interface FunFeatureFlags {
+  items: FunFeatureFlag[];
+}
+
+export interface VoteCandidate {
+  market: 'KR' | 'US' | string;
+  target_type: 'INDEX' | 'STOCK' | string;
+  target_code: string;
+  name: string;
+}
+
+export interface VoteCandidates {
+  items: VoteCandidate[];
+}
+
+export interface VoteScheduleEntry {
+  market: string;
+  target_type: string;
+  target_code: string;
+  display_name: string;
+}
+
+export interface VoteScheduleInput {
+  target_type: 'INDEX' | 'STOCK';
+  target_code: string;
+  display_name: string;
+}
+
+export interface VoteCalendarQuestion {
+  question_id: number;
+  market: string;
+  target_type: string;
+  target_code: string;
+  target_name: string;
+  result: 'UP' | 'DOWN' | 'FLAT' | null;
+  change_pct: number | null;
+  vote_count: number;
+}
+
+export interface VoteCalendarDay {
+  date: string; // YYYYMMDD
+  weekday: number; // 0=월 ~ 6=일
+  schedule: VoteScheduleEntry | null;
+  question: VoteCalendarQuestion | null;
+}
+
+export interface VoteCalendar {
+  month: string; // YYYYMM
+  today: string; // 서버 기준 오늘 YYYYMMDD
+  days: VoteCalendarDay[];
+}

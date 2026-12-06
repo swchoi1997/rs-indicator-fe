@@ -32,6 +32,11 @@ import '../tests/mobile-dock.test.ts';
 import '../tests/period-range.test.ts';
 import '../tests/route-path.test.ts';
 import '../tests/route-meta.test.ts';
+import '../tests/markdown.test.ts';
+import '../tests/notice-storage.test.ts';
+import '../tests/what-if-model.test.ts';
+import '../tests/vote-model.test.ts';
+import '../tests/vote-calendar.test.ts';
 
 const args = process.argv.slice(2);
 const jsonOutput = args.includes('--json');
