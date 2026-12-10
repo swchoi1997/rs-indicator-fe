@@ -2,12 +2,17 @@
 // 점프(TODO 070)는 몸을 위로만 띄우는 보이기 동작 (이동·충돌 없음).
 // 제단 뒤 벽의 큰 화면 2개에는 서비스 차트를 찍은 그림(캔버스)을 붙인다 (TODO 069, TempleChartScreens). 바뀔 때만 올린다.
 // 사찰 꾸밈 (TODO 072, templeDecor): 대웅전 앞면·회랑·연등·석등·향로. 정적인 것은 버텍스 색 몇 덩어리로 합쳐 그린다.
+// 앞마당 (TODO 077, templeYard): 일주문까지 걸을 수 있고, 석탑·연못·범종각·석등은 내 개미만 비켜 감 (서버는 모름). 일주문 아래 시세 전광판.
+// 개미 (TODO 084, templeAnt): 세 마디 몸·얼굴, 팔다리·더듬이 움직임은 셰이더에서, 발밑 그림자는 InstancedMesh 하나.
 // 가벼움 규칙: 그림자 없음, Lambert 재질, 몸통은 모두 InstancedMesh 하나, 그리기 루프에서 새 객체를 만들지 않음,
 // 프레임이 느리면 픽셀 비율을 1.5 → 1 → 0.75 로 낮춘다. 탭이 숨으면 그리기를 멈춘다.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { ThemeMode } from '../../../types';
 import { SCREEN_ASPECT } from './templeChartTexture';
+import { TICKER_SPEED_PX, type TickerPicture } from './templeTicker';
+import { TICKER_BOARD, yardObstacles } from './templeYard';
+import { TempleFireworks } from './templeFireworks';
+import { antBodyGeometry, antBodyMaterial, shadowSize, writeAntPose } from './templeAnt';
 import { CAMERA_YARD, armClampT, insideT, portraitFov, smoothstep, templeSolids, tiltForPoint, yawToward } from './templeCamera';
 import {
   LANTERN_BODY_DY,
@@ -34,6 +39,7 @@ import {
   clampToBounds,
   jumpHeight,
   moveVector,
+  pushOut,
   yawToByte,
   type PosEntry,
   type ShoutCode,
@@ -62,11 +68,16 @@ const SHIRT_Y = 0.85;
 const NAME_Y = 1.98;
 const BUBBLE_Y = 2.5;
 const PIXEL_STEPS = [1.5, 1, 0.75];
+// 축포 번쩍임이 장면 빛(반구광)을 밝히는 정도 (번쩍임 1일 때 +몇 배)
+const FLASH_LIGHT_NIGHT = 2.2;
+const FLASH_LIGHT_DAY = 0.5;
 const SLOW_FRAME_MS = 20;
 
 // 사원 배치 (m)
 const ALTAR_TOP = 0.8;
 const ALTAR_Z = -9;
+// 축포가 터지는 앞뒤 가운데: 제단 앞(ALTAR_Z + 9 = z 0), 입장 카메라(약 z 21)와 화면 사이
+const FW_Z = ALTAR_Z + 9;
 const ALTAR_FRONT_Z = ALTAR_Z - 0.2 + 2.3; // 제단 상자 앞면
 const WALL_FRONT_Z = ALTAR_Z - 2.4; // 뒷벽 앞면
 // 기도 게이지: 제단 앞면에 가로 띠
@@ -119,6 +130,29 @@ const TITLE_Y = SCREEN_TOP + FRAME_PAD + 1.2;
 // 현판 크기 (그림 1024×256 비율)
 const PLAQUE_W = 7.6;
 const PLAQUE_H = 1.9;
+// 시세 전광판 셰이더: 띠 위치(px) → 캔버스 (줄, x). 줄 경계·띠 끝에서도 밉맵이 튀지 않게 이어진 좌표의 미분으로 읽는다
+const TICKER_VERT = `
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`;
+const TICKER_FRAG = `
+uniform sampler2D map;
+uniform float rows;
+uniform float stripW;
+uniform float rowW;
+uniform float visW;
+uniform float offset;
+varying vec2 vUv;
+void main() {
+  float u = mod(offset + vUv.x * visW, stripW);
+  float r = min(floor(u / rowW), rows - 1.0);
+  vec2 st = vec2((u - r * rowW) / rowW, 1.0 - (r + 1.0 - vUv.y) / rows);
+  vec2 g = vec2(visW / rowW, 1.0 / rows);
+  gl_FragColor = vec4(texture2DGradEXT(map, st, dFdx(vUv) * g, dFdy(vUv) * g).rgb, 1.0);
+  #include <colorspace_fragment>
+}`;
 // 향 연기: 향로마다 몇 개의 부드러운 점이 올라가며 옅어짐
 const SMOKE_PER = 8;
 const SMOKE_RISE = 2.4;
@@ -146,6 +180,8 @@ interface Palette {
   gaugeBg: number;
   gauge: number;
   gaugeHot: number;
+  /** 3단계 게이지 색 (TODO 080). 1단계 gauge → 2단계 gaugeHot → 3단계 gaugeTop */
+  gaugeTop: number;
   ring: number;
   screenOff: number;
 }
@@ -170,6 +206,7 @@ const PALETTES: Record<ThemeMode, Palette> = {
     gaugeBg: 0x2f2a24,
     gauge: 0xdd5b00,
     gaugeHot: 0xffb020,
+    gaugeTop: 0xff64c8,
     ring: 0x62aef0,
     screenOff: 0x1b1a18,
   },
@@ -191,6 +228,7 @@ const PALETTES: Record<ThemeMode, Palette> = {
     gaugeBg: 0xd9d1c4,
     gauge: 0xdd5b00,
     gaugeHot: 0xff9900,
+    gaugeTop: 0xff64c8,
     ring: 0x0075de,
     screenOff: 0xe9e6e1,
   },
@@ -218,53 +256,13 @@ interface Avatar {
   /** 시작한 점프 수 (시험용) */
   jumps: number;
   walk: number;
+  /** 걸음 세기 (0 = 서 있음, 1 = 걷는 중): 팔다리 흔들기 크기 (TODO 084) */
+  stride: number;
   interp: InterpBuffer;
   x: number; // m (그려지는 위치)
   z: number;
   yaw: number; // θ
   hidden: boolean;
-}
-
-/** 색칠한 부품 하나 (버텍스 색) */
-function part(geo: THREE.BufferGeometry, color: number, m: THREE.Matrix4): THREE.BufferGeometry {
-  geo.applyMatrix4(m);
-  const c = new THREE.Color(color);
-  const n = geo.getAttribute('position').count;
-  const arr = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) {
-    arr[i * 3] = c.r;
-    arr[i * 3 + 1] = c.g;
-    arr[i * 3 + 2] = c.b;
-  }
-  geo.setAttribute('color', new THREE.BufferAttribute(arr, 3));
-  return geo;
-}
-
-/** 셔츠를 뺀 개미 몸 (머리·눈·더듬이·팔·다리·배). +z 가 앞 */
-function antBodyGeometry(): THREE.BufferGeometry {
-  const BROWN = 0x8a4b2a;
-  const m = new THREE.Matrix4();
-  const at = (x: number, y: number, z: number, rx = 0, rz = 0, sx = 1, sy = 1, sz = 1) =>
-    m.clone().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, 0, rz)), new THREE.Vector3(sx, sy, sz));
-  const parts = [
-    part(new THREE.SphereGeometry(0.24, 12, 9), BROWN, at(0, 1.38, 0)),
-    part(new THREE.SphereGeometry(0.07, 8, 6), 0xffffff, at(0.1, 1.43, 0.19)),
-    part(new THREE.SphereGeometry(0.07, 8, 6), 0xffffff, at(-0.1, 1.43, 0.19)),
-    part(new THREE.SphereGeometry(0.035, 6, 4), 0x111111, at(0.1, 1.43, 0.255)),
-    part(new THREE.SphereGeometry(0.035, 6, 4), 0x111111, at(-0.1, 1.43, 0.255)),
-    part(new THREE.CylinderGeometry(0.015, 0.015, 0.36, 5), 0x3a1f12, at(0.1, 1.74, 0.04, 0.3, -0.35)),
-    part(new THREE.CylinderGeometry(0.015, 0.015, 0.36, 5), 0x3a1f12, at(-0.1, 1.74, 0.04, 0.3, 0.35)),
-    part(new THREE.SphereGeometry(0.045, 6, 4), 0x3a1f12, at(0.17, 1.9, 0.09)),
-    part(new THREE.SphereGeometry(0.045, 6, 4), 0x3a1f12, at(-0.17, 1.9, 0.09)),
-    part(new THREE.CylinderGeometry(0.06, 0.05, 0.52, 6), BROWN, at(0.33, 0.88, 0, 0, 0.28)),
-    part(new THREE.CylinderGeometry(0.06, 0.05, 0.52, 6), BROWN, at(-0.33, 0.88, 0, 0, -0.28)),
-    part(new THREE.CylinderGeometry(0.07, 0.06, 0.56, 6), BROWN, at(0.13, 0.28, 0)),
-    part(new THREE.CylinderGeometry(0.07, 0.06, 0.56, 6), BROWN, at(-0.13, 0.28, 0)),
-    part(new THREE.SphereGeometry(0.22, 10, 8), BROWN, at(0, 0.66, -0.3, 0, 0, 1, 0.9, 1.3)),
-  ];
-  const merged = mergeGeometries(parts);
-  parts.forEach((p) => p.dispose());
-  return merged;
 }
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
@@ -364,10 +362,31 @@ export class TempleScene {
   private gaugeFill: THREE.Mesh;
   private gaugeShown = 0;
   private gaugeTarget = 0;
+  private gaugeLevel = 1; // 기도 단계 1..3 (띠 색)
+  private fireworks: TempleFireworks;
   private ringMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.85, depthWrite: false });
   private ring: THREE.Mesh;
   /** 현판 (제목 = 사원 이름) */
   private titleMat = new THREE.MeshBasicMaterial({ toneMapped: false });
+  /** 시세 전광판 (그림이 오기 전에는 빈 판) */
+  private tickerMat = new THREE.ShaderMaterial({
+    vertexShader: TICKER_VERT,
+    fragmentShader: TICKER_FRAG,
+    uniforms: {
+      map: { value: null },
+      rows: { value: 1 },
+      stripW: { value: 1 },
+      rowW: { value: 1 },
+      visW: { value: 1 },
+      offset: { value: 0 },
+    },
+  });
+  private ticker: THREE.Mesh;
+  private tickerTex: THREE.CanvasTexture | null = null;
+  private tickerScroll = false;
+  private tickerUploads = 0;
+  /** 내 개미가 비켜 가는 것 (cm) */
+  private obstacles = yardObstacles();
 
   // 차트 화면 (조명 없이 보이는 재질: 켜진 화면처럼)
   private screens: Record<TempleScreenId, { mat: THREE.MeshBasicMaterial; tex: THREE.CanvasTexture | null }> = {
@@ -379,6 +398,13 @@ export class TempleScene {
   // 아바타
   private bodyGeo: THREE.BufferGeometry;
   private bodies: THREE.InstancedMesh;
+  /** 개미마다 [흔들기, 영차] (셰이더 antPose). 행렬과 같은 자리에서 값만 씀 */
+  private antPose = new Float32Array(MAX_AVATARS * 2);
+  private antPoseAttr: THREE.InstancedBufferAttribute;
+  /** 셰이더 시계 (초): 더듬이 살랑·숨쉬기 */
+  private antTime = { value: 0 };
+  /** 발밑 그림자: 모두 InstancedMesh 하나 (그리기 +1번) */
+  private shadows: THREE.InstancedMesh;
   private shirtGeo = new THREE.BoxGeometry(0.5, 0.6, 0.32);
   private plainShirt: THREE.CanvasTexture;
   private bubbleMats: THREE.SpriteMaterial[];
@@ -411,6 +437,7 @@ export class TempleScene {
   private m4 = new THREE.Matrix4();
   private q = new THREE.Quaternion();
   private v3 = new THREE.Vector3();
+  private v3b = new THREE.Vector3();
   private one = new THREE.Vector3(1, 1, 1);
   private up = new THREE.Vector3(0, 1, 0);
   private camTarget = new THREE.Vector3();
@@ -513,6 +540,22 @@ export class TempleScene {
     this.scene.add(this.smoke);
     this.owned.push(dot, haloGeo, haloMat, smokeGeo, this.smokeMat);
 
+    // 축포 (TODO 080, 082): 바닥에서 쏘아 화면 가운데 높이~현판 아래, 화면과 입장 카메라 사이 공중에서 크게 터짐.
+    // 앞뒤 깊이를 엇갈리게 (뒷벽에는 닿지 않게 앞뒤로 조금 눌러 둠)
+    const fwY = SCREEN_LAYOUT.index.y + 1.8;
+    this.fireworks = new TempleFireworks(dot, {
+      x: 0,
+      y: fwY,
+      z: FW_Z,
+      spreadX: SCREEN_ROW_W / 2 - 6,
+      spreadY: 1.4,
+      spreadZ: 2.5,
+      launchY: 0.2,
+      squashZ: 0.7,
+    });
+    this.scene.add(this.fireworks.fx, this.fireworks.points);
+    this.owned.push(this.fireworks);
+
     // 기도 게이지 (제단 앞면)
     const barGeo = new THREE.PlaneGeometry(1, 1);
     const gaugeBg = new THREE.Mesh(barGeo, this.gaugeBgMat);
@@ -532,6 +575,15 @@ export class TempleScene {
     plaque.rotation.x = decor.plaque.tilt;
     this.scene.add(plaque);
     this.owned.push(plaqueGeo);
+
+    // 시세 전광판: 일주문 기둥 앞, 마당(−z)을 봄 (판을 y 축으로 반 바퀴 → 보는 사람 기준 왼쪽에서 오른쪽으로 글이 읽힘)
+    const tickerGeo = new THREE.PlaneGeometry(TICKER_BOARD.w, TICKER_BOARD.h);
+    this.ticker = new THREE.Mesh(tickerGeo, this.tickerMat);
+    this.ticker.position.set(0, TICKER_BOARD.y, TICKER_BOARD.z);
+    this.ticker.rotation.y = Math.PI;
+    this.ticker.visible = false;
+    this.scene.add(this.ticker);
+    this.owned.push(tickerGeo, this.tickerMat);
 
     // 카메라: 들어가면 안 되는 건물 상자, 화면에 보이게 맞출 점 (지수 화면 틀 위 끝 1.2m 마다 = 카드 아래, 현판 위 양 끝 = 맨 위 줄 아래)
     this.solids = templeSolids(WALL_FRONT_Z, ALTAR_FRONT_Z);
@@ -565,13 +617,36 @@ export class TempleScene {
     this.owned.push(ringGeo, this.ringMat);
 
     // 아바타 몸통 (모두 InstancedMesh 하나)
+    // 팔다리·더듬이 움직임은 셰이더에서 (TODO 084, templeAnt)
     this.bodyGeo = antBodyGeometry();
-    const bodyMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    this.antPoseAttr = new THREE.InstancedBufferAttribute(this.antPose, 2);
+    this.antPoseAttr.setUsage(THREE.DynamicDrawUsage);
+    this.bodyGeo.setAttribute('antPose', this.antPoseAttr);
+    const bodyMat = antBodyMaterial(this.antTime);
     this.bodies = new THREE.InstancedMesh(this.bodyGeo, bodyMat, MAX_AVATARS);
     this.bodies.count = 0;
     this.bodies.frustumCulled = false; // 움직이는 인스턴스라 경계 구가 금방 낡음
     this.scene.add(this.bodies);
     this.owned.push(this.bodyGeo, bodyMat, this.shirtGeo);
+    // 발밑 그림자: 바닥에 눕힌 네모 + 부드러운 점 그림 (빛 번짐과 같은 그림)
+    const shadowGeo = new THREE.PlaneGeometry(1, 1);
+    shadowGeo.rotateX(-Math.PI / 2);
+    const shadowMat = new THREE.MeshBasicMaterial({
+      map: dot,
+      color: 0x000000,
+      transparent: true,
+      opacity: 0.32,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    });
+    this.shadows = new THREE.InstancedMesh(shadowGeo, shadowMat, MAX_AVATARS);
+    this.shadows.count = 0;
+    this.shadows.frustumCulled = false;
+    this.shadows.renderOrder = -1; // 반투명 중 먼저 (이름표·말풍선 아래)
+    this.scene.add(this.shadows);
+    this.owned.push(shadowGeo, shadowMat);
     this.plainShirt = plainShirtTexture();
     this.bubbleMats = [0, 1, 2, 3].map((c) => new THREE.SpriteMaterial({ map: bubbleTexture(c), transparent: true, depthWrite: false }));
     this.owned.push(this.plainShirt);
@@ -617,8 +692,36 @@ export class TempleScene {
     this.smokeMat.opacity = p.smokeA;
     this.titleMat.color.setHex(p.plaque);
     this.gaugeBgMat.color.setHex(p.gaugeBg);
+    this.fireworks.setNight(p.night);
     this.ringMat.color.setHex(p.ring);
     for (const sc of Object.values(this.screens)) if (!sc.tex) sc.mat.color.setHex(p.screenOff);
+  }
+
+  /** 시세 전광판 그림 바꾸기 (데이터나 테마가 바뀔 때만). 흐르는 위치는 이어감 */
+  setTicker(pic: TickerPicture) {
+    const old = this.tickerTex;
+    const tex = new THREE.CanvasTexture(pic.canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = Math.min(4, this.renderer.capabilities.getMaxAnisotropy());
+    this.tickerTex = tex;
+    const u = this.tickerMat.uniforms;
+    u.map.value = tex;
+    u.rows.value = pic.rows;
+    u.stripW.value = pic.stripW;
+    u.rowW.value = pic.rowW;
+    // 한 번에 보이는 띠 폭 (px) = 판 가로:세로 × 줄 높이
+    u.visW.value = (TICKER_BOARD.w / TICKER_BOARD.h) * (pic.canvas.height / pic.rows);
+    if (!pic.scroll) u.offset.value = 0;
+    else u.offset.value = u.offset.value % pic.stripW;
+    this.tickerScroll = pic.scroll;
+    this.ticker.visible = true;
+    old?.dispose();
+    this.tickerUploads += 1;
+    // 그림 한 번 올리는 멈칫은 기기 느림으로 치지 않음
+    this.frameSum = 0;
+    this.frameCount = 0;
+    this.frameWindow = 0;
+    this.skipFrames = 2;
   }
 
   setTitle(text: string) {
@@ -651,9 +754,15 @@ export class TempleScene {
     this.skipFrames = 2;
   }
 
-  /** 기도 게이지 0~1 */
-  setGauge(fill: number) {
+  /** 기도 게이지 0~1, 단계 1..3 (띠 색) */
+  setGauge(fill: number, level = 1) {
     this.gaugeTarget = clamp(fill, 0, 1);
+    this.gaugeLevel = clamp(Math.round(level), 1, 3);
+  }
+
+  /** 축포 (TODO 080): 1 = 2단계로, 2 = 3단계로, 3 = 3단계 달성 */
+  celebrate(tier: number) {
+    this.fireworks.celebrate(tier);
   }
 
   /** 입장(또는 다시 입장): 모두 지우고 새로 */
@@ -711,6 +820,7 @@ export class TempleScene {
       jumpQueued: false,
       jumps: 0,
       walk: 0,
+      stride: 0,
       interp,
       x: p.x / 100,
       z: p.z / 100,
@@ -719,6 +829,7 @@ export class TempleScene {
     };
     this.slots.push(a);
     this.bodies.count = this.slots.length;
+    this.shadows.count = this.slots.length;
     this.avatars.set(p.id, a);
     this.scene.add(shirt, name, bubble);
     this.loadShirt(a, p.shirt);
@@ -755,6 +866,7 @@ export class TempleScene {
       this.slots[a.slot] = last;
     }
     this.bodies.count = this.slots.length;
+    this.shadows.count = this.slots.length;
     this.scene.remove(a.shirt, a.name, a.bubble);
     a.shirtMat.dispose();
     a.shirtTex?.dispose();
@@ -923,9 +1035,16 @@ export class TempleScene {
     this.gaugeFill.scale.x = GAUGE_W * g;
     this.gaugeFill.position.x = (-GAUGE_W * (1 - g)) / 2;
     const p = PALETTES[this.theme];
-    this.gaugeMat.color.setHex(this.gaugeShown >= 0.99 ? p.gaugeHot : p.gauge);
+    this.gaugeMat.color.setHex(this.gaugeLevel >= 3 ? p.gaugeTop : this.gaugeLevel === 2 ? p.gaugeHot : p.gauge);
+    this.fireworks.step(dt);
+    // 불꽃이 터지는 순간 건물·마당이 잠깐 밝아짐 (빛 세기만, 새 빛 없음)
+    this.hemiLight.intensity = p.hemi * (1 + (p.night ? FLASH_LIGHT_NIGHT : FLASH_LIGHT_DAY) * this.fireworks.flash);
     this.swayLanterns(t / 1000);
     this.updateSmoke(t / 1000);
+    if (this.tickerScroll) {
+      const u = this.tickerMat.uniforms;
+      u.offset.value = (u.offset.value + TICKER_SPEED_PX * dt) % u.stripW.value;
+    }
     this.renderer.render(this.scene, this.camera);
     this.raf = requestAnimationFrame(this.loop);
   };
@@ -979,6 +1098,7 @@ export class TempleScene {
       this.pixelStep += 1;
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, PIXEL_STEPS[this.pixelStep]));
       this.resize();
+      this.fireworks.setLite(true); // 느린 기기: 축포 불티 절반
     }
   }
 
@@ -993,7 +1113,8 @@ export class TempleScene {
     const mv = moveVector(fwd, right, this.camYaw);
     const speed = Math.hypot(mv.x, mv.z);
     if (speed < 0.05) return;
-    const next = clampToBounds(this.self.x + mv.x * WALK_SPEED_CM_S * dt, this.self.z + mv.z * WALK_SPEED_CM_S * dt);
+    const step = clampToBounds(this.self.x + mv.x * WALK_SPEED_CM_S * dt, this.self.z + mv.z * WALK_SPEED_CM_S * dt);
+    const next = pushOut(step.x, step.z, this.obstacles); // 석탑·연못·범종각·석등 (내 화면에서만)
     this.self.x = next.x;
     this.self.z = next.z;
     const want = Math.atan2(mv.z, mv.x);
@@ -1006,6 +1127,7 @@ export class TempleScene {
 
   private updateAvatars(t: number, dt: number) {
     const renderT = this.clock.renderAt(t);
+    this.antTime.value = (t / 1000) % 3600;
     for (const a of this.slots) {
       if (!a) continue;
       const px = a.x;
@@ -1021,7 +1143,7 @@ export class TempleScene {
         const moved = Math.hypot(a.x - px, a.z - pz);
         if (moved > 0.001) a.walk += moved * 9;
       }
-      let y = Math.abs(Math.sin(a.walk)) * 0.06;
+      let y = Math.abs(Math.sin(a.walk)) * 0.06 * a.stride;
       if (a.bobT > 0) {
         a.bobT = Math.max(0, a.bobT - dt);
         y += Math.sin((1 - a.bobT / BOB_S) * Math.PI) * 0.4;
@@ -1035,10 +1157,17 @@ export class TempleScene {
           a.jumps += 1;
         }
       }
+      // 걸음 세기: 이번 프레임에 움직였으면 1 쪽으로, 멈추면 0 쪽으로 (팔다리가 제자리로 내려옴)
+      const goal = Math.hypot(a.x - px, a.z - pz) > 0.0005 ? 1 : 0;
+      a.stride += (goal - a.stride) * Math.min(1, dt * 8);
+      writeAntPose(this.antPose, a.slot, a.walk, a.stride, a.bobT, BOB_S, a.jumpT, JUMP_S);
       const rot = Math.PI / 2 - a.yaw;
       this.q.setFromAxisAngle(this.up, rot);
       this.m4.compose(this.v3.set(a.x, y, a.z), this.q, this.one);
       this.bodies.setMatrixAt(a.slot, this.m4);
+      const sh = shadowSize(y);
+      this.m4.compose(this.v3.set(a.x, 0.01, a.z), this.q, this.v3b.set(sh, 1, sh));
+      this.shadows.setMatrixAt(a.slot, this.m4);
       a.shirt.position.set(a.x, y + SHIRT_Y, a.z);
       a.shirt.rotation.y = rot;
       a.name.position.set(a.x, y + NAME_Y, a.z);
@@ -1049,6 +1178,8 @@ export class TempleScene {
       if (a.id === this.selfId) this.ring.position.set(a.x, 0.02, a.z);
     }
     this.bodies.instanceMatrix.needsUpdate = true;
+    this.shadows.instanceMatrix.needsUpdate = true;
+    this.antPoseAttr.needsUpdate = true;
   }
 
   /**
@@ -1173,8 +1304,11 @@ export class TempleScene {
     return {
       calls: this.renderer.info.render.calls,
       screenUploads: this.screenUploads,
+      ticker: { shown: this.ticker.visible, scroll: this.tickerScroll, uploads: this.tickerUploads, offset: Math.round(this.tickerMat.uniforms.offset.value), stripW: this.tickerMat.uniforms.stripW.value, rows: this.tickerMat.uniforms.rows.value },
       screens: { index: this.screens.index.tex !== null, flow: this.screens.flow.tex !== null },
       pixelRatio: this.renderer.getPixelRatio(),
+      gauge: { fill: Math.round(this.gaugeTarget * 100) / 100, level: this.gaugeLevel },
+      fireworks: this.fireworks.active,
       interpDelay: Math.round(this.clock.delay),
       selfId: this.selfId,
       players: [...this.avatars.values()].map((a) => ({
@@ -1203,10 +1337,12 @@ export class TempleScene {
     this.resizeObserver.disconnect();
     for (const id of this.avatars.keys()) this.removePlayer(id);
     this.bodies.dispose();
+    this.shadows.dispose();
     this.screens.index.tex?.dispose();
     this.screens.flow.tex?.dispose();
     this.titleMat.map?.dispose();
     this.titleMat.dispose();
+    this.tickerTex?.dispose();
     this.owned.forEach((o) => o.dispose());
     this.renderer.dispose();
     this.renderer.forceContextLoss();

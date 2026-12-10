@@ -5,7 +5,7 @@
 export const X_MIN = -1400;
 export const X_MAX = 1400;
 export const Z_MIN = -600;
-export const Z_MAX = 1600;
+export const Z_MAX = 2800; // 일주문 앞 마당까지 (TODO 077, 예전 1600)
 export const SPAWN_Z = 1300;
 export const SPAWN_YAW = 192; // 제단(−z)을 봄
 export const MAX_SPEED_CM_S = 600; // 서버 상한
@@ -17,6 +17,9 @@ export const HALL_CAP = 40;
 export const OP_MOVE = 1;
 export const OP_SHOUT = 2;
 export const OP_GAUGE = 3;
+/** 기도 단계 (TODO 080): `[5][level][maxed][count:u16][goal:u16][window_s][celebrate]`, 1초마다 OP_GAUGE 바로 뒤 */
+export const OP_PRAYER = 5;
+export const PRAYER_BYTES = 9;
 
 export const SHOUTS = ['영', '차', '롱', '숏'] as const;
 export type ShoutCode = 0 | 1 | 2 | 3;
@@ -75,6 +78,50 @@ export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.ma
 
 export function clampToBounds(x: number, z: number): { x: number; z: number } {
   return { x: clamp(x, X_MIN, X_MAX), z: clamp(z, Z_MIN, Z_MAX) };
+}
+
+/** 내 개미가 뚫고 지나가지 않는 상자들 (cm): [x0, z0, x1, z1] 씩 이어 붙임 (TODO 077). 서버는 모름 (내 화면에서만) */
+export interface Obstacles {
+  rects: number[];
+}
+
+/** 개미 몸 반지름 (cm): 상자에서 이만큼 띄움 */
+export const ANT_RADIUS_CM = 35;
+
+/**
+ * 상자들 밖으로 밀어냄 (상자를 반지름 r 만큼 둥글게 키운 모양). 미끄러지듯 옆으로는 걸을 수 있다.
+ * 상자 둘이 붙어 있어도 빠지게 두 번 돈다. 결과는 다시 걷는 범위 안으로.
+ */
+export function pushOut(x: number, z: number, obs: Obstacles, r = ANT_RADIUS_CM): { x: number; z: number } {
+  const R = obs.rects;
+  for (let pass = 0; pass < 2; pass++) {
+    for (let i = 0; i + 3 < R.length; i += 4) {
+      const x0 = R[i];
+      const z0 = R[i + 1];
+      const x1 = R[i + 2];
+      const z1 = R[i + 3];
+      const cx = clamp(x, x0, x1);
+      const cz = clamp(z, z0, z1);
+      const dx = x - cx;
+      const dz = z - cz;
+      const d = Math.hypot(dx, dz);
+      if (d >= r) continue;
+      if (d > 1e-6) {
+        // 상자 밖 (모서리·면 가까이): 가장 가까운 점에서 r 떨어진 곳으로
+        x = cx + (dx / d) * r;
+        z = cz + (dz / d) * r;
+      } else {
+        // 상자 안 (빠르게 파고듦·입장 자리): 가장 가까운 면으로 빼냄
+        const out = [x - x0, x1 - x, z - z0, z1 - z];
+        const k = out.indexOf(Math.min(...out));
+        if (k === 0) x = x0 - r;
+        else if (k === 1) x = x1 + r;
+        else if (k === 2) z = z0 - r;
+        else z = z1 + r;
+      }
+    }
+  }
+  return clampToBounds(x, z);
 }
 
 const TAU = Math.PI * 2;
@@ -155,7 +202,18 @@ const SNAP_ENTRY_BYTES = 8;
 export type ServerBinary =
   | { type: 'snapshot'; serverMs: number; entries: PosEntry[] }
   | { type: 'shouts'; items: { id: number; code: ShoutCode }[]; jumps: number[] }
-  | { type: 'gauge'; yeongcha: number; long: number; short: number };
+  | { type: 'gauge'; yeongcha: number; long: number; short: number }
+  | ({ type: 'prayer' } & PrayerState);
+
+/** 기도 단계 (관마다 서버가 정함). celebrate: 0 = 없음, 1..3 = 축포 크기 (단계가 오른 바로 그 1초에만) */
+export interface PrayerState {
+  level: number;
+  maxed: boolean;
+  count: number;
+  goal: number;
+  windowS: number;
+  celebrate: number;
+}
 
 export function decodeServerBinary(data: ArrayBuffer): ServerBinary | null {
   const v = new DataView(data);
@@ -190,6 +248,20 @@ export function decodeServerBinary(data: ArrayBuffer): ServerBinary | null {
   if (op === OP_GAUGE) {
     if (v.byteLength !== 7) return null;
     return { type: 'gauge', yeongcha: v.getUint16(1, true), long: v.getUint16(3, true), short: v.getUint16(5, true) };
+  }
+  if (op === OP_PRAYER) {
+    if (v.byteLength !== PRAYER_BYTES) return null;
+    const level = v.getUint8(1);
+    if (level < 1 || level > 3) return null;
+    return {
+      type: 'prayer',
+      level,
+      maxed: v.getUint8(2) === 1,
+      count: v.getUint16(3, true),
+      goal: v.getUint16(5, true),
+      windowS: v.getUint8(7),
+      celebrate: Math.min(3, v.getUint8(8)),
+    };
   }
   return null;
 }
@@ -418,16 +490,37 @@ export class InterpBuffer {
 }
 
 // ---------- HUD ----------
-/** 기도 게이지 0~1: 10초 영차 수를 인원에 맞춰 (1명이면 10번이면 가득, 40명이면 240번) */
-export function gaugeFill(yeongcha10s: number, players: number): number {
-  return clamp(yeongcha10s / Math.max(10, players * 6), 0, 1);
+/**
+ * 기도 단계를 아직 받지 못했을 때 (입장 직후, 단계를 모르는 옛 서버): 10초 영차 수를 1단계(10번/10초)로 본다
+ */
+export function prayerFromGauge(yeongcha10s: number): PrayerState {
+  return { level: 1, maxed: false, count: yeongcha10s, goal: 10, windowS: 10, celebrate: 0 };
 }
 
-export function gaugeLabel(fill: number): string {
-  if (fill >= 1) return '영차 폭발!';
-  if (fill >= 0.6) return '뜨거워요';
-  if (fill >= 0.25) return '모이는 중';
-  return '조용해요';
+/** 게이지 띠 0~1: 지금 단계 창의 영차 수 / 목표. 3단계 달성이면 가득 */
+export function prayerFill(p: PrayerState): number {
+  if (p.maxed) return 1;
+  return p.goal > 0 ? clamp(p.count / p.goal, 0, 1) : 0;
+}
+
+/** HUD 글: `2단계 · 영차 37/100 (30초)`, 달성 뒤 `3단계 달성! 영차 폭발` */
+export function prayerLabel(p: PrayerState): string {
+  if (p.maxed) return '3단계 달성! 영차 폭발';
+  return `${p.level}단계 · 영차 ${p.count}/${p.goal} (${p.windowS}초)`;
+}
+
+/** 축포와 함께 잠깐 띄우는 알림. tier 1 = 2단계로, 2 = 3단계로, 3 = 3단계 달성 */
+export function prayerBanner(tier: number): string | null {
+  switch (tier) {
+    case 1:
+      return '🎆 2단계! 30초에 영차 100번';
+    case 2:
+      return '🎆 3단계! 60초에 영차 1000번';
+    case 3:
+      return '🎆 3단계 달성! 영차 폭발';
+    default:
+      return null;
+  }
 }
 
 /** 롱:숏 비율 (%). 둘 다 0이면 null */

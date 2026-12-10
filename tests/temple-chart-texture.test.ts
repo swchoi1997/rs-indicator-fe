@@ -62,8 +62,9 @@ describe('제목 줄 글', () => {
     expect(shortDate('2026-08')).toBe('2026-08');
   });
   it('지수 등락: 오르면 ▲, 내리면 ▼, 전일 없으면 값만', () => {
-    expect(indexChangeText(6808.21, 6742.74)).toEqual({ text: '6,808.21 ▲0.97%', up: true });
-    expect(indexChangeText(826.87, 827.1)).toEqual({ text: '826.87 ▼0.03%', up: false });
-    expect(indexChangeText(1000, null)).toEqual({ text: '1,000.00', up: true });
+    expect(indexChangeText(6808.21, 6742.74)).toEqual({ value: '6,808.21', change: '▲ 65.47 (+0.97%)', up: true });
+    expect(indexChangeText(826.87, 827.1)).toEqual({ value: '826.87', change: '▼ 0.23 (-0.03%)', up: false });
+    expect(indexChangeText(1000, 1000)).toEqual({ value: '1,000.00', change: '▲ 0.00 (+0.00%)', up: true });
+    expect(indexChangeText(1000, null)).toEqual({ value: '1,000.00', up: true });
   });
 });

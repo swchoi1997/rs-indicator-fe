@@ -2,6 +2,8 @@
 // - 팔 충돌 (스프링 암): 개미(축) → 카메라 선분이 건물 상자에 처음 닿는 곳까지 카메라를 당긴다.
 // - 고개 들기: 화면 위 끝·현판이 화면의 정해진 높이(NDC y) 아래에 오도록 카메라가 위를 보는 정도를 계산한다.
 // 건물 상자의 수치는 templeDecor 의 대웅전·회랑·석등·향로 크기를 따라 적었다 (꾸밈을 바꾸면 여기도 맞출 것).
+// 앞마당(석탑·범종각·일주문·돌담, TODO 077)은 templeYard.yardSolids 에서 받아 붙인다.
+import { yardSolids } from './templeYard.ts';
 
 /** 0~1 부드러운 계단. e0 > e1 이면 거꾸로 (x 가 작을수록 1) */
 export function smoothstep(e0: number, e1: number, x: number): number {
@@ -121,7 +123,8 @@ export function portraitFov(aspect: number, hTan: number, maxDeg: number): numbe
 
 /**
  * 카메라가 들어가면 안 되는 상자들 (m). wallFrontZ = 대웅전 앞면 z, altarFrontZ = 제단(기단) 앞면 z.
- * walls: 개미와 카메라 사이를 막으면 당김 (대웅전·지붕·회랑 지붕·바깥 벽). props: 카메라가 그 속에 들어갈 때만 당김 (기둥·향로·석등)
+ * walls: 개미와 카메라 사이를 막으면 당김 (대웅전·지붕·회랑 지붕·바깥 벽·범종각 지붕·일주문 지붕·돌담).
+ * props: 카메라가 그 속에 들어갈 때만 당김 (기둥·향로·석등·석탑·범종각 기둥과 종·전광판)
  */
 export function templeSolids(wallFrontZ: number, altarFrontZ: number): { walls: Float32Array; props: Float32Array } {
   const zf = wallFrontZ;
@@ -152,6 +155,9 @@ export function templeSolids(wallFrontZ: number, altarFrontZ: number): { walls: 
     // 회랑 안쪽 기둥
     for (const z of [-4.5, 1, 6.5, 12, 17.5]) props.push(px0, -1, z - 0.38, px1, 6.4, z + 0.38);
   }
+  const yard = yardSolids();
+  boxes.push(...yard.walls);
+  props.push(...yard.props);
   return { walls: new Float32Array(boxes), props: new Float32Array(props) };
 }
 

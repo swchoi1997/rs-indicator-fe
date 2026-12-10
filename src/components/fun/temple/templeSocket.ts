@@ -10,6 +10,7 @@ import {
   isFinalError,
   parseServerText,
   type PosEntry,
+  type PrayerState,
   type ShoutCode,
   type TemplePlayer,
   type TempleRoom,
@@ -39,6 +40,8 @@ export interface SocketHandlers {
   onShouts: (items: { id: number; code: ShoutCode }[]) => void;
   onJumps: (ids: number[]) => void;
   onGauge: (g: { yeongcha: number; long: number; short: number }) => void;
+  /** 기도 단계 (TODO 080): 1초마다 게이지 바로 뒤. celebrate > 0 이면 막 단계가 오름 */
+  onPrayer: (p: PrayerState) => void;
 }
 
 export class TempleSocket {
@@ -111,8 +114,8 @@ export class TempleSocket {
     else if (b.type === 'shouts') {
       if (b.items.length > 0) this.h.onShouts(b.items);
       if (b.jumps.length > 0) this.h.onJumps(b.jumps);
-    }
-    else this.h.onGauge(b);
+    } else if (b.type === 'gauge') this.h.onGauge(b);
+    else this.h.onPrayer({ level: b.level, maxed: b.maxed, count: b.count, goal: b.goal, windowS: b.windowS, celebrate: b.celebrate });
   }
 
   private onClose() {

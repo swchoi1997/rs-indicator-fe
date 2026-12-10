@@ -387,6 +387,50 @@ html.dark .block-mint .border-black\/10,
   animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+/* 기도원 축포 알림 (TODO 082): 톡 튀어나오며 금빛으로 번쩍, 잠깐 은은히 빛남 (scale 만 써서 translate 와 겹치지 않음) */
+@keyframes templeBannerPop {
+  0% {
+    opacity: 0;
+    scale: 0.6;
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-sticker-orange) 0%, transparent);
+  }
+  45% {
+    opacity: 1;
+    scale: 1.12;
+    box-shadow: 0 0 36px 10px color-mix(in srgb, var(--color-sticker-orange) 55%, transparent);
+  }
+  70% {
+    scale: 0.97;
+  }
+  100% {
+    opacity: 1;
+    scale: 1;
+    box-shadow: 0 0 18px 2px color-mix(in srgb, var(--color-sticker-orange) 28%, transparent);
+  }
+}
+
+@keyframes templeBannerGlow {
+  0%,
+  100% {
+    box-shadow: 0 0 18px 2px color-mix(in srgb, var(--color-sticker-orange) 28%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 26px 6px color-mix(in srgb, var(--color-sticker-pink) 30%, transparent);
+  }
+}
+
+.animate-templeBanner {
+  animation:
+    templeBannerPop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both,
+    templeBannerGlow 1.6s ease-in-out 0.55s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-templeBanner {
+    animation: none;
+  }
+}
+
 /* Custom scrollbars with hairline style */
 ::-webkit-scrollbar {
   width: 6px;

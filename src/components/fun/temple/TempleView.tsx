@@ -1,6 +1,8 @@
 // 주식 기도원 화면 (TODO 066): 로비 → 연결 → 사원 안 → 오류. three.js 는 App 에서 React.lazy 로 이 묶음에만 들어간다.
 // 실시간 통신은 Rust 서버(TODO 065). 아무것도 저장하지 않는다 (닉네임·마지막 셔츠만 이 브라우저에 기억).
+// 일주문 아래 시세 전광판 (TODO 077): 입장할 때 지수·거시 시세를 한 번 받아 그림으로 그려 장면에 붙인다.
 // 제단 뒤 큰 화면 2개에 서비스 지수 차트·실시간 수급 차트(TempleChartScreens), 전체화면 (TODO 069). 점프: 스페이스·휴대폰 버튼 (TODO 070).
+// 기도 게이지 3단계 (TODO 080): 단계는 서버가 관마다 정하고(OP_PRAYER), 오를 때 축포 + 잠깐 알림.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronsUp, EyeOff, Eye, LogOut, Maximize, Minimize, RefreshCw, Users, X } from 'lucide-react';
 import type { ThemeMode } from '../../../types';
@@ -9,18 +11,26 @@ import { TempleLobby, type LobbyResult } from './TempleLobby';
 import { TempleScene } from './TempleScene';
 import { TempleSocket, type SocketState } from './templeSocket';
 import { TempleTouch } from './TempleTouch';
+import { drawTicker, type TickerPicture } from './templeTicker';
+import { useTempleTicker } from './useTempleTicker';
 import {
   SHOUTS,
   TEMPLE_ROOMS,
   errorMessage,
-  gaugeFill,
-  gaugeLabel,
   longShortPct,
+  prayerBanner,
+  prayerFill,
+  prayerFromGauge,
+  prayerLabel,
   realtimeUrl,
   statusUrl,
+  type PrayerState,
   type ShoutCode,
   type TempleRoom,
 } from './templeModel';
+
+/** 축포 알림을 띄워 두는 시간 */
+const BANNER_MS = 3500;
 
 interface Props {
   theme: ThemeMode;
@@ -73,6 +83,8 @@ const TempleView: React.FC<Props> = ({ theme }) => {
   const [hall, setHall] = useState<number | null>(null);
   const [count, setCount] = useState(0);
   const [gauge, setGauge] = useState({ yeongcha: 0, long: 0, short: 0 });
+  const [prayer, setPrayer] = useState<PrayerState | null>(null); // 아직 못 받았으면 10초 영차를 1단계로 봄
+  const [banner, setBanner] = useState<{ text: string; key: number } | null>(null);
   const [hidden, setHidden] = useState<Set<number>>(() => new Set());
   const [pick, setPick] = useState<{ id: number; x: number; y: number } | null>(null);
   const [fs, setFs] = useState<FullscreenMode>('off');
@@ -84,8 +96,24 @@ const TempleView: React.FC<Props> = ({ theme }) => {
   const nicksRef = useRef(new Map<number, string>());
   const selfRef = useRef<number | null>(null);
   const nextYeongCha = useRef<ShoutCode>(0);
+  const prayerSeenRef = useRef(false); // 이 접속에서 기도 단계를 받았나 (못 받으면 옛 게이지로 띠를 채움)
   const themeRef = useRef(theme);
   const screensRef = useRef<Partial<Record<ScreenId, HTMLCanvasElement>>>({}); // 제단 화면 최신 그림 (장면을 다시 만들면 다시 붙임)
+  const tickerRef = useRef<TickerPicture | null>(null); // 전광판 최신 그림 (장면을 다시 만들면 다시 붙임)
+  const ticker = useTempleTicker(entry ? entry.key : null);
+
+  // 전광판 그림: 시세나 테마가 바뀔 때만 다시 그림
+  useEffect(() => {
+    let pic: TickerPicture;
+    try {
+      pic = drawTicker(ticker, theme);
+    } catch (err) {
+      console.error('시세 전광판을 그리지 못했습니다:', err);
+      return;
+    }
+    tickerRef.current = pic;
+    sceneRef.current?.setTicker(pic);
+  }, [ticker, theme]);
 
   const onScreen = useCallback((id: ScreenId, canvas: HTMLCanvasElement) => {
     screensRef.current[id] = canvas;
@@ -143,11 +171,15 @@ const TempleView: React.FC<Props> = ({ theme }) => {
     if (import.meta.env.DEV) (window as Window & { __temple?: TempleScene }).__temple = scene;
     scene.setTitle(roomLabel(entry.room));
     for (const [id, canvas] of Object.entries(screensRef.current) as [ScreenId, HTMLCanvasElement][]) scene.setScreen(id, canvas);
+    if (tickerRef.current) scene.setTicker(tickerRef.current);
     nicksRef.current = new Map();
     selfRef.current = null;
     setHall(null);
     setCount(0);
     setGauge({ yeongcha: 0, long: 0, short: 0 });
+    setPrayer(null);
+    setBanner(null);
+    prayerSeenRef.current = false;
     setHidden(new Set());
     setPick(null);
 
@@ -161,6 +193,9 @@ const TempleView: React.FC<Props> = ({ theme }) => {
         if (me) sock.resetLocal(me.x, me.z, me.yaw);
         setHall(w.hall);
         setCount(nicksRef.current.size);
+        // 다시 붙으면 다른 관일 수 있음: 단계는 다음 1초 소식부터
+        prayerSeenRef.current = false;
+        setPrayer(null);
         setHidden(new Set());
         setPick(null);
       },
@@ -184,7 +219,18 @@ const TempleView: React.FC<Props> = ({ theme }) => {
       },
       onGauge: (g) => {
         setGauge(g);
-        scene.setGauge(gaugeFill(g.yeongcha, nicksRef.current.size));
+        if (!prayerSeenRef.current) scene.setGauge(prayerFill(prayerFromGauge(g.yeongcha)), 1);
+      },
+      onPrayer: (p) => {
+        prayerSeenRef.current = true;
+        setPrayer(p);
+        scene.setGauge(prayerFill(p), p.level);
+        // 숨은 탭은 축포를 건너뜀 (돌아왔을 때 지난 축포가 터지지 않게)
+        const text = prayerBanner(p.celebrate);
+        if (text && !document.hidden) {
+          scene.celebrate(p.celebrate);
+          setBanner({ text, key: performance.now() });
+        }
       },
     });
     socketRef.current = sock;
@@ -203,6 +249,13 @@ const TempleView: React.FC<Props> = ({ theme }) => {
       if (import.meta.env.DEV) delete (window as Window & { __temple?: TempleScene }).__temple;
     };
   }, [entry, wsUrl, shoutYeongCha]);
+
+  // 축포 알림은 잠깐만
+  useEffect(() => {
+    if (!banner) return;
+    const t = setTimeout(() => setBanner(null), BANNER_MS);
+    return () => clearTimeout(t);
+  }, [banner]);
 
   // 로비로 나가면 제단 화면 그림도 버림 (다음 입장은 그 사원 차트를 새로 찍음)
   useEffect(() => {
@@ -336,7 +389,8 @@ const TempleView: React.FC<Props> = ({ theme }) => {
     );
   }
 
-  const fill = gaugeFill(gauge.yeongcha, Math.max(1, count));
+  const pr = prayer ?? prayerFromGauge(gauge.yeongcha);
+  const fill = prayerFill(pr);
   const ls = longShortPct(gauge.long, gauge.short);
   const open = conn.state === 'open';
   const CHIP = 'px-2.5 py-1 rounded-pill bg-canvas/85 text-ink text-xs';
@@ -368,11 +422,9 @@ const TempleView: React.FC<Props> = ({ theme }) => {
             {conn.state === 'reconnecting' && <span className={CHIP}>다시 연결하는 중…</span>}
           </div>
           <div className="w-56 sm:w-64 px-3 py-2 rounded-md bg-canvas/85 text-ink space-y-1.5" aria-live="polite">
-            <div className="flex items-baseline justify-between text-[11px]">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-[11px]">
               <span className="font-semibold">기도 게이지</span>
-              <span className="num text-muted">
-                영차 {gauge.yeongcha}번/10초 · {gaugeLabel(fill)}
-              </span>
+              <span className={`num ${pr.maxed ? 'font-semibold text-ink' : 'text-muted'}`}>{prayerLabel(pr)}</span>
             </div>
             <div className="h-2 rounded-pill bg-ink/10 overflow-hidden">
               <div className="h-full bg-(--color-notion-blue) transition-[width] duration-500" style={{ width: `${Math.round(fill * 100)}%` }} />
@@ -392,6 +444,17 @@ const TempleView: React.FC<Props> = ({ theme }) => {
             )}
           </div>
         </div>
+
+        {/* 축포 알림 (TODO 080): 단계가 오르면 잠깐. 톡 튀어나오며 빛남 (TODO 082, 움직임 줄이기 설정이면 멈춤) */}
+        {banner && (
+          <div
+            key={banner.key}
+            role="status"
+            className="absolute left-1/2 top-[38%] -translate-x-1/2 z-30 pointer-events-none max-w-[calc(100%-2rem)] px-4 py-2 rounded-pill bg-canvas/90 text-ink text-sm sm:text-base font-bold text-center shadow-md animate-templeBanner"
+          >
+            {banner.text}
+          </div>
+        )}
 
         {/* 위 오른쪽: 전체화면 · 나가기 */}
         <div className="absolute top-2 right-2 z-30 flex gap-2">

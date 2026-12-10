@@ -26,14 +26,18 @@ import {
   encodeMove,
   encodeShout,
   errorMessage,
-  gaugeFill,
-  gaugeLabel,
+  OP_PRAYER,
+  PRAYER_BYTES,
   isFinalError,
   jumpHeight,
   lerpAngle,
   longShortPct,
   moveVector,
   parseServerText,
+  prayerBanner,
+  prayerFill,
+  prayerFromGauge,
+  prayerLabel,
   realtimeUrl,
   shirtSizeOk,
   statusUrl,
@@ -82,6 +86,47 @@ describe('기도원 바이트 (서버와 같은 예시)', () => {
       jumps: [],
     });
     expect(decodeServerBinary(buf([0x03, 0x0c, 0x00, 0x03, 0x00, 0xff, 0xff]))).toEqual({ type: 'gauge', yeongcha: 12, long: 3, short: 65535 });
+  });
+
+  it('기도 단계 (TODO 080): rules.rs prayer_bytes 와 같은 예시', () => {
+    expect(OP_PRAYER).toBe(5);
+    expect(PRAYER_BYTES).toBe(9);
+    // 2단계 · 37/100 (30초) · 축포 1
+    expect(decodeServerBinary(buf([0x05, 0x02, 0x00, 0x25, 0x00, 0x64, 0x00, 0x1e, 0x01]))).toEqual({
+      type: 'prayer',
+      level: 2,
+      maxed: false,
+      count: 37,
+      goal: 100,
+      windowS: 30,
+      celebrate: 1,
+    });
+    // 3단계 달성 · 65535(상한)/1000 (60초)
+    expect(decodeServerBinary(buf([0x05, 0x03, 0x01, 0xff, 0xff, 0xe8, 0x03, 0x3c, 0x00]))).toEqual({
+      type: 'prayer',
+      level: 3,
+      maxed: true,
+      count: 65535,
+      goal: 1000,
+      windowS: 60,
+      celebrate: 0,
+    });
+    // 길이가 틀리거나 단계가 1~3 밖이면 버림
+    expect(decodeServerBinary(buf([0x05, 0x02, 0x00, 0x25, 0x00, 0x64, 0x00, 0x1e]))).toBeNull();
+    expect(decodeServerBinary(buf([0x05, 0x02, 0x00, 0x25, 0x00, 0x64, 0x00, 0x1e, 0x01, 0x00]))).toBeNull();
+    expect(decodeServerBinary(buf([0x05, 0x00, 0x00, 0x00, 0x00, 0x0a, 0x00, 0x0a, 0x00]))).toBeNull();
+    expect(decodeServerBinary(buf([0x05, 0x04, 0x00, 0x00, 0x00, 0x0a, 0x00, 0x0a, 0x00]))).toBeNull();
+  });
+
+  it('옛 화면 (080 이전): op 5 를 모르는 해석기는 null 로 건너뜀', () => {
+    // 080 이전 decodeServerBinary 의 분기(op 1·2·3 만)를 그대로 흉내: 모르는 op 는 null
+    const oldDecode = (data: ArrayBuffer) => {
+      const op = new DataView(data).getUint8(0);
+      return op === 1 || op === 2 || op === 3 ? decodeServerBinary(data) : null;
+    };
+    expect(oldDecode(buf([0x05, 0x02, 0x00, 0x25, 0x00, 0x64, 0x00, 0x1e, 0x01]))).toBeNull();
+    // 옛 게이지(op 3)는 그대로 읽힘
+    expect(oldDecode(buf([0x03, 0x0c, 0x00, 0x03, 0x00, 0xff, 0xff]))).toEqual({ type: 'gauge', yeongcha: 12, long: 3, short: 65535 });
   });
 
   it('점프 (TODO 070): 보내는 바이트, 묶음에서 외침과 나눔, 모르는 번호는 버림', () => {
@@ -215,6 +260,10 @@ describe('기도원 이동', () => {
     expect(clampToBounds(-5000, 9000)).toEqual({ x: X_MIN, z: Z_MAX });
     expect(clampToBounds(X_MAX + 1, Z_MIN - 1)).toEqual({ x: X_MAX, z: Z_MIN });
     expect(clampToBounds(10, 20)).toEqual({ x: 10, z: 20 });
+    // 일주문 앞 마당 (TODO 077): 28m 까지, 서버와 같음
+    expect(Z_MAX).toBe(2800);
+    expect(clampToBounds(0, 2700)).toEqual({ x: 0, z: 2700 });
+    expect(clampToBounds(0, 2900)).toEqual({ x: 0, z: 2800 });
   });
 });
 
@@ -336,13 +385,24 @@ describe('기도원 서버 시계', () => {
 });
 
 describe('기도원 HUD·주소', () => {
-  it('게이지', () => {
-    expect(gaugeFill(0, 1)).toBe(0);
-    expect(gaugeFill(5, 1)).toBe(0.5);
-    expect(gaugeFill(100, 1)).toBe(1);
-    expect(gaugeFill(120, 40)).toBe(0.5);
-    expect(gaugeLabel(1)).toBe('영차 폭발!');
-    expect(gaugeLabel(0)).toBe('조용해요');
+  it('기도 단계 게이지 (TODO 080)', () => {
+    const p = (level: number, count: number, goal: number, windowS: number, maxed = false) => ({ level, maxed, count, goal, windowS, celebrate: 0 });
+    expect(prayerLabel(p(2, 37, 100, 30))).toBe('2단계 · 영차 37/100 (30초)');
+    expect(prayerLabel(p(1, 0, 10, 10))).toBe('1단계 · 영차 0/10 (10초)');
+    expect(prayerLabel(p(3, 700, 1000, 60, true))).toBe('3단계 달성! 영차 폭발');
+    expect(prayerFill(p(2, 37, 100, 30))).toBe(0.37);
+    expect(prayerFill(p(1, 0, 10, 10))).toBe(0);
+    expect(prayerFill(p(1, 15, 10, 10))).toBe(1);
+    expect(prayerFill(p(3, 700, 1000, 60, true))).toBe(1); // 달성 뒤 가득 유지
+    expect(prayerFill(p(1, 5, 0, 10))).toBe(0);
+    // 단계를 아직 모름: 10초 영차를 1단계로
+    expect(prayerFromGauge(4)).toEqual(p(1, 4, 10, 10));
+    expect(prayerFill(prayerFromGauge(5))).toBe(0.5);
+    // 축포 알림
+    expect(prayerBanner(1)).toBe('🎆 2단계! 30초에 영차 100번');
+    expect(prayerBanner(2)).toBe('🎆 3단계! 60초에 영차 1000번');
+    expect(prayerBanner(3)).toBe('🎆 3단계 달성! 영차 폭발');
+    expect(prayerBanner(0)).toBeNull();
   });
 
   it('롱:숏', () => {

@@ -149,9 +149,19 @@ export interface CaptionPart {
   dot?: string;
 }
 
+/** 지수 화면 제목 줄 (TODO 079): 왼쪽 작은 제목·기준일, 오른쪽 큰 값 + 등락 */
+export interface CaptionQuote {
+  value: string;
+  change?: string;
+  color?: string;
+  note?: string;
+}
+
 export interface ScreenContent {
   title: string;
   right?: CaptionPart[];
+  /** 있으면 지수 제목 줄로 그림 (right 대신) */
+  quote?: CaptionQuote;
   /** 차트 그림 (없으면 message 를 가운데에) */
   chart?: CanvasImageSource | null;
   message?: string;
@@ -174,12 +184,16 @@ export function paintScreen(canvas: HTMLCanvasElement, pal: ScreenPalette, conte
     ctx.fillRect(0, 0, SCREEN_W, CAPTION_H);
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
-    ctx.fillStyle = pal.ink;
-    ctx.font = `700 42px ${pal.font}`;
-    ctx.fillText(c.title, 36, CAPTION_H / 2 + 2, SCREEN_W * 0.55);
+    if (c.quote) {
+      drawQuoteCaption(ctx, pal, c.title, c.quote);
+    } else {
+      ctx.fillStyle = pal.ink;
+      ctx.font = `700 42px ${pal.font}`;
+      ctx.fillText(c.title, 36, CAPTION_H / 2 + 2, SCREEN_W * 0.55);
+    }
     let x = SCREEN_W - 36;
     ctx.textAlign = 'right';
-    for (const part of [...(c.right ?? [])].reverse()) {
+    for (const part of c.quote ? [] : [...(c.right ?? [])].reverse()) {
       ctx.font = `600 32px ${pal.font}`;
       ctx.fillStyle = part.color ?? pal.muted;
       ctx.fillText(part.text, x, CAPTION_H / 2 + 2);
@@ -214,6 +228,41 @@ export function paintScreen(canvas: HTMLCanvasElement, pal: ScreenPalette, conte
   }
 }
 
+/**
+ * 지수 제목 줄 (TODO 079): 오른쪽에 큰 값(기본색) + 등락(빨강/파랑), 왼쪽에 작은 제목 · 기준일.
+ * 사원 입장 화면에서 왼쪽 위는 기도 게이지 카드가 덮으므로 중요한 값은 오른쪽에 둔다.
+ */
+function drawQuoteCaption(ctx: CanvasRenderingContext2D, pal: ScreenPalette, title: string, q: CaptionQuote) {
+  const PAD = 36;
+  const GAP = 28;
+  const midY = CAPTION_H / 2 + 3;
+  ctx.textBaseline = 'middle';
+
+  // 오른쪽부터: 등락 → 값
+  let x = SCREEN_W - PAD;
+  ctx.textAlign = 'right';
+  if (q.change) {
+    ctx.font = `700 44px ${pal.font}`;
+    ctx.fillStyle = q.color ?? pal.ink;
+    ctx.fillText(q.change, x, midY);
+    x -= ctx.measureText(q.change).width + GAP;
+  }
+  ctx.font = `800 70px ${pal.font}`;
+  ctx.fillStyle = pal.ink;
+  ctx.fillText(q.value, x, midY);
+  x -= ctx.measureText(q.value).width + GAP * 2;
+
+  // 왼쪽: 제목 · 기준일 (남는 폭 안에서)
+  const left = q.note ? `${title} · ${q.note}` : title;
+  const room = x - PAD;
+  if (room > 80) {
+    ctx.textAlign = 'left';
+    ctx.font = `700 34px ${pal.font}`;
+    ctx.fillStyle = pal.muted;
+    ctx.fillText(left, PAD, midY, room);
+  }
+}
+
 // ---------- 제목 줄 글 ----------
 
 /** YYYYMMDD → MM.DD */
@@ -225,11 +274,14 @@ export function flowTitle(indexLabel: string, dt: string | undefined, todayYmd: 
   return `${indexLabel} 주체별 순매수 (${when})`;
 }
 
-/** 지수 등락 글: "6,808.21 ▲0.97%" */
-export function indexChangeText(close: number, prevClose: number | null): { text: string; up: boolean } {
-  const value = close.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  if (prevClose === null || prevClose === 0) return { text: value, up: true };
-  const pct = ((close - prevClose) / Math.abs(prevClose)) * 100;
-  const up = pct >= 0;
-  return { text: `${value} ${up ? '▲' : '▼'}${Math.abs(pct).toFixed(2)}%`, up };
+const fmt2 = (v: number) => v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** 지수 값·등락 글 (TODO 079): value "6,808.21", change "▲ 65.47 (+0.97%)" (전일 없으면 change 없음) */
+export function indexChangeText(close: number, prevClose: number | null): { value: string; change?: string; up: boolean } {
+  const value = fmt2(close);
+  if (prevClose === null || prevClose === 0) return { value, up: true };
+  const diff = close - prevClose;
+  const pct = (diff / Math.abs(prevClose)) * 100;
+  const up = diff >= 0;
+  return { value, change: `${up ? '▲' : '▼'} ${fmt2(Math.abs(diff))} (${up ? '+' : '-'}${Math.abs(pct).toFixed(2)}%)`, up };
 }
