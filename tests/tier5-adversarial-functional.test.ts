@@ -439,8 +439,8 @@ describe('Tier 5: Adversarial Functional & Edge Case Hardening', () => {
     expect(getSyncBadgeText('MARKET', 'S&P500')).toBe('미국 장중 10분 간격 (한국 22:00~06:00)');
     expect(getSyncBadgeText('MARKET', 'ANY', '^IXIC')).toBe('미국 장중 10분 간격 (한국 22:00~06:00)');
     expect(getSyncBadgeText('MARKET', 'ANY', '^GSPC')).toBe('미국 장중 10분 간격 (한국 22:00~06:00)');
-    expect(getSyncBadgeText('MARKET', 'KOSPI')).toBe('평일 15분 간격 (08:00~20:00)');
-    expect(getSyncBadgeText('MARKET', 'KOSDAQ')).toBe('평일 15분 간격 (08:00~20:00)');
+    expect(getSyncBadgeText('MARKET', 'KOSPI')).toBe('평일 1분 간격 (08:00~20:00)');
+    expect(getSyncBadgeText('MARKET', 'KOSDAQ')).toBe('평일 1분 간격 (08:00~20:00)');
 
     // 3. MACRO
     expect(getSyncBadgeText('MACRO', 'POLICY_RATES')).toBe('1시간 간격 정기 수집');

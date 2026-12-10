@@ -8,6 +8,7 @@ import { CustomIndicatorAdmin } from './CustomIndicatorAdmin';
 import { MenuAdmin } from './MenuAdmin';
 import { NoticeAdmin } from './NoticeAdmin';
 import { VoteScheduleAdmin } from './VoteScheduleAdmin';
+import { TempleFeatureAdmin } from './TempleFeatureAdmin';
 import { CollectionAdmin } from './collection/CollectionAdmin';
 import { resolveAdminHash, type CollectionTab } from './adminHash';
 
@@ -205,7 +206,12 @@ export default function AdminApp() {
           {section === 'menu' && <MenuAdmin onUnauthorized={handleUnauthorized} focusKey={focusKey} />}
           {section === 'collect' && <CollectionAdmin onUnauthorized={handleUnauthorized} focusKey={focusKey} tab={collectTab} onTabChange={setCollectTab} />}
           {section === 'notice' && <NoticeAdmin onUnauthorized={handleUnauthorized} />}
-          {section === 'vote' && <VoteScheduleAdmin onUnauthorized={handleUnauthorized} />}
+          {section === 'vote' && (
+            <div className="space-y-4">
+              <TempleFeatureAdmin onUnauthorized={handleUnauthorized} />
+              <VoteScheduleAdmin onUnauthorized={handleUnauthorized} />
+            </div>
+          )}
         </main>
       </div>
     </div>

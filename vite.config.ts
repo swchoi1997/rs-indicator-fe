@@ -122,6 +122,11 @@ export default defineConfig(({ mode }) => {
           target: 'http://localhost:8000',
           changeOrigin: true,
         },
+        // 주식 기도원 실시간 서버 (TODO 065·066, Rust). Origin 은 그대로 넘겨 서버 허용 목록과 맞춤
+        '/ws': {
+          target: 'http://localhost:8001',
+          ws: true,
+        },
       },
     },
   }

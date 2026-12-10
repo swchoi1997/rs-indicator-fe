@@ -1,27 +1,22 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import dayjs from 'dayjs';
-import {
-  ResponsiveContainer,
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  Tooltip,
-  CartesianGrid,
-  ReferenceLine,
-} from 'recharts';
-import type { TooltipContentProps } from 'recharts';
 import { getInvestorDailyNet } from '../../api/client';
 import type { InvestorDailyNetItem, InvestorDailyNetResponse, ThemeMode } from '../../types';
-import { formatYAxisCurrency, formatTooltipCurrency } from '../../utils/formatters';
+import { formatTooltipCurrency } from '../../utils/formatters';
 import { isLivePollingWindow, LIVE_POLL_INTERVAL_MS } from '../../utils/intradayPolling';
+import { INVESTOR_FLOW_SUBJECTS, type InvestorFlowSubject } from '../../constants/investor';
 import {
-  INVESTOR_FLOW_SUBJECTS,
-  INDEX_LINE_COLOR,
-  CHART_GRID,
-  type InvestorFlowSubject,
-  type InvestorFlowSubjectKey,
-} from '../../constants/investor';
+  InvestorDailyNetChart,
+  INDEX_KEY,
+  formatIndexValue,
+  indexLineColor,
+  marketIndexLabel,
+  signColorClass,
+  sliceToLastSync,
+  subjectColor,
+  toHHmm,
+  type SeriesKey,
+} from './InvestorDailyNetChart';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { LoadingSpinner } from '../common/LoadingSpinner';
 import { EmptyState } from '../common/EmptyState';
@@ -36,43 +31,15 @@ interface InvestorDailyNetViewProps {
   onIntradayDateChange: (val: string) => void;
 }
 
-type SeriesKey = InvestorFlowSubjectKey | 'index';
-
 interface DailyNetMeta {
   dt: string;
   lastSyncAt?: string;
   indexPrevClose?: number | null;
 }
 
-const INDEX_KEY = 'index' as const;
-
-// "YYYY-MM-DD HH:MM:SS" / ISO → "HH:MM"
-const toHHmm = (raw?: string) => {
-  if (!raw) return '';
-  const t = raw.includes(' ') ? raw.split(' ')[1] : raw.includes('T') ? raw.split('T')[1] : raw;
-  return t.slice(0, 5);
-};
-
 // YYYYMMDD → YY.MM.DD
 const formatDtLabel = (dt: string) =>
   dt.length === 8 ? `${dt.slice(2, 4)}.${dt.slice(4, 6)}.${dt.slice(6)}` : dt;
-
-const formatIndexValue = (val: number) =>
-  val.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-const formatIndexAxis = (val: number) =>
-  Math.abs(val) >= 1000 ? Math.round(val).toLocaleString() : val.toFixed(1);
-
-const signColorClass = (val: number) =>
-  val >= 0 ? 'text-red-600 dark:text-red-400' : 'text-blue-600 dark:text-blue-400';
-
-// 오늘 조회 시 실제 수집된 마지막 시각(last_sync_at) 이후의 빈 슬롯 제거
-const sliceToLastSync = (res: InvestorDailyNetResponse): InvestorDailyNetItem[] => {
-  const items = res.items || [];
-  if (res.dt !== dayjs().format('YYYYMMDD') || !res.last_sync_at) return items;
-  const lastSync = res.last_sync_at.trim();
-  return items.filter((item) => (item.sync_at || '').trim() <= lastSync);
-};
 
 const toMeta = (res: InvestorDailyNetResponse): DailyNetMeta => ({
   dt: res.dt,
@@ -192,19 +159,6 @@ export const InvestorDailyNetView: React.FC<InvestorDailyNetViewProps> = ({
     };
   }, [market, liveDt]);
 
-  // X축 눈금: 정시 (모바일은 2시간 간격)
-  const hourTicks = useMemo(
-    () =>
-      data
-        .map((item) => item.sync_at)
-        .filter((raw) => {
-          const t = toHHmm(raw);
-          if (t.length < 5 || t.slice(3, 5) !== '00') return false;
-          return isMobile ? parseInt(t.slice(0, 2), 10) % 2 === 0 : true;
-        }),
-    [data, isMobile]
-  );
-
   const toggleSeries = (key: SeriesKey) => {
     setVisibleKeys((prev) => {
       const next = new Set(prev);
@@ -218,10 +172,9 @@ export const InvestorDailyNetView: React.FC<InvestorDailyNetViewProps> = ({
     });
   };
 
-  const colorOf = (s: InvestorFlowSubject) => (theme === 'light' ? s.color.light : s.color.dark);
-  const indexColor = theme === 'light' ? INDEX_LINE_COLOR.light : INDEX_LINE_COLOR.dark;
-  const indexLabel = market === 'KOSPI' ? '코스피' : '코스닥';
-  const visibleSubjects = INVESTOR_FLOW_SUBJECTS.filter((s) => visibleKeys.has(s.key));
+  const colorOf = (s: InvestorFlowSubject) => subjectColor(s, theme);
+  const indexColor = indexLineColor(theme);
+  const indexLabel = marketIndexLabel(market);
   const hasIndex = data.some((item) => item.index_close != null);
   const showIndex = hasIndex && visibleKeys.has(INDEX_KEY);
   const isLive = isLivePollingWindow(dayjs(), meta?.dt);
@@ -230,42 +183,6 @@ export const InvestorDailyNetView: React.FC<InvestorDailyNetViewProps> = ({
   const prev = data.length > 1 ? data[data.length - 2] : null;
   const latestIndex = [...data].reverse().find((item) => item.index_close != null)?.index_close ?? null;
   const indexPrevClose = meta?.indexPrevClose ?? null;
-
-  const axisTick = {
-    fill: theme === 'light' ? '#737373' : '#a3a3a3',
-    fontSize: isMobile ? 10 : 12,
-    fontFamily: 'JetBrains Mono, monospace',
-  };
-
-  const renderTooltip = ({ active, payload }: TooltipContentProps) => {
-    if (!active || !payload || payload.length === 0) return null;
-    const row: InvestorDailyNetItem = payload[0].payload;
-    return (
-      <div className="bg-surface border border-hairline rounded-input px-3 py-2 text-xs font-mono space-y-1 min-w-[180px]">
-        <div className="font-bold text-ink">{toHHmm(row.sync_at)}</div>
-        {visibleSubjects.map((s) => (
-          <div key={s.key} className="flex items-center justify-between gap-3">
-            <span className="flex items-center gap-1.5 text-muted">
-              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: colorOf(s) }} />
-              {s.label}
-            </span>
-            <span className={`num font-bold ${signColorClass(row[s.netKey])}`}>
-              {formatTooltipCurrency(row[s.netKey])}
-            </span>
-          </div>
-        ))}
-        {showIndex && row.index_close != null && (
-          <div className="flex items-center justify-between gap-3 pt-1 border-t border-hairline">
-            <span className="flex items-center gap-1.5 text-muted">
-              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: indexColor }} />
-              {indexLabel}
-            </span>
-            <span className="num font-bold text-ink">{formatIndexValue(row.index_close)}</span>
-          </div>
-        )}
-      </div>
-    );
-  };
 
   const chipItems = [
     ...INVESTOR_FLOW_SUBJECTS.map((s) => ({
@@ -295,74 +212,13 @@ export const InvestorDailyNetView: React.FC<InvestorDailyNetViewProps> = ({
       );
     }
     return (
-      <div className="h-[280px] sm:h-[360px] lg:h-[max(320px,calc(100dvh-540px))]">
-        <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={data} margin={{ top: 8, right: showIndex ? 0 : 28, left: 0, bottom: 0 }}>
-            <CartesianGrid
-              strokeDasharray={CHART_GRID.dash}
-              stroke={theme === 'light' ? CHART_GRID.light : CHART_GRID.dark}
-            />
-            <XAxis
-              dataKey="sync_at"
-              ticks={hourTicks}
-              tickFormatter={toHHmm}
-              stroke={theme === 'light' ? 'var(--text-muted)' : 'var(--text-subtle)'}
-              tick={axisTick}
-            />
-            <YAxis
-              yAxisId="flow"
-              width={isMobile ? 60 : 68}
-              tickMargin={6}
-              stroke={theme === 'light' ? 'var(--text-muted)' : 'var(--text-subtle)'}
-              tick={axisTick}
-              tickFormatter={formatYAxisCurrency}
-            />
-            <YAxis
-              yAxisId="index"
-              orientation="right"
-              hide={!showIndex}
-              domain={['auto', 'auto']}
-              width={isMobile ? 48 : 60}
-              tickMargin={6}
-              stroke={theme === 'light' ? 'var(--text-muted)' : 'var(--text-subtle)'}
-              tick={axisTick}
-              tickFormatter={formatIndexAxis}
-            />
-            <Tooltip cursor={false} content={renderTooltip} />
-            <ReferenceLine
-              yAxisId="flow"
-              y={0}
-              stroke={theme === 'light' ? 'var(--border-hairline)' : '#333333'}
-              strokeDasharray="3 3"
-            />
-            {visibleSubjects.map((s) => (
-              <Line
-                key={s.netKey}
-                yAxisId="flow"
-                type="linear"
-                dataKey={s.netKey}
-                name={s.label}
-                stroke={colorOf(s)}
-                strokeWidth={isMobile ? 1.6 : 2.2}
-                dot={false}
-              />
-            ))}
-            {showIndex && (
-              <Line
-                yAxisId="index"
-                type="linear"
-                dataKey="index_close"
-                name={indexLabel}
-                stroke={indexColor}
-                strokeWidth={isMobile ? 1.2 : 1.5}
-                strokeOpacity={0.85}
-                connectNulls={false}
-                dot={false}
-              />
-            )}
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
+      <InvestorDailyNetChart
+        data={data}
+        theme={theme}
+        market={market}
+        visibleKeys={visibleKeys}
+        isMobile={isMobile}
+      />
     );
   };
 

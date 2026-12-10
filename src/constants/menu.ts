@@ -76,6 +76,7 @@ export const ORDERED_MENU_ITEMS: FlatMenuItem[] = [
   // 재미 (TODO 053)
   { categoryCode: 'FUN', itemCode: 'WHAT_IF', symbol: 'WHAT_IF', title: '재미 > 그때 샀더라면' },
   { categoryCode: 'FUN', itemCode: 'VOTE', symbol: 'VOTE', title: '재미 > 오늘의 투표' },
+  { categoryCode: 'FUN', itemCode: 'TEMPLE', symbol: 'TEMPLE', title: '재미 > 주식 기도원' },
 ];
 
 export const DEFAULT_MENU_STRUCTURE: MenuCategory[] = [
@@ -133,6 +134,7 @@ export const DEFAULT_MENU_STRUCTURE: MenuCategory[] = [
     items: [
       { id: 60, category_code: 'FUN', item_code: 'WHAT_IF', item_name: '그때 샀더라면', target_type: 'FUN_WHAT_IF', target_symbol: 'WHAT_IF', route_path: '/fun/what-if', display_order: 1, is_active: true },
       { id: 61, category_code: 'FUN', item_code: 'VOTE', item_name: '오늘의 투표', target_type: 'FUN_VOTE', target_symbol: 'VOTE', route_path: '/fun/vote', display_order: 2, is_active: true },
+      { id: 63, category_code: 'FUN', item_code: 'TEMPLE', item_name: '주식 기도원', target_type: 'FUN_TEMPLE', target_symbol: 'TEMPLE', route_path: '/fun/temple', display_order: 4, is_active: true },
     ],
   },
 ];
@@ -194,7 +196,7 @@ export const getSyncBadgeText = (
     if (itemCode === 'NASDAQ' || itemCode === 'S&P500' || targetSymbol === '^IXIC' || targetSymbol === '^GSPC') {
       return '미국 장중 10분 간격 (한국 22:00~06:00)';
     }
-    if (itemCode === 'KOSPI' || itemCode === 'KOSDAQ') return '평일 15분 간격 (08:00~20:00)';
+    if (itemCode === 'KOSPI' || itemCode === 'KOSDAQ') return '평일 1분 간격 (08:00~20:00)';
     // 그 밖(필라델피아 반도체, 관리자가 시장 지수에 넣은 Yahoo 지표 VIX 등): Yahoo 공용 배치(sync_yahoo_macro)가 30분마다 수집 (TODO 031)
     return '평일 30분 간격';
   }

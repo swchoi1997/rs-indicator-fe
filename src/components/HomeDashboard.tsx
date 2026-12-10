@@ -5,6 +5,7 @@ import { getIndexCandles, getInvestorNetCumulative, getMacroIndicators } from '.
 import type { MarketIndexCandle, MacroIndicatorItem } from '../api/types';
 
 import { INVESTOR_CUM_ITEM_CODE, INVESTOR_CUM_SYMBOL } from '../constants/menu';
+import { TempleCard } from './home/TempleCard';
 
 interface HomeDashboardProps {
   onNavigate: (categoryCode: string, itemCode: string, symbol?: string) => void;
@@ -241,7 +242,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate }) => {
         </div>
       </div>
 
-      {/* 2대 메인 선택 카드 그리드 */}
+      {/* 메인 선택 카드 그리드 (1·2 + 3. 주식 기도원) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
         {/* Card 1: 1. 분석 시작하기 (Routine Path: block-lilac) */}
         <div
@@ -476,6 +477,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate }) => {
             </button>
           </div>
         </div>
+
+        {/* Card 3: 3. 주식 기도원 (TODO 081). PC 는 1·2 아래 가로 한 줄, 기도원이 꺼져 있으면 숨김 */}
+        <TempleCard onOpen={() => onNavigate('FUN', 'TEMPLE', 'TEMPLE')} />
       </div>
     </div>
   );

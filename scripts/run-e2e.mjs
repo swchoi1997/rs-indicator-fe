@@ -38,6 +38,15 @@ import '../tests/notice-storage.test.ts';
 import '../tests/what-if-model.test.ts';
 import '../tests/vote-model.test.ts';
 import '../tests/vote-calendar.test.ts';
+import '../tests/runner-model.test.ts';
+import '../tests/runner-physics.test.ts';
+import '../tests/temple-model.test.ts';
+import '../tests/temple-chart-texture.test.ts';
+import '../tests/temple-camera.test.ts';
+import '../tests/temple-yard.test.ts';
+import '../tests/temple-decor.test.ts';
+import '../tests/temple-fireworks.test.ts';
+import '../tests/temple-ant.test.ts';
 
 const args = process.argv.slice(2);
 const jsonOutput = args.includes('--json');
