@@ -10,6 +10,8 @@ import { toInputDate } from '../utils/formatters';
 const INITIAL_YEARS: Record<PeriodType, number> = { D: 3, W: 10, M: 20 };
 const LOOKBACK_YEARS: Record<PeriodType, number> = { D: 1, W: 4, M: 10 };
 const OLDER_CHUNK_YEARS: Record<PeriodType, number> = { D: 2, W: 5, M: 10 };
+// 장중 자동 갱신(liveRefreshKey) 때 다시 받는 최근 범위 (일): 오늘·이번 주·이번 달 봉이 들어갈 만큼
+const LIVE_REFRESH_DAYS: Record<PeriodType, number> = { D: 14, W: 35, M: 70 };
 
 interface HistoryEntry<T> {
   rows: T[];
@@ -29,6 +31,8 @@ interface UseCandleHistoryOptions<T> {
   periodType: PeriodType;
   windowStart: string; // 화면에 보일 시작일 (YYYYMMDD)
   refreshKey?: number;
+  // 바뀔 때마다 최근 구간만 다시 받아 붙임 (캐시 유지, 로딩 표시 없음). 장중 자동 갱신용
+  liveRefreshKey?: number;
 }
 
 interface UseCandleHistoryResult<T> {
@@ -60,6 +64,7 @@ export function useCandleHistory<T extends { date: string }>({
   periodType,
   windowStart,
   refreshKey = 0,
+  liveRefreshKey = 0,
 }: UseCandleHistoryOptions<T>): UseCandleHistoryResult<T> {
   // 상태는 어느 키의 데이터인지 함께 저장해, 키가 바뀐 직후 이전 종목 데이터가 잠깐 보이지 않게 함
   const [state, setState] = useState<{ key: string | null; data: HistoryEntry<T> | null }>({
@@ -78,6 +83,7 @@ export function useCandleHistory<T extends { date: string }>({
   const currentKeyRef = useRef(cacheKey);
   const inFlightRef = useRef(false);
   const lastRefreshRef = useRef(refreshKey);
+  const lastLiveRefreshRef = useRef(liveRefreshKey);
   const fetcherRef = useRef(fetcher);
   useEffect(() => {
     fetcherRef.current = fetcher;
@@ -161,6 +167,30 @@ export function useCandleHistory<T extends { date: string }>({
     };
     // windowStart는 최초 조회 범위 계산에만 쓰고(의존성 제외), 이후 변경은 아래 효과에서 과거분만 추가 조회
   }, [cacheKey, periodType, refreshKey, commit]);
+
+  // 장중 자동 갱신: 최근 구간만 받아 기존 행에 덮어 붙임 (실패하면 이전 그림 유지, 다음 주기에 다시)
+  useEffect(() => {
+    if (liveRefreshKey === lastLiveRefreshRef.current) return;
+    lastLiveRefreshRef.current = liveRefreshKey;
+    if (!cacheKey) return;
+    const base = historyCache.get(cacheKey) as HistoryEntry<T> | undefined;
+    if (!base) return; // 처음 조회가 아직 안 끝났으면 그 결과를 기다림
+    let cancelled = false;
+    const today = dayjs();
+    fetcherRef
+      .current(toYmd(today.subtract(LIVE_REFRESH_DAYS[periodType], 'day')), toYmd(today))
+      .then((res) => {
+        if (cancelled) return;
+        const latest = (historyCache.get(cacheKey) as HistoryEntry<T> | undefined) ?? base;
+        commit(cacheKey, { ...latest, rows: mergeRows(latest.rows, res || []) });
+      })
+      .catch((err) => {
+        if (!cancelled) console.error('Failed to refresh recent candles:', err);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [cacheKey, periodType, liveRefreshKey, commit]);
 
   // 보이는 시작일이 받아 둔 범위보다 과거로 가면 부족한 만큼만 추가 조회
   useEffect(() => {

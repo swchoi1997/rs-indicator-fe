@@ -1,5 +1,5 @@
 // 주식 기도원 제단 화면 2개 (TODO 069): 서비스 차트를 화면 밖에 실제로 그려 두고, 바뀔 때마다 사진처럼 찍어 3D 화면에 붙인다.
-// - 왼쪽(index): 시장 지수 화면과 같은 MacroCandleChart (일봉, 최근 6개월), 5분마다 새로 받음
+// - 왼쪽(index): 시장 지수 화면과 같은 MacroCandleChart (일봉, 최근 6개월), 장중 탭이 보일 때 1분마다 최근 봉만 새로 받음
 // - 오른쪽(flow): 주체별 순매수 (1일) 화면과 같은 차트, 장중에는 그 화면과 같은 주기(1분)로 새로 받음
 // 화면 밖 상자는 보이지 않고(투명·inert) 누를 수도 없다. 3D 장면은 onScreen 으로 받은 캔버스만 쓴다.
 import React, { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
@@ -7,6 +7,7 @@ import dayjs from 'dayjs';
 import { getIndexCandles, getInvestorDailyNet } from '../../../api/client';
 import type { InvestorDailyNetItem, MacroCandleItem, MarketIndexCandle, ThemeMode } from '../../../types';
 import { useCandleHistory } from '../../../hooks/useCandleHistory';
+import { useLiveRefreshTick } from '../../../hooks/useLiveRefreshTick';
 import { MacroCandleChart } from '../../charts/MacroCandleChart';
 import {
   InvestorDailyNetChart,
@@ -31,6 +32,7 @@ import {
   serializeSvgSliced,
   shortDate,
   type CaptionPart,
+  type CaptionQuote,
   type ScreenContent,
   type ScreenPalette,
 } from './templeChartTexture';
@@ -45,7 +47,6 @@ interface Props {
   onScreen: (which: ScreenId, canvas: HTMLCanvasElement) => void;
 }
 
-const INDEX_REFRESH_MS = 5 * 60_000;
 const SNAP_DEBOUNCE_MS = 400;
 const ALL_SERIES: ReadonlySet<SeriesKey> = new Set<SeriesKey>([...INVESTOR_FLOW_SUBJECTS.map((s) => s.key), INDEX_KEY]);
 const FIXED_SIZE = { width: CHART_VIEW_W, height: CHART_VIEW_H };
@@ -61,27 +62,23 @@ const TempleChartScreens: React.FC<Props> = ({ theme: appTheme, room, onScreen }
   const theme = useDeferredValue(appTheme);
   // ── 지수 (시장 지수 화면과 같은 데이터·캐시) ──
   const [range] = useState(() => ({ start: dayjs().subtract(6, 'month').format('YYYYMMDD'), end: dayjs().format('YYYYMMDD') }));
-  const [indexRefresh, setIndexRefresh] = useState(0);
+  // 사원에 들어와 탭이 보이는 동안 장중 1분마다 최근 봉만 다시 받음, 탭을 내리면 멈춤 (TODO 078)
+  const indexLiveRefresh = useLiveRefreshTick(LIVE_POLL_INTERVAL_MS);
   const fetcher = useCallback((start: string, end: string) => getIndexCandles(start, end, room, 'D'), [room]);
   const { rows, isInitialLoading, isFetching, error } = useCandleHistory<MarketIndexCandle>({
     cacheKey: `index:${room}:D`,
     fetcher,
     periodType: 'D',
     windowStart: range.start,
-    refreshKey: indexRefresh,
+    liveRefreshKey: indexLiveRefresh,
   });
   const fresh = useMemo(() => toIndexCandleRows(rows), [rows]);
-  // 5분마다 새로 받는 동안에도 앞 그림을 그대로 둠 (빈 화면으로 깜빡이지 않게)
+  // 새로 받는 동안에도 앞 그림을 그대로 둠 (빈 화면으로 깜빡이지 않게)
   const [candles, setCandles] = useState<MacroCandleItem[]>([]);
   useEffect(() => {
     if (fresh.length > 0) setCandles(fresh);
   }, [fresh]);
   const formatValue = useMemo(() => marketIndexFormat(room, room), [room]);
-
-  useEffect(() => {
-    const t = window.setInterval(() => setIndexRefresh((k) => k + 1), INDEX_REFRESH_MS);
-    return () => window.clearInterval(t);
-  }, []);
 
   // ── 주체별 순매수 (1일): 오늘(장 밖이면 서버가 마지막 거래일로) ──
   const [flow, setFlow] = useState<Flow>({ status: 'loading' });
@@ -240,11 +237,13 @@ const TempleChartScreens: React.FC<Props> = ({ theme: appTheme, room, onScreen }
       const last = candles[candles.length - 1];
       const prev = candles.length > 1 ? candles[candles.length - 2] : null;
       const chg = indexChangeText(last.close, prev ? prev.close : null);
-      const right: CaptionPart[] = [
-        { text: chg.text, color: probeColor(chg.up ? 'up' : 'down') },
-        { text: `${shortDate(last.date)} 기준` },
-      ];
-      return { title, ready: true, right };
+      const quote: CaptionQuote = {
+        value: chg.value,
+        change: chg.change,
+        color: probeColor(chg.up ? 'up' : 'down'),
+        note: `${shortDate(last.date)} 기준`,
+      };
+      return { title, ready: true, quote };
     };
     contentRef.current.flow = () => {
       const today = dayjs().format('YYYYMMDD');

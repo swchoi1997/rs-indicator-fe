@@ -196,7 +196,7 @@ export const getSyncBadgeText = (
     if (itemCode === 'NASDAQ' || itemCode === 'S&P500' || targetSymbol === '^IXIC' || targetSymbol === '^GSPC') {
       return '미국 장중 10분 간격 (한국 22:00~06:00)';
     }
-    if (itemCode === 'KOSPI' || itemCode === 'KOSDAQ') return '평일 15분 간격 (08:00~20:00)';
+    if (itemCode === 'KOSPI' || itemCode === 'KOSDAQ') return '평일 1분 간격 (08:00~20:00)';
     // 그 밖(필라델피아 반도체, 관리자가 시장 지수에 넣은 Yahoo 지표 VIX 등): Yahoo 공용 배치(sync_yahoo_macro)가 30분마다 수집 (TODO 031)
     return '평일 30분 간격';
   }

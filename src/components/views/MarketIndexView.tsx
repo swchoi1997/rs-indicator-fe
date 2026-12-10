@@ -9,7 +9,12 @@ import { LoadingSpinner } from '../common/LoadingSpinner';
 import { PeriodSwitch, type PeriodOption } from '../common/PeriodSwitch';
 import { EmptyState } from '../common/EmptyState';
 import { useCandleHistory } from '../../hooks/useCandleHistory';
+import { useLiveRefreshTick } from '../../hooks/useLiveRefreshTick';
 import { marketIndexFormat, toIndexCandleRows } from './marketIndexModel';
+
+// 코스피·코스닥은 1분마다 수집되므로 열어 둔 차트를 5분마다 최근 봉만 다시 받아 갱신 (TODO 078)
+const LIVE_INDEX_CODES = new Set(['KOSPI', 'KOSDAQ']);
+const INDEX_LIVE_REFRESH_MS = 5 * 60_000;
 
 // 지수 캔들은 일봉·주봉만 제공 (월봉 VIEW 없음)
 const PERIOD_OPTIONS: PeriodOption[] = [
@@ -43,6 +48,7 @@ export const MarketIndexView: React.FC<MarketIndexViewProps> = ({
     (start: string, end: string) => getIndexCandles(start, end, symbolCode, periodType),
     [symbolCode, periodType]
   );
+  const liveRefreshKey = useLiveRefreshTick(INDEX_LIVE_REFRESH_MS, LIVE_INDEX_CODES.has(symbolCode));
   // 넉넉히 받아 두고(캐시) 상단 날짜 범위는 보이는 구간만 결정
   const { rows: data, isInitialLoading, isFetching, error, loadOlder } = useCandleHistory<MarketIndexCandle>({
     cacheKey: `index:${symbolCode}:${periodType}`,
@@ -50,6 +56,7 @@ export const MarketIndexView: React.FC<MarketIndexViewProps> = ({
     periodType,
     windowStart: startDate,
     refreshKey,
+    liveRefreshKey,
   });
 
   const processedData = useMemo(() => toIndexCandleRows(data), [data]);

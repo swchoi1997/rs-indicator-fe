@@ -8,7 +8,7 @@ import { describe, it, expect } from './harness.ts';
 import { NavigationSimulator } from './navigationSimulator.ts';
 import { ORDERED_MENU_ITEMS, getSyncBadgeText, getPageBreadcrumb } from '../src/constants/menu.ts';
 import { INVESTOR_FLOW_SUBJECTS, CUMULATIVE_MA_PERIOD, INDEX_LINE_COLOR, INSTITUTION_DETAIL_SUBJECTS } from '../src/constants/investor.ts';
-import { isLivePollingWindow, LIVE_POLL_INTERVAL_MS } from '../src/utils/intradayPolling.ts';
+import { isDomesticLiveHours, isLivePollingWindow, LIVE_POLL_INTERVAL_MS } from '../src/utils/intradayPolling.ts';
 import { buildIndexLookup, consecutiveStreak, heatAlpha, toCsvLine, weekKey } from '../src/utils/investorHistory.ts';
 import dayjs from 'dayjs';
 import {
@@ -233,6 +233,12 @@ describe('Tier 1: Feature Coverage & Route Contracts', () => {
     expect(isLivePollingWindow(dayjs('2026-10-30T20:10:00'), '20261030')).toBe(true);
     expect(isLivePollingWindow(dayjs('2026-10-30T20:11:00'), '20261030')).toBe(false);
     expect(isLivePollingWindow(dayjs('2026-10-31T10:00:00'), '20261031')).toBe(false); // Saturday
+    // TODO 078: dt 없이 장중 시간대만 보는 판정 (지수 차트·사원 화면 자동 갱신)
+    expect(isDomesticLiveHours(dayjs('2026-10-30T08:00:00'))).toBe(true);
+    expect(isDomesticLiveHours(dayjs('2026-10-30T20:10:00'))).toBe(true);
+    expect(isDomesticLiveHours(dayjs('2026-10-30T07:59:00'))).toBe(false);
+    expect(isDomesticLiveHours(dayjs('2026-10-30T20:11:00'))).toBe(false);
+    expect(isDomesticLiveHours(dayjs('2026-11-01T10:00:00'))).toBe(false); // Sunday
   });
 
   it('Investor Net History: renamed table-only page, 1-month default range, institution breakdown columns', () => {
@@ -288,7 +294,7 @@ describe('Tier 1: Feature Coverage & Route Contracts', () => {
     // Market
     expect(getSyncBadgeText('MARKET', 'NASDAQ', '^IXIC')).toBe('미국 장중 10분 간격 (한국 22:00~06:00)');
     expect(getSyncBadgeText('MARKET', 'S&P500', '^GSPC')).toBe('미국 장중 10분 간격 (한국 22:00~06:00)');
-    expect(getSyncBadgeText('MARKET', 'KOSPI')).toBe('평일 15분 간격 (08:00~20:00)');
+    expect(getSyncBadgeText('MARKET', 'KOSPI')).toBe('평일 1분 간격 (08:00~20:00)');
     // 필라델피아 반도체·관리자가 시장 지수에 넣은 Yahoo 지표(VIX): Yahoo 30분 배치 (TODO 031)
     expect(getSyncBadgeText('MARKET', 'SOX', 'SOX')).toBe('평일 30분 간격');
     expect(getSyncBadgeText('MARKET', 'VIX', 'VIX')).toBe('평일 30분 간격');
