@@ -1,4 +1,4 @@
-// 주식 기도원 휴대폰 조작 (TODO 066): 왼쪽 아래 조이스틱, 오른쪽 끌기 = 카메라, 오른쪽 짧게 누르기 = 사람 고르기/영차
+// 주식 기도원 휴대폰 조작 (TODO 066): 오른쪽 아래 조이스틱, 왼쪽 끌기 = 카메라, 왼쪽 짧게 누르기 = 사람 고르기/영차 (점프·외치기 버튼은 왼쪽 아래)
 import React, { useRef, useState } from 'react';
 
 interface Props {
@@ -37,9 +37,9 @@ export const TempleTouch: React.FC<Props> = ({ onStick, onLook, onTap }) => {
 
   return (
     <div className="absolute inset-0 z-10 select-none touch-none">
-      {/* 왼쪽 아래: 조이스틱 (누른 자리가 중심) */}
+      {/* 오른쪽 아래: 조이스틱 (누른 자리가 중심) */}
       <div
-        className="absolute left-0 bottom-0 w-1/2 h-2/3"
+        className="absolute right-0 bottom-0 w-1/2 h-2/3"
         onPointerDown={(e) => {
           if (stickId.current !== null) return;
           e.currentTarget.setPointerCapture(e.pointerId);
@@ -57,15 +57,15 @@ export const TempleTouch: React.FC<Props> = ({ onStick, onLook, onTap }) => {
             <div className="absolute w-12 h-12 rounded-full bg-ink/60" style={{ left: RADIUS - 24 + stick.dx, top: RADIUS - 24 + stick.dy }} />
           </div>
         ) : (
-          <div className="absolute left-5 bottom-5 w-24 h-24 rounded-full border-2 border-ink/20 bg-canvas/20 pointer-events-none flex items-center justify-center text-[11px] text-ink/70">
+          <div className="absolute right-5 bottom-5 w-24 h-24 rounded-full border-2 border-ink/20 bg-canvas/20 pointer-events-none flex items-center justify-center text-[11px] text-ink/70">
             이동
           </div>
         )}
       </div>
 
-      {/* 오른쪽: 끌면 카메라, 짧게 누르면 고르기 */}
+      {/* 왼쪽: 끌면 카메라, 짧게 누르면 고르기 */}
       <div
-        className="absolute right-0 top-0 w-1/2 h-full"
+        className="absolute left-0 top-0 w-1/2 h-full"
         onPointerDown={(e) => {
           if (look.current) return;
           e.currentTarget.setPointerCapture(e.pointerId);
