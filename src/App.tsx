@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import dayjs from 'dayjs';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTheme } from './hooks/useTheme';
@@ -27,6 +27,14 @@ import { StockCandleView } from './components/views/StockCandleView';
 import { CustomIndicatorView } from './components/views/CustomIndicatorView';
 import { WhatIfView } from './components/fun/WhatIfView';
 import { VoteView } from './components/fun/VoteView';
+import { LoadingSpinner } from './components/common/LoadingSpinner';
+
+// 차트 러너 (TODO 062·064): three.js 가 이 화면 묶음에만 들어가게 지연 로드.
+// 2026-12-09 사용자 요청으로 꺼 둠: 메뉴에서 빠지고 /fun/runner 로 들어와도 열리지 않음. 다시 켜려면 true + 메뉴 행 is_active=1
+const RUNNER_ENABLED = false;
+const RunnerView = lazy(() => import('./components/fun/runner/RunnerView'));
+// 주식 기도원 (TODO 065·066): 3D 멀티. three.js 가 이 화면 묶음에만 들어가게 지연 로드
+const TempleView = lazy(() => import('./components/fun/temple/TempleView'));
 
 export default function App() {
   const { theme, toggleTheme } = useTheme();
@@ -79,6 +87,21 @@ export default function App() {
     // 재미 (TODO 053): 날짜 선택 줄 없이 자체 입력
     if (activeCategory === 'FUN' && activeItemCode === 'WHAT_IF') return <WhatIfView />;
     if (activeCategory === 'FUN' && activeItemCode === 'VOTE') return <VoteView />;
+    if (RUNNER_ENABLED && activeCategory === 'FUN' && activeItemCode === 'RUNNER') {
+      return (
+        <Suspense fallback={<LoadingSpinner message="게임을 불러오는 중입니다..." />}>
+          <RunnerView theme={theme} onNavigate={navigateTo} />
+        </Suspense>
+      );
+    }
+
+    if (activeCategory === 'FUN' && activeItemCode === 'TEMPLE') {
+      return (
+        <Suspense fallback={<LoadingSpinner message="기도원을 불러오는 중입니다..." />}>
+          <TempleView theme={theme} />
+        </Suspense>
+      );
+    }
 
     if (activeCategory === 'INVESTOR') {
       if (activeItemCode === INVESTOR_CUM_ITEM_CODE) {

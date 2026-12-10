@@ -782,3 +782,10 @@ export interface VoteCalendar {
   today: string; // 서버 기준 오늘 YYYYMMDD
   days: VoteCalendarDay[];
 }
+
+// 주식 기도원 실시간 서버 인원 (TODO 065·066, Rust realtime GET /ws/temple/status)
+export interface TempleStatus {
+  KOSPI: number;
+  KOSDAQ: number;
+  enabled: boolean;
+}

@@ -9,7 +9,7 @@ import { LoadingSpinner } from '../common/LoadingSpinner';
 import { PeriodSwitch, type PeriodOption } from '../common/PeriodSwitch';
 import { EmptyState } from '../common/EmptyState';
 import { useCandleHistory } from '../../hooks/useCandleHistory';
-import { marketIndexFormat } from './marketIndexModel';
+import { marketIndexFormat, toIndexCandleRows } from './marketIndexModel';
 
 // 지수 캔들은 일봉·주봉만 제공 (월봉 VIEW 없음)
 const PERIOD_OPTIONS: PeriodOption[] = [
@@ -52,23 +52,7 @@ export const MarketIndexView: React.FC<MarketIndexViewProps> = ({
     refreshKey,
   });
 
-  const processedData = useMemo(() => {
-    return data.map((d, i) => {
-      const prevClose = i > 0 ? data[i - 1].close ?? 0 : d.close ?? d.open ?? 0;
-      const open = d.open != null ? d.open : prevClose;
-      const close = d.close != null ? d.close : open;
-      const high = d.high != null ? d.high : Math.max(open, close);
-      const low = d.low != null ? d.low : Math.min(open, close);
-      return {
-        date: d.date,
-        open,
-        high,
-        low,
-        close,
-        value: close,
-      };
-    });
-  }, [data]);
+  const processedData = useMemo(() => toIndexCandleRows(data), [data]);
 
   if (isInitialLoading) {
     return <LoadingSpinner message="시장 지수 데이터를 불러오는 중입니다..." />;

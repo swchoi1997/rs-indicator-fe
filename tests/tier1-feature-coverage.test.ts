@@ -164,13 +164,13 @@ describe('Tier 1: Feature Coverage & Route Contracts', () => {
     }
   });
 
-  it('Menu Invariant: ORDERED_MENU_ITEMS has exactly 23 items in sequential order', () => {
-    // 21번째 = 미국 증시 '다른 종목 보기' (TODO 029), 22·23번째 = 재미 '그때 샀더라면'(TODO 053)·'오늘의 투표'(TODO 055)
-    expect(ORDERED_MENU_ITEMS.length).toBe(23);
+  it('Menu Invariant: ORDERED_MENU_ITEMS has exactly 24 items in sequential order', () => {
+    // 21번째 = 미국 증시 '다른 종목 보기' (TODO 029), 22·23번째 = 재미 '그때 샀더라면'(TODO 053)·'오늘의 투표'(TODO 055), 24번째 = '주식 기도원'(TODO 066). 차트 러너(TODO 062·064)는 꺼 둠
+    expect(ORDERED_MENU_ITEMS.length).toBe(24);
 
     // Verify first and last items
     expect(ORDERED_MENU_ITEMS[0].itemCode).toBe('INVESTOR_CUM');
-    expect(ORDERED_MENU_ITEMS[ORDERED_MENU_ITEMS.length - 1].itemCode).toBe('VOTE');
+    expect(ORDERED_MENU_ITEMS[ORDERED_MENU_ITEMS.length - 1].itemCode).toBe('TEMPLE');
 
     // Verify sequential chevron calculation
     const sim = new NavigationSimulator('?category=INVESTOR&item=INVESTOR_CUM&symbol=FOREIGNER,INDIVIDUAL,INSTITUTION,PENSION');

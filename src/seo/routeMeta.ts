@@ -101,6 +101,18 @@ export function routeMeta(nav: RouteNav, name?: string | null): RouteMeta {
           description: '하루 한 문제, 코스피·나스닥·S&P500·국내 종목이 다음 장에 오를지 내릴지 투표하고 적중률 순위를 확인합니다. 로그인 없이 닉네임으로 참여합니다.',
         };
       }
+      if (item === 'RUNNER') {
+        return {
+          title: withSite('차트 러너 · 실제 캔들 차트 위를 오르는 3D 개미 게임'),
+          description: '코스피·코스닥·나스닥·S&P500·금·원/달러의 실제 일봉이 3D 캔들이 됩니다. WASD와 마우스로 개미를 움직이고 스페이스를 꾹 눌러 뛰어, 코로나 폭락이나 2022 하락장 같은 구간의 마지막 캔들까지 올라가 보세요.',
+        };
+      }
+      if (item === 'TEMPLE') {
+        return {
+          title: withSite('주식 기도원 · 코스피·코스닥 차트 앞에서 다 함께 영차'),
+          description: '코스피·코스닥 실제 일봉이 놓인 3D 사원에 여러 사람이 실시간으로 모여 영! 차!를 외칩니다. 셔츠를 직접 그리고, 롱·숏으로 내 생각을 표시하고, 기도 게이지를 함께 채워 보세요. 로그인 없이 닉네임만으로 들어갑니다.',
+        };
+      }
       return { title: withSite(label), description: HOME_META.description };
     case 'CUSTOM':
       return {

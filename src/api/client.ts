@@ -45,6 +45,7 @@ import type {
   AdminNoticeInput,
   FunFeatureFlag,
   FunFeatureFlags,
+  TempleStatus,
   VoteCalendar,
   VoteCalendarDay,
   VoteCandidates,
@@ -706,6 +707,18 @@ export const adminGetFunFeatures = async (): Promise<FunFeatureFlags> => {
 
 export const adminSetVoteFeature = async (isEnabled: boolean): Promise<FunFeatureFlag> => {
   const { data } = await api.put<FunFeatureFlag>('/admin/fun/features/VOTE', { is_enabled: isEnabled }, adminConfig());
+  return data;
+};
+
+// 주식 기도원 켜기/끄기 (TODO 065). 메뉴도 같이 켜고 끔. 실시간 서버는 30초 안에 새 입장을 막음
+export const adminSetTempleFeature = async (isEnabled: boolean): Promise<FunFeatureFlag> => {
+  const { data } = await api.put<FunFeatureFlag>('/admin/fun/features/TEMPLE', { is_enabled: isEnabled }, adminConfig());
+  return data;
+};
+
+// 주식 기도원 사원별 인원 (TODO 066). 실시간 서버(Rust)의 절대 주소라 baseURL 을 쓰지 않음
+export const getTempleStatus = async (url: string, signal?: AbortSignal): Promise<TempleStatus> => {
+  const { data } = await api.get<TempleStatus>(url, { signal, timeout: 5000 });
   return data;
 };
 
