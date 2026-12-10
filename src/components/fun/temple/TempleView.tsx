@@ -475,25 +475,29 @@ const TempleView: React.FC<Props> = ({ theme }) => {
 
         {touch && open && <TempleTouch onStick={(x, y) => sceneRef.current?.setStick(x, y)} onLook={(dx, dy) => sceneRef.current?.look(dx, dy)} onTap={(x, y) => sceneRef.current?.tap(x, y)} />}
 
-        {/* 휴대폰 점프 버튼: 외치기 2×2 바로 위 (왼쪽 아래 절반은 조이스틱 자리라 비워 둠) */}
+        {/* 휴대폰 점프 버튼: 외치기 2×2 바로 위 (오른쪽 아래 절반은 조이스틱 자리라 비워 둠).
+            onClick은 조이스틱을 누른 채(두 번째 손가락) 누르면 안 생겨서 pointerdown으로 받는다 */}
         {touch && open && (
           <button
             type="button"
-            onClick={jump}
+            onPointerDown={(e) => {
+              e.preventDefault();
+              jump();
+            }}
             aria-label="점프"
-            className="absolute right-3 bottom-[8.75rem] z-20 w-[7.5rem] h-12 inline-flex items-center justify-center gap-1 rounded-pill bg-canvas/85 text-ink border border-hairline text-base font-bold shadow-sm cursor-pointer active:scale-95 transition-transform"
+            className="absolute left-3 bottom-[8.75rem] z-20 w-[7.5rem] h-12 inline-flex items-center justify-center gap-1 rounded-pill bg-canvas/85 text-ink border border-hairline text-base font-bold shadow-sm cursor-pointer active:scale-95 transition-transform"
           >
             <ChevronsUp className="w-5 h-5" />
             점프
           </button>
         )}
 
-        {/* 외치기 버튼: PC 아래 가운데 한 줄, 휴대폰 오른쪽 아래 2×2 */}
+        {/* 외치기 버튼: PC 아래 가운데 한 줄, 휴대폰 왼쪽 아래 2×2 */}
         {open && (
           <div
             className={
               touch
-                ? 'absolute right-3 bottom-3 z-20 grid grid-cols-2 gap-2'
+                ? 'absolute left-3 bottom-3 z-20 grid grid-cols-2 gap-2'
                 : 'absolute left-1/2 bottom-4 -translate-x-1/2 z-20 flex gap-2'
             }
             role="group"
@@ -503,7 +507,16 @@ const TempleView: React.FC<Props> = ({ theme }) => {
               <button
                 key={s}
                 type="button"
-                onClick={() => shout(i as ShoutCode)}
+                // 휴대폰은 조이스틱을 누른 채 눌러도 되게 pointerdown (onClick은 두 번째 손가락이면 안 생김), PC는 키보드도 되게 onClick
+                onPointerDown={
+                  touch
+                    ? (e) => {
+                        e.preventDefault();
+                        shout(i as ShoutCode);
+                      }
+                    : undefined
+                }
+                onClick={touch ? undefined : () => shout(i as ShoutCode)}
                 aria-label={`${s} 외치기 (키 ${i + 1})`}
                 className={`${touch ? 'w-14 h-14 text-lg' : 'w-16 h-12 text-base'} rounded-pill font-bold shadow-sm cursor-pointer active:scale-95 transition-transform ${SHOUT_TONE[i]}`}
               >
