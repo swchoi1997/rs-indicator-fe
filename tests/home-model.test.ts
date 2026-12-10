@@ -11,11 +11,13 @@ import {
   formatQuoteValue,
   indexNav,
   indexOrder,
+  isTempleMenuActive,
   isUsTime,
   policySpreads,
   rateRows,
   summarizeForeignCum,
   summarizeSeries,
+  templeCountText,
 } from '../src/components/home/homeModel.ts';
 
 describe('금액 표기 (기존 HomeDashboard 와 같은 결과)', () => {
@@ -157,5 +159,29 @@ describe('지수 순서·이동', () => {
     expect(indexNav('SNP500')).toEqual({ item: 'S&P500', symbol: '^GSPC' });
     expect(indexNav('NASDAQ')).toEqual({ item: 'NASDAQ', symbol: '^IXIC' });
     expect(indexNav('KOSPI')).toEqual({ item: 'KOSPI', symbol: 'KOSPI' });
+  });
+});
+
+describe('첫 페이지 주식 기도원 카드 (TODO 081)', () => {
+  const tree = (catActive: boolean, itemActive: boolean | null) => [
+    { category_code: 'HOME', is_active: true, items: [{ item_code: 'SUMMARY', is_active: true }] },
+    {
+      category_code: 'FUN',
+      is_active: catActive,
+      items: itemActive === null ? [{ item_code: 'VOTE', is_active: true }] : [{ item_code: 'TEMPLE', is_active: itemActive }],
+    },
+  ];
+  it('FUN 분류와 TEMPLE 항목이 모두 켜져 있을 때만 보임', () => {
+    expect(isTempleMenuActive(tree(true, true))).toBe(true);
+    expect(isTempleMenuActive(tree(true, false))).toBe(false);
+    expect(isTempleMenuActive(tree(false, true))).toBe(false);
+    expect(isTempleMenuActive(tree(true, null))).toBe(false);
+    expect(isTempleMenuActive([])).toBe(false);
+  });
+  it('인원 줄: 코스피+코스닥, 꺼져 있거나 값이 없으면 null', () => {
+    expect(templeCountText({ KOSPI: 4, KOSDAQ: 3, enabled: true })).toBe('지금 7명 기도 중');
+    expect(templeCountText({ KOSPI: 0, KOSDAQ: 0, enabled: true })).toBe('지금 0명 기도 중');
+    expect(templeCountText({ KOSPI: 4, KOSDAQ: 3, enabled: false })).toBe(null);
+    expect(templeCountText(null)).toBe(null);
   });
 });

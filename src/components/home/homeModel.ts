@@ -192,3 +192,20 @@ export const SAMPLE_US = [
   { code: 'GOOGL', name: '구글' },
   { code: 'ORCL', name: '오라클' },
 ];
+
+// ---- 첫 페이지 "3. 주식 기도원" 카드 (TODO 081) ----
+/** 메뉴 트리에 FUN 분류와 TEMPLE 항목이 모두 켜져 있을 때만 카드를 보임 (관리자 스위치가 이 항목을 켜고 끔) */
+export function isTempleMenuActive(
+  tree: { category_code: string; is_active: boolean; items: { item_code: string; is_active: boolean }[] }[],
+): boolean {
+  const fun = tree.find((c) => c.category_code === 'FUN');
+  if (!fun || !fun.is_active) return false;
+  return fun.items.some((i) => i.item_code === 'TEMPLE' && i.is_active);
+}
+
+/** "지금 7명 기도 중" (코스피+코스닥). 실시간 서버가 꺼져 있으면(enabled=false) 또는 값이 없으면 null → 인원 줄을 뺌 */
+export function templeCountText(status: { KOSPI: number; KOSDAQ: number; enabled: boolean } | null): string | null {
+  if (!status || !status.enabled) return null;
+  const total = (Number.isFinite(status.KOSPI) ? status.KOSPI : 0) + (Number.isFinite(status.KOSDAQ) ? status.KOSDAQ : 0);
+  return `지금 ${Math.max(0, Math.round(total))}명 기도 중`;
+}
