@@ -235,6 +235,8 @@ const TempleView: React.FC<Props> = ({ theme }) => {
   // 브라우저 전체화면 상태 따라가기 (Esc 는 브라우저가 끝냄)
   useEffect(() => {
     const onChange = () => {
+      // 전환 중 브라우저가 이동 키 keyup 을 안 줄 수 있어 누른 키를 풂 (TODO 076). 계속 누르고 있으면 반복 keydown 으로 다시 잡힘
+      sceneRef.current?.clearInput();
       const native = document.fullscreenElement !== null && document.fullscreenElement === rootRef.current;
       setFs((cur) => (native ? 'native' : cur === 'native' ? 'off' : cur));
     };
@@ -249,6 +251,11 @@ const TempleView: React.FC<Props> = ({ theme }) => {
     exitNativeFullscreen(rootRef.current);
     setFs('off');
   }, [entry, closed]);
+
+  // 전체화면(화면 덮기 포함)이 켜지거나 꺼지면 누른 이동 키를 풂 (TODO 076)
+  useEffect(() => {
+    sceneRef.current?.clearInput();
+  }, [fs]);
 
   // 화면 덮기(fixed) 동안 뒤 페이지 스크롤 막기
   useEffect(() => {
@@ -272,7 +279,8 @@ const TempleView: React.FC<Props> = ({ theme }) => {
       if (typing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
       if (MOVE_KEYS.has(e.code)) {
         e.preventDefault();
-        if (!e.repeat) sceneRef.current?.key(e.code, true);
+        // 반복 keydown 도 넣음: 키를 푼 뒤(전체화면 전환 등) 계속 누르고 있으면 다시 걷게 (같은 키를 여러 번 넣어도 같음)
+        sceneRef.current?.key(e.code, true);
       } else if (e.code === 'Space' && !closed) {
         // 사원 안에서는 스페이스로 페이지가 내려가거나 눌린 버튼이 다시 눌리지 않게 (누르고 있을 때도)
         e.preventDefault();

@@ -109,10 +109,11 @@ const SPAWN_VIEW = { landscape: { dist: 8.5, pitch: 0.16 }, portrait: { dist: 12
 const NEAR_DIST = { landscape: 16, portrait: 8 };
 const NEAR_FROM = 16;
 const NEAR_TO = 8;
-// HUD 자리 (px, 장면 위·아래에서): 게이지 카드 아래 끝, 맨 위 칩·버튼 줄, 아래 외치기 버튼
+// HUD 자리 (px, 장면 위에서): 게이지 카드 아래 끝, 맨 위 칩·버튼 줄
 const HUD_CARD_PX = 136;
 const HUD_ROW_PX = 64;
-const HUD_BOTTOM_PX = { landscape: 96, portrait: 48 };
+// 개미 발이 이 화면 높이(NDC, 아래 −1) 아래로 내려가지 않게 (TODO 076: 화면 아래 1/3)
+const ANT_FEET_NDC = -1 / 3;
 const FRAME_SAMPLES = 16; // 지수 화면 위 끝을 나눠 보는 수 (시야 가장자리에서 잘린 곳도 잡히게)
 const TITLE_Y = SCREEN_TOP + FRAME_PAD + 1.2;
 // 현판 크기 (그림 1024×256 비율)
@@ -403,7 +404,6 @@ export class TempleScene {
   private tanHalfH = 1;
   private ndcCard = 0.6;
   private ndcRow = 0.8;
-  private ndcHead = -0.7;
   private lookY = PIVOT_Y;
   private snapCam = true;
 
@@ -1055,7 +1055,7 @@ export class TempleScene {
    * 3인칭 카메라 (TODO 074):
    * 1) 화면 쪽을 보며 다가가면 팔을 NEAR_DIST 까지 늘림 (확대·축소 범위 안에서)
    * 2) 팔 충돌: 개미 머리 → 카메라 선이 건물 상자에 닿으면 그 앞까지 당김 (대웅전 앞면 뒤·회랑 지붕 속·벽 뒤로 안 감)
-   * 3) 고개 들기: 지수 화면 위 끝은 게이지 카드 아래, 현판은 맨 위 줄 아래에 오도록 위를 봄. 개미 머리는 아래 버튼 위에 남김
+   * 3) 고개 들기: 지수 화면 위 끝은 게이지 카드 아래, 현판은 맨 위 줄 아래에 오도록 위를 봄. 단 개미 발은 화면 아래 1/3 위에 남김 (TODO 076)
    */
   private updateCamera(dt: number) {
     const sx = this.self.x / 100;
@@ -1096,11 +1096,11 @@ export class TempleScene {
         const k = tiltForPoint(h, P[i + 1] - pos.y, P[i + 3] === 0 ? this.ndcCard : this.ndcRow, this.tanHalfV);
         if (k > need) need = k;
       }
-      const hH = (sx - pos.x) * fx + (sz - pos.z) * fz;
-      const cap = hH > 0.3 ? tiltForPoint(hH, HEAD_Y - pos.y, this.ndcHead, this.tanHalfV) : Infinity;
-      const auto = Math.min(cap, Math.max(tilt, need));
-      tilt += (auto - tilt) * facing;
+      tilt += (Math.max(tilt, need) - tilt) * facing;
     }
+    // 개미 발은 화면 아래 1/3 위에 (TODO 076): 어느 방향을 봐도 고개를 이보다 더 들지 않음
+    const hH = (sx - pos.x) * fx + (sz - pos.z) * fz;
+    if (hH > 0.3) tilt = Math.min(tilt, tiltForPoint(hH, -pos.y, ANT_FEET_NDC, this.tanHalfV));
     const wantY = pos.y + tilt * hT;
     if (this.snapCam) this.lookY = wantY;
     else this.lookY += (wantY - this.lookY) * Math.min(1, dt * 4);
@@ -1124,7 +1124,6 @@ export class TempleScene {
     // HUD 자리를 NDC 높이로 (작은 장면에서도 서로 뒤집히지 않게 범위를 둠)
     this.ndcCard = clamp(1 - (2 * HUD_CARD_PX) / h, 0.1, 0.9);
     this.ndcRow = clamp(1 - (2 * HUD_ROW_PX) / h, this.ndcCard, 0.95);
-    this.ndcHead = clamp(-1 + (2 * (this.portrait ? HUD_BOTTOM_PX.portrait : HUD_BOTTOM_PX.landscape)) / h, -0.95, -0.3);
     this.camera.updateProjectionMatrix();
   }
 
@@ -1147,7 +1146,7 @@ export class TempleScene {
       camDist: +this.camDist.toFixed(2),
       arm: +this.camera.position.distanceTo(this.v3.set(sx, PIVOT_Y, sz)).toFixed(2),
       fov: +this.camera.fov.toFixed(1),
-      hud: { card: +this.ndcCard.toFixed(3), row: +this.ndcRow.toFixed(3), head: +this.ndcHead.toFixed(3) },
+      hud: { card: +this.ndcCard.toFixed(3), row: +this.ndcRow.toFixed(3), feet: +ANT_FEET_NDC.toFixed(3) },
       indexTopL: ndc(P[0], P[1], P[2]),
       indexTopR: ndc(P[FRAME_SAMPLES * 4], P[FRAME_SAMPLES * 4 + 1], P[FRAME_SAMPLES * 4 + 2]),
       plaqueTopL: ndc(P[FRAME_SAMPLES * 4 + 4], P[FRAME_SAMPLES * 4 + 5], P[FRAME_SAMPLES * 4 + 6]),
