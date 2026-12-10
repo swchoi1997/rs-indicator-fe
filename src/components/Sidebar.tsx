@@ -45,6 +45,9 @@ interface SidebarProps {
   onToggleTheme: () => void;
 }
 
+// Tailwind lg 브레이크포인트 (64rem = 1024px). PC 사이드바가 보이는 너비
+const DESKTOP_QUERY = '(min-width: 64rem)';
+
 const ICON_MAP: Record<string, LucideIcon> = {
   MARKET: Activity,
   INVESTOR: Briefcase,
@@ -120,6 +123,10 @@ export function Sidebar({
 
   const handleItemClick = (categoryCode: string, itemCode: string, targetSymbol?: string) => {
     onSelectMenuItem(categoryCode, itemCode, targetSymbol);
+    // PC: 메뉴는 따로 스크롤되고 페이지는 그대로라, 새 화면이 맨 위부터 보이게 페이지를 올림 (TODO 071). 모바일은 그대로
+    if (window.matchMedia(DESKTOP_QUERY).matches && window.scrollY > 0) {
+      window.scrollTo({ top: 0 });
+    }
     if (onCloseMobile) {
       onCloseMobile();
     }
@@ -410,8 +417,8 @@ export function Sidebar({
 
   return (
     <>
-      {/* 1. PC 데스크탑 고정 사이드바 */}
-      <aside className="hidden lg:flex w-64 bg-canvas border-r border-hairline flex-col shrink-0 min-h-[calc(100vh-4rem)]">
+      {/* 1. PC 데스크탑 고정 사이드바: 헤더(lg:h-16) 아래에 붙어 있고, 메뉴(nav)만 안에서 따로 스크롤 (TODO 071) */}
+      <aside className="hidden lg:flex w-64 bg-canvas border-r border-hairline flex-col shrink-0 sticky top-16 self-start h-[calc(100vh-4rem)]">
         {renderContent()}
       </aside>
 
