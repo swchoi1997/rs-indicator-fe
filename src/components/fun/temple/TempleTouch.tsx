@@ -5,14 +5,18 @@ interface Props {
   onStick: (x: number, y: number) => void; // x 오른쪽, y 앞 (−1~1)
   onLook: (dx: number, dy: number) => void; // px
   onTap: (x: number, y: number) => void; // 장면 기준 px
+  onZoom: (delta: number) => void; // 두 손가락 벌리기/좁히기 (TODO 089): scene.zoom 과 같은 단위 (카메라 거리 배율 − 1)
 }
 
 const RADIUS = 48;
 const TAP_SLOP = 8;
 
-export const TempleTouch: React.FC<Props> = ({ onStick, onLook, onTap }) => {
+export const TempleTouch: React.FC<Props> = ({ onStick, onLook, onTap, onZoom }) => {
   const stickId = useRef<number | null>(null);
   const look = useRef<{ id: number; x: number; y: number; sx: number; sy: number; moved: boolean } | null>(null);
+  // 왼쪽 영역의 손가락들 (두 개가 되면 핀치 확대)
+  const pts = useRef(new Map<number, { x: number; y: number }>());
+  const pinchDist = useRef(0);
   const [stick, setStick] = useState<{ ox: number; oy: number; dx: number; dy: number } | null>(null);
 
   const stickMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -67,11 +71,31 @@ export const TempleTouch: React.FC<Props> = ({ onStick, onLook, onTap }) => {
       <div
         className="absolute left-0 top-0 w-1/2 h-full"
         onPointerDown={(e) => {
-          if (look.current) return;
           e.currentTarget.setPointerCapture(e.pointerId);
+          pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (pts.current.size === 2) {
+            // 두 번째 손가락: 카메라 끌기·누르기를 멈추고 핀치로
+            const [a, b] = [...pts.current.values()];
+            pinchDist.current = Math.hypot(a.x - b.x, a.y - b.y);
+            if (look.current) look.current.moved = true;
+            return;
+          }
+          if (look.current) return;
           look.current = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false };
         }}
         onPointerMove={(e) => {
+          const p = pts.current.get(e.pointerId);
+          if (p) {
+            p.x = e.clientX;
+            p.y = e.clientY;
+          }
+          if (pts.current.size >= 2) {
+            const [a, b] = [...pts.current.values()];
+            const d = Math.hypot(a.x - b.x, a.y - b.y);
+            if (pinchDist.current > 0 && d > 0) onZoom(pinchDist.current / d - 1); // 벌리면 d 가 커져 카메라 거리 줄어듦 = 확대
+            pinchDist.current = d;
+            return;
+          }
           const l = look.current;
           if (!l || l.id !== e.pointerId) return;
           if (!l.moved && Math.hypot(e.clientX - l.sx, e.clientY - l.sy) > TAP_SLOP) l.moved = true;
@@ -80,6 +104,8 @@ export const TempleTouch: React.FC<Props> = ({ onStick, onLook, onTap }) => {
           l.y = e.clientY;
         }}
         onPointerUp={(e) => {
+          pts.current.delete(e.pointerId);
+          pinchDist.current = 0;
           const l = look.current;
           if (!l || l.id !== e.pointerId) return;
           look.current = null;
@@ -89,6 +115,8 @@ export const TempleTouch: React.FC<Props> = ({ onStick, onLook, onTap }) => {
           }
         }}
         onPointerCancel={(e) => {
+          pts.current.delete(e.pointerId);
+          pinchDist.current = 0;
           if (look.current?.id === e.pointerId) look.current = null;
         }}
       />

@@ -24,6 +24,7 @@ import { isLivePollingWindow, LIVE_POLL_INTERVAL_MS } from '../../../utils/intra
 import {
   CHART_VIEW_H,
   CHART_VIEW_W,
+  flowNumbers,
   flowTitle,
   indexChangeText,
   loadSvgImage,
@@ -31,12 +32,13 @@ import {
   paintScreen,
   serializeSvgSliced,
   shortDate,
-  type CaptionPart,
+  type CaptionNumber,
   type CaptionQuote,
   type ScreenContent,
   type ScreenPalette,
 } from './templeChartTexture';
 import type { TempleRoom } from './templeModel';
+import type { FlowBoard } from './templeDecor';
 
 export type ScreenId = 'index' | 'flow';
 
@@ -45,19 +47,23 @@ interface Props {
   room: TempleRoom;
   /** 화면 그림이 새로 그려짐 (같은 캔버스를 다시 줄 수 있음) */
   onScreen: (which: ScreenId, canvas: HTMLCanvasElement) => void;
+  /** 창호 위 시세판 내용 (TODO 091): 지수 값·등락 + 외국인·개인·기관 최신 순매수. 바뀔 때만 불림 */
+  onBoard?: (board: FlowBoard) => void;
 }
 
 const SNAP_DEBOUNCE_MS = 400;
 const ALL_SERIES: ReadonlySet<SeriesKey> = new Set<SeriesKey>([...INVESTOR_FLOW_SUBJECTS.map((s) => s.key), INDEX_KEY]);
 const FIXED_SIZE = { width: CHART_VIEW_W, height: CHART_VIEW_H };
 const noop = () => {};
+// 시세판 순서 (TODO 091): 외국인 → 개인 → 기관
+const BOARD_ORDER = ['foreigner', 'individual', 'institution'] as const;
 
 type Flow =
   | { status: 'loading' }
   | { status: 'error' }
   | { status: 'ready'; items: InvestorDailyNetItem[]; dt: string; lastSync?: string };
 
-const TempleChartScreens: React.FC<Props> = ({ theme: appTheme, room, onScreen }) => {
+const TempleChartScreens: React.FC<Props> = ({ theme: appTheme, room, onScreen, onBoard }) => {
   // 테마 전환 (TODO 074): 화면 밖 차트는 앱의 급한 다시 그리기가 끝난 뒤 낮은 우선순위로 다시 그림 (한 프레임에 몰리지 않게)
   const theme = useDeferredValue(appTheme);
   // ── 지수 (시장 지수 화면과 같은 데이터·캐시) ──
@@ -251,12 +257,39 @@ const TempleChartScreens: React.FC<Props> = ({ theme: appTheme, room, onScreen }
       if (flow.status === 'error') return { title: flowTitle(label, undefined, today), ready: false, message: '차트를 불러오지 못했어요' };
       const title = flowTitle(label, flow.dt, today);
       if (flow.items.length === 0) return { title, ready: false, message: '데이터가 없습니다.' };
-      const right: CaptionPart[] = INVESTOR_FLOW_SUBJECTS.map((s) => ({ text: s.label, dot: subjectColor(s, theme) }));
+      // 차트 마지막 점의 순매수를 크게 (TODO 090): 점 색 = 차트 선 색, 숫자 색 = 부호(양 빨강 / 음 파랑)
+      const numbers: CaptionNumber[] = flowNumbers(flow.items).map((n) => {
+        const subject = INVESTOR_FLOW_SUBJECTS.find((s) => s.key === n.key);
+        return {
+          label: n.label,
+          value: n.text,
+          dot: subject ? subjectColor(subject, theme) : undefined,
+          color: n.sign === 'zero' ? undefined : probeColor(n.sign),
+        };
+      });
       const t = toHHmm(flow.lastSync);
-      if (t) right.push({ text: `${t} 수집` });
-      return { title, ready: true, right };
+      return { title, ready: true, numbers, numbersNote: t ? `${t} 수집` : undefined };
     };
   });
+
+  // 창호 위 시세판 (TODO 091): 지수 마지막 종가·등락 + 수급 마지막 점. 벽 화면과 같은 데이터
+  const board = useMemo<FlowBoard>(() => {
+    let index: FlowBoard['index'];
+    if (candles.length > 0) {
+      const last = candles[candles.length - 1];
+      const prev = candles.length > 1 ? candles[candles.length - 2] : null;
+      const chg = indexChangeText(last.close, prev ? prev.close : null);
+      index = { label, value: chg.value, change: chg.change, up: chg.up };
+    }
+    const numbers =
+      flow.status === 'ready'
+        ? BOARD_ORDER.flatMap((k) => flowNumbers(flow.items).filter((n) => n.key === k)).map((n) => ({ label: n.label, text: n.text, sign: n.sign }))
+        : [];
+    return { index, numbers };
+  }, [candles, flow, label]);
+  useEffect(() => {
+    onBoard?.(board);
+  }, [board, onBoard]);
 
   // 바뀌면 다시 찍기: 데이터·테마 변화 + 차트 DOM 변화(그리기가 끝난 뒤)
   useEffect(() => schedule('index'), [schedule, candles, isInitialLoading, error, theme, label]);

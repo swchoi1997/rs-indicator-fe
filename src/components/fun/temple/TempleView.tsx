@@ -7,6 +7,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronsUp, LogOut, Maximize, Minimize, RefreshCw, Users } from 'lucide-react';
 import type { ThemeMode } from '../../../types';
 import TempleChartScreens, { type ScreenId } from './TempleChartScreens';
+import type { FlowBoard } from './templeDecor';
 import { TempleLobby, type LobbyResult } from './TempleLobby';
 import { TempleScene } from './TempleScene';
 import { TempleSocket, type SocketState } from './templeSocket';
@@ -128,6 +129,13 @@ const TempleView: React.FC<Props> = ({ theme }) => {
     sceneRef.current?.setScreen(id, canvas);
   }, []);
 
+  // 창호 위 시세판 (TODO 091): 최신 내용을 기억해 두고 장면을 다시 만들면 다시 붙임
+  const boardRef = useRef<FlowBoard | null>(null);
+  const onBoard = useCallback((board: FlowBoard) => {
+    boardRef.current = board;
+    sceneRef.current?.setFlowBoard(board);
+  }, []);
+
   // 외치기: 내 말풍선은 바로 띄우고, 서버가 돌려준 내 외침은 건너뛴다
   const shout = useCallback((code: ShoutCode) => {
     const self = selfRef.current;
@@ -183,6 +191,7 @@ const TempleView: React.FC<Props> = ({ theme }) => {
     scene.setTitle(roomLabel(entry.room));
     for (const [id, canvas] of Object.entries(screensRef.current) as [ScreenId, HTMLCanvasElement][]) scene.setScreen(id, canvas);
     if (tickerRef.current) scene.setTicker(tickerRef.current);
+    scene.setFlowBoard(boardRef.current);
     nicksRef.current = new Map();
     selfRef.current = null;
     setHall(null);
@@ -302,7 +311,10 @@ const TempleView: React.FC<Props> = ({ theme }) => {
 
   // 로비로 나가면 제단 화면 그림도 버림 (다음 입장은 그 사원 차트를 새로 찍음)
   useEffect(() => {
-    if (!entry) screensRef.current = {};
+    if (!entry) {
+      screensRef.current = {};
+      boardRef.current = null;
+    }
   }, [entry]);
 
   // 전체화면 켜기·끄기 (F 키·버튼)
@@ -523,7 +535,7 @@ const TempleView: React.FC<Props> = ({ theme }) => {
           </button>
         </div>
 
-        {touch && open && <TempleTouch onStick={(x, y) => sceneRef.current?.setStick(x, y)} onLook={(dx, dy) => sceneRef.current?.look(dx, dy)} onTap={() => sceneRef.current?.tap()} />}
+        {touch && open && <TempleTouch onStick={(x, y) => sceneRef.current?.setStick(x, y)} onLook={(dx, dy) => sceneRef.current?.look(dx, dy)} onTap={() => sceneRef.current?.tap()} onZoom={(d) => sceneRef.current?.zoom(d)} />}
 
         {/* 휴대폰 점프 버튼: 외치기 2×2 바로 위 (오른쪽 아래 절반은 조이스틱 자리라 비워 둠).
             onClick은 조이스틱을 누른 채(두 번째 손가락) 누르면 안 생겨서 pointerdown으로 받는다 */}
@@ -621,7 +633,7 @@ const TempleView: React.FC<Props> = ({ theme }) => {
           </div>
         )}
       </div>
-      <TempleChartScreens key={entry.room} theme={theme} room={entry.room} onScreen={onScreen} />
+      <TempleChartScreens key={entry.room} theme={theme} room={entry.room} onScreen={onScreen} onBoard={onBoard} />
       {!full && (
         <p className="text-xs text-muted">
           {entry.nick} 님으로 입장 · 채팅은 영·차·롱·숏뿐 · 아무것도 저장되지 않아요. 10분 동안 움직이거나 외치지 않으면 자동으로 나가요.

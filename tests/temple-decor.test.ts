@@ -3,7 +3,7 @@
  */
 
 import { describe, it, expect } from './harness.ts';
-import { buildTemple, lanternGeometry, type HallLayout } from '../src/components/fun/temple/templeDecor.ts';
+import { buildTemple, doorSpan, flowBoardHasContent, flowSignPlacement, lanternGeometry, latticeArea, type HallLayout } from '../src/components/fun/temple/templeDecor.ts';
 import { SCREEN_ASPECT } from '../src/components/fun/temple/templeChartTexture.ts';
 
 /** TempleScene 이 넘기는 배치와 같은 수치 */
@@ -103,5 +103,43 @@ describe('사찰 꾸밈 (TODO 083): 버텍스 값', () => {
     let max = 0;
     for (let i = 0; i < col.length; i++) max = Math.max(max, col[i]);
     expect(max).toBe(1);
+  });
+});
+
+describe('창호 위 시세판 (TODO 091)', () => {
+  const L = sceneLayout();
+  const place = flowSignPlacement(L);
+  const area = latticeArea(L);
+  const doors = doorSpan(L);
+
+  it('내용: 지수나 수급 숫자 중 하나라도 있으면 그림, 둘 다 없으면 빈 판', () => {
+    expect(flowBoardHasContent(null)).toBe(false);
+    expect(flowBoardHasContent({ numbers: [] })).toBe(false);
+    expect(flowBoardHasContent({ index: { label: '코스피', value: '5,351.09', change: '▲ 90.21 (+1.71%)', up: true }, numbers: [] })).toBe(true);
+    expect(flowBoardHasContent({ numbers: [{ label: '외국인', text: '-1,234억', sign: 'down' }] })).toBe(true);
+  });
+  it('시세판이 창호 3짝 전체를 덮는다 (뒤 격자가 비치지 않게)', () => {
+    expect(place !== null && area !== null && doors !== null).toBe(true);
+    if (!place || !area || !doors) return;
+    expect(Math.abs(place.x - place.w / 2 - doors.x0) < 1e-9).toBe(true);
+    expect(Math.abs(place.x + place.w / 2 - doors.x1) < 1e-9).toBe(true);
+    expect(Math.abs(place.y - place.h / 2 - doors.y0) < 1e-9).toBe(true);
+    expect(Math.abs(place.y + place.h / 2 - doors.y1) < 1e-9).toBe(true);
+    expect(area.x0 >= doors.x0 && area.x1 <= doors.x1 && area.y0 >= doors.y0 && area.y1 <= doors.y1).toBe(true);
+  });
+  it('3짝 가운데에 놓이고 수급 화면 바로 위 (화면 x 범위와 같은 가운데)', () => {
+    if (!place) return;
+    const flow = L.screens[1];
+    expect(Math.abs(place.x - flow.x) < 1e-9).toBe(true);
+    expect(place.y > flow.y + flow.h / 2).toBe(true);
+  });
+  it('벽보다 앞 (문틀 윗면 +0.1)에 깊이 겹침 없이 떠 있다', () => {
+    if (!place) return;
+    expect(place.z > L.wallFrontZ + 0.1).toBe(true);
+    expect(place.z < L.wallFrontZ + 0.3).toBe(true);
+  });
+  it('창호 자리가 모자라면 시세판도 없다', () => {
+    const tiny: HallLayout = { ...L, screens: [L.screens[0], { ...L.screens[1], h: L.screens[0].h, y: L.screens[0].y }] };
+    expect(flowSignPlacement(tiny)).toBe(null);
   });
 });

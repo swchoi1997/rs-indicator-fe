@@ -7,6 +7,7 @@ import {
   CAMERA_YARD,
   armClampT,
   insideT,
+  nearReach,
   portraitFov,
   segmentBoxT,
   smoothstep,
@@ -118,5 +119,40 @@ describe('기도원 카메라: 입장 화면', () => {
     // 더 좁으면 세로 각도가 커짐, 한도에서 멈춤
     expect(portraitFov(0.46, 0.47, 92)).toBeGreaterThan(portraitFov(0.6, 0.47, 92));
     expect(portraitFov(0.2, 0.47, 92)).toBe(92);
+  });
+});
+
+describe('기도원 카메라: 화면 앞 확대 (TODO 089)', () => {
+  const DEF = 8.5;
+  const REACH = 16;
+  const MIN = 4;
+  const MAX = 16;
+  const arm = (cam: number, near: number, reach = REACH, def = DEF) => nearReach(cam, reach, near, def, MIN, MAX);
+
+  it('멀리 있으면(near 0) 팔은 사용자 확대 그대로', () => {
+    expect(arm(5, 0)).toBe(5);
+    expect(arm(12, 0)).toBe(12);
+  });
+  it('기본 확대에서 화면 앞은 예전 팔 길이(reach)', () => {
+    expect(arm(DEF, 1)).toBeCloseTo(REACH, 9);
+    expect(arm(8.5, 1, 8, 12)).toBeCloseTo(8.5, 9); // 세로: 예전 max(8.5, 8) = 8.5
+    expect(arm(12, 1, 8, 12)).toBeCloseTo(12, 9);
+  });
+  it('확대하면(camDist 줄이면) 화면 앞 팔이 짧아진다', () => {
+    const a = arm(8.5, 1);
+    const b = arm(6, 1);
+    const c = arm(3.5, 1);
+    expect(b).toBeLessThan(a);
+    expect(c).toBeLessThan(b);
+    expect(c).toBeGreaterThanOrEqual(MIN);
+  });
+  it('축소하면 최대 범위까지, 그 이상은 안 늘어남', () => {
+    expect(arm(16, 1)).toBe(MAX);
+    expect(arm(12, 1)).toBe(MAX);
+  });
+  it('가까이 갈수록(near) 부드럽게 늘어남', () => {
+    const half = arm(6, 0.5);
+    expect(half).toBeGreaterThan(arm(6, 0));
+    expect(half).toBeLessThan(arm(6, 1));
   });
 });

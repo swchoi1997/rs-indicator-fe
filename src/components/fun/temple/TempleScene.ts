@@ -13,7 +13,7 @@ import { TICKER_SPEED_PX, type TickerPicture } from './templeTicker';
 import { TICKER_BOARD, yardObstacles } from './templeYard';
 import { TempleFireworks } from './templeFireworks';
 import { antBodyGeometry, antBodyMaterial, shadowSize, writeAntPose } from './templeAnt';
-import { CAMERA_YARD, armClampT, insideT, portraitFov, smoothstep, templeSolids, tiltForPoint, yawToward } from './templeCamera';
+import { CAMERA_YARD, armClampT, insideT, nearReach, portraitFov, smoothstep, templeSolids, tiltForPoint, yawToward } from './templeCamera';
 import {
   LANTERN_BODY_DY,
   SCREEN_FRAME_W,
@@ -22,8 +22,12 @@ import {
   lanternGeometry,
   paintBackdrop,
   plaqueTexture,
+  flowSignPlacement,
+  flowSignTexture,
   softDotTexture,
   type Backdrop,
+  type FlowBoard,
+  type HallLayout,
   type LanternSpot,
 } from './templeDecor';
 import {
@@ -123,6 +127,7 @@ const SPAWN_VIEW = { landscape: { dist: 8.5, pitch: 0.16 }, portrait: { dist: 12
 const NEAR_DIST = { landscape: 16, portrait: 8 };
 const NEAR_FROM = 16;
 const NEAR_TO = 8;
+const NEAR_DIST_MIN = 4; // 화면 앞에서 확대해도 팔이 이보다 짧아지지 않음 (TODO 089)
 // HUD 자리 (px, 장면 위에서): 게이지 카드 아래 끝, 맨 위 칩·버튼 줄
 const HUD_CARD_PX = 136;
 const HUD_ROW_PX = 64;
@@ -376,6 +381,8 @@ export class TempleScene {
   private ring: THREE.Mesh;
   /** 현판 (제목 = 사원 이름) */
   private titleMat = new THREE.MeshBasicMaterial({ toneMapped: false });
+  private flowSignMat = new THREE.MeshBasicMaterial({ toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  private flowSignAspect = 2;
   /** 시세 전광판 (그림이 오기 전에는 빈 판) */
   private tickerMat = new THREE.ShaderMaterial({
     vertexShader: TICKER_VERT,
@@ -479,7 +486,7 @@ export class TempleScene {
     this.scene.add(this.hemiLight, this.sunLight);
 
     // 사찰: 바닥·기단(제단)·대웅전 앞면·회랑·석등·향로·연등 줄 (화면 틀 포함), 버텍스 색으로 두 덩어리
-    const decor = buildTemple({
+    const layout: HallLayout = {
       altarTop: ALTAR_TOP,
       altarHalfW: 13.5,
       altarBackZ: ALTAR_Z - 0.2 - 2.3,
@@ -489,7 +496,8 @@ export class TempleScene {
       screens: [SCREEN_LAYOUT.index, SCREEN_LAYOUT.flow],
       gauge: { w: GAUGE_W, h: GAUGE_H, y: GAUGE_Y },
       plaque: { y: TITLE_Y, w: PLAQUE_W, h: PLAQUE_H },
-    });
+    };
+    const decor = buildTemple(layout);
     const litMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
     this.scene.add(new THREE.Mesh(decor.lit, litMat), new THREE.Mesh(decor.glow, this.glowMat));
     this.owned.push(decor.lit, decor.glow, litMat, this.glowMat);
@@ -594,6 +602,19 @@ export class TempleScene {
     plaque.rotation.x = decor.plaque.tilt;
     this.scene.add(plaque);
     this.owned.push(plaqueGeo);
+
+    // 수급 화면 위 창호: 지수·수급 최신치 시세판 (TODO 091). 창호 살 앞에 살짝 띄워 겹침 깜박임을 피하고 깊이는 쓰지 않음
+    const flowSign = flowSignPlacement(layout);
+    if (flowSign) {
+      const signGeo = new THREE.PlaneGeometry(flowSign.w, flowSign.h);
+      this.flowSignAspect = flowSign.w / flowSign.h;
+      this.flowSignMat.map = flowSignTexture(null, this.flowSignAspect);
+      const sign = new THREE.Mesh(signGeo, this.flowSignMat);
+      sign.position.set(flowSign.x, flowSign.y, flowSign.z);
+      sign.renderOrder = 2;
+      this.scene.add(sign);
+      this.owned.push(signGeo, this.flowSignMat);
+    }
 
     // 시세 전광판: 일주문 기둥 앞, 마당(−z)을 봄 (판을 y 축으로 반 바퀴 → 보는 사람 기준 왼쪽에서 오른쪽으로 글이 읽힘)
     const tickerGeo = new THREE.PlaneGeometry(TICKER_BOARD.w, TICKER_BOARD.h);
@@ -747,6 +768,14 @@ export class TempleScene {
     const old = this.titleMat.map;
     this.titleMat.map = plaqueTexture(text);
     this.titleMat.needsUpdate = true;
+    old?.dispose();
+  }
+
+  /** 창호 위 시세판 (TODO 091): 지수 값·등락 + 외국인·개인·기관 최신 순매수. 내용이 바뀔 때만 불림 */
+  setFlowBoard(board: FlowBoard | null) {
+    const old = this.flowSignMat.map;
+    this.flowSignMat.map = flowSignTexture(board, this.flowSignAspect);
+    this.flowSignMat.needsUpdate = true;
     old?.dispose();
   }
 
@@ -1182,7 +1211,7 @@ export class TempleScene {
 
   /**
    * 3인칭 카메라 (TODO 074):
-   * 1) 화면 쪽을 보며 다가가면 팔을 NEAR_DIST 까지 늘림 (확대·축소 범위 안에서)
+   * 1) 화면 쪽을 보며 다가가면 팔을 NEAR_DIST 까지 늘림. 사용자 확대에 비례해 줄어 확대하면 가까워짐 (TODO 089, nearReach)
    * 2) 팔 충돌: 개미 머리 → 카메라 선이 건물 상자에 닿으면 그 앞까지 당김 (대웅전 앞면 뒤·회랑 지붕 속·벽 뒤로 안 감)
    * 3) 고개 들기: 지수 화면 위 끝은 게이지 카드 아래, 현판은 맨 위 줄 아래에 오도록 위를 봄. 단 개미 발은 화면 아래 1/3 위에 남김 (TODO 076)
    */
@@ -1194,7 +1223,8 @@ export class TempleScene {
     const facing = smoothstep(0.2, 0.7, -fz); // 화면(−z) 쪽을 보는 정도
     const near = smoothstep(NEAR_FROM, NEAR_TO, sz - SCREEN_Z) * facing;
     const reach = this.portrait ? NEAR_DIST.portrait : NEAR_DIST.landscape;
-    const dist = this.camDist + Math.max(0, reach - this.camDist) * near;
+    const defDist = this.portrait ? SPAWN_VIEW.portrait.dist : SPAWN_VIEW.landscape.dist; // 기본 확대: 이때 팔은 예전과 같음
+    const dist = nearReach(this.camDist, reach, near, defDist, NEAR_DIST_MIN, CAM_DIST_MAX);
     const flat = dist * Math.cos(this.camPitch);
     this.camWant.set(sx - fx * flat, PIVOT_Y + dist * Math.sin(this.camPitch), sz - fz * flat);
     const pos = this.camera.position;
@@ -1339,6 +1369,7 @@ export class TempleScene {
     this.screens.index.tex?.dispose();
     this.screens.flow.tex?.dispose();
     this.titleMat.map?.dispose();
+    this.flowSignMat.map?.dispose();
     this.titleMat.dispose();
     this.tickerTex?.dispose();
     this.owned.forEach((o) => o.dispose());

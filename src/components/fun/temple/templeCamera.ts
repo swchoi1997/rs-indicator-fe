@@ -110,6 +110,16 @@ export function tiltForPoint(h: number, v: number, ndcY: number, tanHalfFov: num
   return (v - k * h) / (h + k * v);
 }
 
+/**
+ * 화면 쪽으로 다가갔을 때 카메라 팔 길이 (TODO 089).
+ * 사용자 확대(camDist)에 비례해 늘려야 할 팔(reach)도 줄인다: 기본 확대(defDist)면 예전과 같은 reach, 확대하면 가까워짐.
+ * 늘린 팔은 [minDist, maxDist] 안, near(0~1)만큼만 camDist 에서 그쪽으로 늘림. 팔은 camDist 보다 짧아지지 않음.
+ */
+export function nearReach(camDist: number, reach: number, near: number, defDist: number, minDist: number, maxDist: number): number {
+  const want = Math.min(maxDist, Math.max(minDist, (reach * camDist) / defDist));
+  return camDist + Math.max(0, want - camDist) * near;
+}
+
 /** 입장 자리에서 화면 줄 가운데(tx, tz)를 바라보는 yaw (θ: x 축에서 z 쪽으로) */
 export function yawToward(x: number, z: number, tx: number, tz: number): number {
   return Math.atan2(tz - z, tx - x);

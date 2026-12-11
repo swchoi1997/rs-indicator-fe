@@ -11,7 +11,9 @@ import {
   SCREEN_H,
   SCREEN_W,
   SVG_STYLE_PROPS,
+  flowNumbers,
   flowTitle,
+  formatNetEok,
   indexChangeText,
   shortDate,
   styleText,
@@ -66,5 +68,35 @@ describe('제목 줄 글', () => {
     expect(indexChangeText(826.87, 827.1)).toEqual({ value: '826.87', change: '▼ 0.23 (-0.03%)', up: false });
     expect(indexChangeText(1000, 1000)).toEqual({ value: '1,000.00', change: '▲ 0.00 (+0.00%)', up: true });
     expect(indexChangeText(1000, null)).toEqual({ value: '1,000.00', up: true });
+  });
+});
+
+describe('수급 큰 숫자 (TODO 090)', () => {
+  it('억 단위로 반올림하고 부호·천 단위 쉼표를 붙인다', () => {
+    expect(formatNetEok(123_400_000_000).text).toBe('+1,234억');
+    expect(formatNetEok(-123_400_000_000).text).toBe('-1,234억');
+    expect(formatNetEok(149_999_999).text).toBe('+1억');
+    expect(formatNetEok(-250_000_000).text).toBe('-3억');
+    expect(formatNetEok(1_234_500_000_000).text).toBe('+12,345억');
+  });
+  it('부호 구분: 양수 up, 음수 down, 0 이나 반올림 0 이면 zero', () => {
+    expect(formatNetEok(5e9).sign).toBe('up');
+    expect(formatNetEok(-5e9).sign).toBe('down');
+    expect(formatNetEok(0)).toEqual({ text: '0억', sign: 'zero' });
+    expect(formatNetEok(-40_000_000)).toEqual({ text: '0억', sign: 'zero' });
+    expect(formatNetEok(Number.NaN).text).toBe('-');
+  });
+  it('빈 목록이면 빈 배열', () => {
+    expect(flowNumbers([]).length).toBe(0);
+  });
+  it('마지막 항목의 개인·외국인·기관 순서로, 차트 마지막 점과 같은 값', () => {
+    const items = [
+      { individual_net: 1e9, foreigner_net: 2e9, institution_net: 3e9 },
+      { individual_net: 52_300_000_000, foreigner_net: -123_400_000_000, institution_net: 0 },
+    ];
+    const n = flowNumbers(items);
+    expect(n.map((x) => x.label).join(',')).toBe('개인,외국인,기관');
+    expect(n.map((x) => x.text).join(',')).toBe('+523억,-1,234억,0억');
+    expect(n.map((x) => x.sign).join(',')).toBe('up,down,zero');
   });
 });

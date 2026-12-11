@@ -788,6 +788,51 @@ function buildScreenFrames(b: Builder, L: HallLayout) {
   }
 }
 
+const DOOR_COUNT = 3;
+const DOOR_FRAME = 0.14; // buildDoors 문틀 두께
+const DOOR_PANEL_FRAC = 0.24; // 아래 궁판 높이 비율
+const DOOR_PANEL_TOP = 0.08; // 궁판 위 가로 문틀 두께
+
+/** 수급 화면 위 빈 벽 창호 3짝이 차지하는 바깥 범위 (TODO 091). 자리가 모자라면 null */
+export function doorSpan(L: HallLayout): { x0: number; x1: number; y0: number; y1: number } | null {
+  const P = SCREEN_FRAME_W;
+  const index = L.screens[0];
+  const flow = L.screens[1];
+  const lintel0 = index.y + index.h / 2 + P + 0.09;
+  const y0 = flow.y + flow.h / 2 + P + 0.2;
+  const y1 = lintel0 - 0.08;
+  if (y1 - y0 <= 1.5) return null;
+  return { x0: flow.x - flow.w / 2 - P, x1: flow.x + flow.w / 2 + P, y0, y1 };
+}
+
+/** 정자살(살 격자) 부분만의 범위: 문틀·궁판 안쪽. 이름표는 이 안에 들어간다 */
+export function latticeArea(L: HallLayout): { x0: number; x1: number; y0: number; y1: number; z: number } | null {
+  const d = doorSpan(L);
+  if (!d) return null;
+  const gy = d.y0 + (d.y1 - d.y0) * DOOR_PANEL_FRAC;
+  return { x0: d.x0 + DOOR_FRAME, x1: d.x1 - DOOR_FRAME, y0: gy + DOOR_PANEL_TOP, y1: d.y1 - DOOR_FRAME, z: L.wallFrontZ };
+}
+
+const FLOW_SIGN_Z = 0.13; // 벽면(문틀 윗면 +0.1, 살 +0.05)보다 앞으로
+
+/** 창호 위 시세판 자리 (가운데 x·y·z, 크기): 창호 3짝 전체를 덮어 뒤의 빛나는 격자를 가린다 */
+export function flowSignPlacement(L: HallLayout): { x: number; y: number; z: number; w: number; h: number } | null {
+  const d = doorSpan(L);
+  if (!d) return null;
+  return { x: (d.x0 + d.x1) / 2, y: (d.y0 + d.y1) / 2, z: L.wallFrontZ + FLOW_SIGN_Z, w: d.x1 - d.x0, h: d.y1 - d.y0 };
+}
+
+/** 창호 위 시세판 내용 (TODO 091): 윗줄 지수 값·등락, 아랫줄 외국인·개인·기관 최신 순매수 */
+export interface FlowBoard {
+  index?: { label: string; value: string; change?: string; up: boolean };
+  numbers: { label: string; text: string; sign: 'up' | 'down' | 'zero' }[];
+}
+
+/** 시세판에 그릴 게 있는지 */
+export function flowBoardHasContent(b: FlowBoard | null | undefined): boolean {
+  return !!b && (!!b.index || b.numbers.length > 0);
+}
+
 /** 꽃살문 대신 정자살 창호 (창호지는 glow 쪽: 밤에 은은히 빛남) */
 function buildDoors(b: Builder, glow: Builder, L: HallLayout, x0: number, x1: number, y0: number, y1: number, n: number) {
   const z = L.wallFrontZ;
@@ -838,7 +883,6 @@ function buildHall(b: Builder, glow: Builder, L: HallLayout): TempleDecor['plaqu
   const zc = (zf + zb) / 2;
   const P = SCREEN_FRAME_W;
   const index = L.screens[0];
-  const flow = L.screens[1];
   const indexTop = index.y + index.h / 2 + P;
   const lintel0 = indexTop + 0.09;
   const lintel1 = lintel0 + 0.58;
@@ -909,10 +953,8 @@ function buildHall(b: Builder, glow: Builder, L: HallLayout): TempleDecor['plaqu
   b.box(-HALL_HALF_W - 1.2, bracketTop - 0.1, zf + 1.85, HALL_HALF_W + 1.2, bracketTop + 0.18, zf + 2.2, COL.greenDark);
 
   // 수급 화면 위 빈 벽: 창호 3짝
-  const fx0 = flow.x - flow.w / 2 - P;
-  const fx1 = flow.x + flow.w / 2 + P;
-  const fy0 = flow.y + flow.h / 2 + P + 0.2;
-  if (lintel0 - 0.08 - fy0 > 1.5) buildDoors(b, glow, L, fx0, fx1, fy0, lintel0 - 0.08, 3);
+  const doors = doorSpan(L);
+  if (doors) buildDoors(b, glow, L, doors.x0, doors.x1, doors.y0, doors.y1, DOOR_COUNT);
 
   // 지붕
   const zFront = zf + 3.3;
@@ -2240,5 +2282,79 @@ export function plaqueTexture(text: string): THREE.CanvasTexture {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
+  return t;
+}
+
+const BOARD_UP = '#ff6b6b';
+const BOARD_DOWN = '#6ea8ff';
+const BOARD_INK = '#f7f1e3';
+const BOARD_BG = '#17110d';
+const BOARD_EDGE = '#b8913f';
+const BOARD_MUTED = '#d9bf7a';
+const BOARD_FONT = '"Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif';
+const boardColor = (sign: 'up' | 'down' | 'zero') => (sign === 'up' ? BOARD_UP : sign === 'down' ? BOARD_DOWN : BOARD_INK);
+
+/** 글 한 조각을 폭 안에 맞춰 그림 (넘치면 글자 크기를 줄임) */
+function fitText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, weight: number, color: string, maxW: number) {
+  ctx.font = `${weight} ${size}px ${BOARD_FONT}`;
+  const w = ctx.measureText(text).width;
+  if (w > maxW) ctx.font = `${weight} ${Math.max(10, Math.floor((size * maxW) / w))}px ${BOARD_FONT}`;
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+}
+
+/**
+ * 창호 위 시세판 그림 (TODO 091): 창호 3짝을 꽉 채우는 불투명 판.
+ * 위 절반: 지수 이름 · 값(크게) · 등락. 아래 절반: 외국인 · 개인 · 기관 세 칸 (이름 위, 값 아래 크게).
+ */
+export function flowSignTexture(board: FlowBoard | null, aspect = 2): THREE.CanvasTexture {
+  const W = 1200;
+  const H = Math.max(300, Math.round(W / Math.max(0.5, aspect)));
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d');
+  if (!ctx) throw new Error('2D 캔버스를 만들 수 없습니다.');
+  // 판: 짙은 바탕 + 금빛 테 (뒤 격자·빛이 비치지 않게 꽉 채움)
+  ctx.fillStyle = BOARD_BG;
+  ctx.fillRect(0, 0, W, H);
+  const B = Math.round(W * 0.012);
+  ctx.strokeStyle = BOARD_EDGE;
+  ctx.lineWidth = B;
+  ctx.strokeRect(B, B, W - B * 2, H - B * 2);
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'center';
+  const PAD = W * 0.05;
+  const inner = W - PAD * 2;
+  if (!board || !flowBoardHasContent(board)) {
+    fitText(ctx, '불러오는 중…', W / 2, H / 2, Math.round(H * 0.1), 600, BOARD_MUTED, inner);
+  } else {
+    const hasBoth = !!board.index && board.numbers.length > 0;
+    const topH = hasBoth ? H * 0.5 : board.index ? H : 0;
+    if (board.index) {
+      const i = board.index;
+      const cy = topH / 2;
+      fitText(ctx, i.label, W / 2, cy - topH * 0.3, Math.round(topH * 0.14), 700, BOARD_MUTED, inner);
+      fitText(ctx, i.value, W / 2, cy + topH * 0.02, Math.round(topH * 0.34), 800, BOARD_INK, inner);
+      if (i.change) fitText(ctx, i.change, W / 2, cy + topH * 0.32, Math.round(topH * 0.15), 700, i.up ? BOARD_UP : BOARD_DOWN, inner);
+    }
+    if (hasBoth) {
+      ctx.fillStyle = BOARD_EDGE;
+      ctx.fillRect(PAD, topH - B / 2, inner, Math.max(2, B / 2));
+    }
+    if (board.numbers.length > 0) {
+      const bh = H - topH;
+      const n = board.numbers.length;
+      const colW = inner / n;
+      board.numbers.forEach((num, k) => {
+        const cx = PAD + colW * (k + 0.5);
+        fitText(ctx, num.label, cx, topH + bh * 0.3, Math.round(bh * 0.16), 700, BOARD_MUTED, colW * 0.9);
+        fitText(ctx, num.text, cx, topH + bh * 0.62, Math.round(bh * 0.26), 800, boardColor(num.sign), colW * 0.92);
+      });
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
   return t;
 }
