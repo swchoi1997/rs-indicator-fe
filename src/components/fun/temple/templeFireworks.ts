@@ -114,6 +114,11 @@ const TIER_COLORS: Record<1 | 2 | 3, number[]> = {
   2: [GOLD, 0xff64c8, 0x62aef0, 0xd6b6f6, PALE],
   3: [GOLD, 0xff64c8, 0x62aef0, 0x1aae39, 0xd6b6f6, ORANGE, 0x2a9d99, WHITE],
 };
+/** 롱숏 줄다리기 승리 축포 색 (TODO 086): 1 = 롱(빨강), 2 = 숏(파랑) */
+const TUG_COLORS: Record<1 | 2, number[]> = {
+  1: [0xe5484d, 0xff7a7f, 0xffb4b8, WHITE],
+  2: [0x3e8ef7, 0x62aef0, 0xa8d0ff, WHITE],
+};
 const SMOKE_DAY = 0xb9b4ad;
 const SMOKE_NIGHT = 0xb8bcc8;
 
@@ -276,6 +281,7 @@ export class TempleFireworks {
   private qShell = new Uint8Array(QUEUE_MAX);
   private qZ = new Float32Array(QUEUE_MAX);
   private qTier = new Uint8Array(QUEUE_MAX);
+  private qTint = new Uint8Array(QUEUE_MAX); // 0 = 기본 색, 1 = 롱 빨강, 2 = 숏 파랑
   private qScale = new Float32Array(QUEUE_MAX);
   private qX = new Float32Array(QUEUE_MAX); // NaN = 아무 데나
   private qn = 0;
@@ -347,7 +353,7 @@ export class TempleFireworks {
   }
 
   /** 축포 예약. tier 1 = 2발, 2 = 5발, 3 = 약 5초에 18발 (피날레 포함) */
-  celebrate(tier: number) {
+  celebrate(tier: number, tint: 0 | 1 | 2 = 0) {
     const t = tierOf(tier);
     if (t === 0) return;
     for (const s of tierScript(t, this.rand)) {
@@ -356,6 +362,7 @@ export class TempleFireworks {
       this.qShell[this.qn] = SHELL_KINDS.indexOf(s.shell);
       this.qZ[this.qn] = s.zn;
       this.qTier[this.qn] = t;
+      this.qTint[this.qn] = tint;
       this.qScale[this.qn] = s.scale;
       this.qX[this.qn] = s.xn === null ? NaN : s.xn;
       this.qn += 1;
@@ -429,6 +436,7 @@ export class TempleFireworks {
         this.qShell[w] = this.qShell[r];
         this.qZ[w] = this.qZ[r];
         this.qTier[w] = this.qTier[r];
+        this.qTint[w] = this.qTint[r];
         this.qScale[w] = this.qScale[r];
         this.qX[w] = this.qX[r];
         w += 1;
@@ -445,7 +453,8 @@ export class TempleFireworks {
     const tx = box.x + xn * box.spreadX;
     const ty = box.y + (this.rand() * 2 - 1) * box.spreadY + (scale - 1) * 1.5;
     const tz = box.z + this.qZ[q] * box.spreadZ;
-    const colors = TIER_COLORS[(this.qTier[q] as 1 | 2 | 3) || 1];
+    const tint = this.qTint[q];
+    const colors = tint === 1 || tint === 2 ? TUG_COLORS[tint] : TIER_COLORS[(this.qTier[q] as 1 | 2 | 3) || 1];
     const c1 = colors[Math.floor(this.rand() * colors.length)];
     let c2 = colors[Math.floor(this.rand() * colors.length)];
     if (SHELL_KINDS[shell] === 'crackle') c2 = WHITE;

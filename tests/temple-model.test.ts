@@ -13,6 +13,7 @@ import {
   InterpBuffer,
   LONG_AGO,
   ServerClock,
+  leakedCount,
   SPAWN_YAW,
   X_MAX,
   X_MIN,
@@ -34,9 +35,16 @@ import {
   longShortPct,
   moveVector,
   parseServerText,
+  queueText,
+  waitingText,
   prayerBanner,
   prayerFill,
   prayerFromGauge,
+  OP_TUG,
+  TUG_BYTES,
+  tugBanner,
+  tugKnotPct,
+  tugScoreLabel,
   prayerLabel,
   realtimeUrl,
   shirtSizeOk,
@@ -118,6 +126,30 @@ describe('기도원 바이트 (서버와 같은 예시)', () => {
     expect(decodeServerBinary(buf([0x05, 0x04, 0x00, 0x00, 0x00, 0x0a, 0x00, 0x0a, 0x00]))).toBeNull();
   });
 
+  it('줄다리기 (TODO 086): rules.rs tug_encoding 과 같은 예시', () => {
+    expect(OP_TUG).toBe(6);
+    expect(TUG_BYTES).toBe(8);
+    // 숏 쪽 -37, 롱 258승, 숏 3승, 숏이 막 이김, 잠금
+    const t = decodeServerBinary(buf([0x06, 0xdb, 0x02, 0x01, 0x03, 0x00, 0x02, 0x01]));
+    expect(t).toEqual({ type: 'tug', pos: -37, longWins: 258, shortWins: 3, winner: 2, cooldown: true });
+    expect(decodeServerBinary(buf([0x06, 0x64, 0, 0, 0, 0, 0, 0]))).toEqual({ type: 'tug', pos: 100, longWins: 0, shortWins: 0, winner: 0, cooldown: false });
+    // 길이가 틀리거나 winner 가 0~2 밖이면 버림
+    expect(decodeServerBinary(buf([0x06, 0, 0, 0, 0, 0, 0]))).toBeNull();
+    expect(decodeServerBinary(buf([0x06, 0, 0, 0, 0, 0, 0, 0, 0]))).toBeNull();
+    expect(decodeServerBinary(buf([0x06, 0, 0, 0, 0, 0, 3, 0]))).toBeNull();
+  });
+
+  it('줄다리기 글·자리', () => {
+    expect(tugKnotPct(-100)).toBe(0);
+    expect(tugKnotPct(0)).toBe(50);
+    expect(tugKnotPct(100)).toBe(100);
+    expect(tugKnotPct(500)).toBe(100);
+    expect(tugScoreLabel({ pos: 0, longWins: 3, shortWins: 2, winner: 0, cooldown: false })).toBe('롱 3승 : 숏 2승');
+    expect(tugBanner(1)).toBe('🐂 롱 승리!');
+    expect(tugBanner(2)).toBe('🐻 숏 승리!');
+    expect(tugBanner(0)).toBeNull();
+  });
+
   it('옛 화면 (080 이전): op 5 를 모르는 해석기는 null 로 건너뜀', () => {
     // 080 이전 decodeServerBinary 의 분기(op 1·2·3 만)를 그대로 흉내: 모르는 op 는 null
     const oldDecode = (data: ArrayBuffer) => {
@@ -185,6 +217,19 @@ describe('기도원 JSON', () => {
     expect(parseServerText('{"t":"welcome","id":1,"room":"NASDAQ","hall":1,"players":[]}')).toBeNull();
     expect(parseServerText('not json')).toBeNull();
     expect(parseServerText('{"t":"what"}')).toBeNull();
+  });
+
+  it('대기열 (TODO 087)', () => {
+    expect(parseServerText('{"t":"queue","pos":3,"ahead":2}')).toEqual({ t: 'queue', pos: 3, ahead: 2 });
+    expect(parseServerText('{"t":"queue","pos":1}')).toEqual({ t: 'queue', pos: 1, ahead: 0 });
+    expect(parseServerText('{"t":"queue","pos":0,"ahead":0}')).toBeNull();
+    expect(parseServerText('{"t":"queue","pos":"2"}')).toBeNull();
+    expect(queueText(3)).toBe('사원이 가득 찼어요. 대기 3번째 · 자리가 나면 자동으로 들어갑니다');
+    expect(waitingText(undefined)).toBeNull();
+    expect(waitingText(0)).toBeNull();
+    expect(waitingText(5)).toBe('대기 5명');
+    expect(isFinalError('queue_timeout')).toBe(true);
+    expect(errorMessage('queue_timeout')).toContain('10분 넘게 기다렸지만');
   });
 
   it('다시 붙을 오류와 아닌 오류', () => {
@@ -403,6 +448,19 @@ describe('기도원 HUD·주소', () => {
     expect(prayerBanner(2)).toBe('🎆 3단계! 60초에 영차 1000번');
     expect(prayerBanner(3)).toBe('🎆 3단계 달성! 영차 폭발');
     expect(prayerBanner(0)).toBeNull();
+  });
+
+  it('통 새기 (TODO 085)', () => {
+    const p2 = { level: 2, maxed: false, count: 37, goal: 100, windowS: 30, celebrate: 0 };
+    expect(leakedCount(p2, 0)).toBe(37);
+    expect(leakedCount(p2, 3000)).toBeCloseTo(37 - (100 / 30) * 3, 9); // 초당 100/30
+    expect(leakedCount(p2, 60_000)).toBe(0); // 0 아래로는 가지 않음
+    expect(leakedCount(p2, -500)).toBe(37); // 시계가 거꾸로 가도 늘지 않음
+    const p1 = { level: 1, maxed: false, count: 10, goal: 10, windowS: 10, celebrate: 0 };
+    expect(leakedCount(p1, 2000)).toBeCloseTo(8, 9);
+    const over = { level: 1, maxed: false, count: 12, goal: 10, windowS: 10, celebrate: 0 };
+    expect(leakedCount(over, 0)).toBe(10); // 목표를 넘지 않음
+    expect(prayerLabel({ ...p2, count: 36.7 })).toBe('2단계 · 영차 36/100 (30초)');
   });
 
   it('롱:숏', () => {

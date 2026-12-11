@@ -787,5 +787,8 @@ export interface VoteCalendar {
 export interface TempleStatus {
   KOSPI: number;
   KOSDAQ: number;
+  /** 대기열 인원 (TODO 087, 이전 서버는 없음) */
+  KOSPI_waiting?: number;
+  KOSDAQ_waiting?: number;
   enabled: boolean;
 }

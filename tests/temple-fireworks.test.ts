@@ -196,3 +196,15 @@ describe('축포: 점 묶음과 할 일', () => {
     expect(ratio).toBeLessThan(0.6);
   });
 });
+
+describe('줄다리기 승리 축포 (TODO 086)', () => {
+  it('색을 입혀도 같은 순서표 수만큼 예약되고 터짐', () => {
+    for (const tint of [1, 2] as const) {
+      const fw = make();
+      fw.celebrate(2, tint);
+      expect(fw.active.queued).toBe(tierScript(2, seeded(7)).length);
+      for (let i = 0; i < 60; i++) fw.step(0.05);
+      expect(fw.active.spawned > 0).toBe(true);
+    }
+  });
+});

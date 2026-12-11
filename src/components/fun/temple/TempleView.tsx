@@ -4,7 +4,7 @@
 // 제단 뒤 큰 화면 2개에 서비스 지수 차트·실시간 수급 차트(TempleChartScreens), 전체화면 (TODO 069). 점프: 스페이스·휴대폰 버튼 (TODO 070).
 // 기도 게이지 3단계 (TODO 080): 단계는 서버가 관마다 정하고(OP_PRAYER), 오를 때 축포 + 잠깐 알림.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronsUp, EyeOff, Eye, LogOut, Maximize, Minimize, RefreshCw, Users, X } from 'lucide-react';
+import { ChevronsUp, LogOut, Maximize, Minimize, RefreshCw, Users } from 'lucide-react';
 import type { ThemeMode } from '../../../types';
 import TempleChartScreens, { type ScreenId } from './TempleChartScreens';
 import { TempleLobby, type LobbyResult } from './TempleLobby';
@@ -17,7 +17,12 @@ import {
   SHOUTS,
   TEMPLE_ROOMS,
   errorMessage,
+  queueText,
   longShortPct,
+  tugBanner,
+  tugKnotPct,
+  tugScoreLabel,
+  leakedCount,
   prayerBanner,
   prayerFill,
   prayerFromGauge,
@@ -25,6 +30,7 @@ import {
   realtimeUrl,
   statusUrl,
   type PrayerState,
+  type TugState,
   type ShoutCode,
   type TempleRoom,
 } from './templeModel';
@@ -82,11 +88,12 @@ const TempleView: React.FC<Props> = ({ theme }) => {
   const [conn, setConn] = useState<{ state: SocketState; error?: string }>({ state: 'connecting' });
   const [hall, setHall] = useState<number | null>(null);
   const [count, setCount] = useState(0);
+  const [queuePos, setQueuePos] = useState<number | null>(null);
   const [gauge, setGauge] = useState({ yeongcha: 0, long: 0, short: 0 });
   const [prayer, setPrayer] = useState<PrayerState | null>(null); // 아직 못 받았으면 10초 영차를 1단계로 봄
+  const [tug, setTug] = useState<TugState | null>(null); // 롱숏 줄다리기 (TODO 086): 아직 못 받았으면 줄 없이 옛 비율만
+  const [fillPct, setFillPct] = useState(0); // 띠 너비 (%, 소수 한 자리): 서버 장면 사이를 새는 속도로 이어 그림 (TODO 085)
   const [banner, setBanner] = useState<{ text: string; key: number } | null>(null);
-  const [hidden, setHidden] = useState<Set<number>>(() => new Set());
-  const [pick, setPick] = useState<{ id: number; x: number; y: number } | null>(null);
   const [fs, setFs] = useState<FullscreenMode>('off');
 
   const rootRef = useRef<HTMLDivElement>(null);
@@ -96,6 +103,7 @@ const TempleView: React.FC<Props> = ({ theme }) => {
   const nicksRef = useRef(new Map<number, string>());
   const selfRef = useRef<number | null>(null);
   const nextYeongCha = useRef<ShoutCode>(0);
+  const prayerBaseRef = useRef<{ p: PrayerState; at: number } | null>(null); // 마지막 서버 기도 장면과 받은 때 (TODO 085)
   const prayerSeenRef = useRef(false); // 이 접속에서 기도 단계를 받았나 (못 받으면 옛 게이지로 띠를 채움)
   const themeRef = useRef(theme);
   const screensRef = useRef<Partial<Record<ScreenId, HTMLCanvasElement>>>({}); // 제단 화면 최신 그림 (장면을 다시 만들면 다시 붙임)
@@ -126,6 +134,13 @@ const TempleView: React.FC<Props> = ({ theme }) => {
     if (self === null || !socketRef.current) return;
     socketRef.current.shout(code);
     sceneRef.current?.shout(self, code);
+    // 내 영/차는 통에 바로 +1 (다음 서버 장면이 오면 그 값으로 덮어씀)
+    const base = prayerBaseRef.current;
+    if (code <= 1 && base && !base.p.maxed) {
+      const now = performance.now();
+      const count = Math.min(base.p.goal, leakedCount(base.p, now - base.at) + 1);
+      prayerBaseRef.current = { p: { ...base.p, count }, at: now };
+    }
   }, []);
 
   // 점프: 내 개미는 바로 뛰고, 땅 위에서 뛴 것만 보낸다 (공중에서 또 누르면 무시). 서버가 돌려준 내 점프는 건너뛴다
@@ -155,11 +170,7 @@ const TempleView: React.FC<Props> = ({ theme }) => {
     try {
       scene = new TempleScene(el, themeRef.current, {
         onLocalMove: (x, z, yaw) => socketRef.current?.setLocal(x, z, yaw),
-        onPickPlayer: (id, x, y) => setPick({ id, x, y }),
-        onTapEmpty: () => {
-          setPick(null);
-          shoutYeongCha();
-        },
+        onTapEmpty: () => shoutYeongCha(),
       });
     } catch (err) {
       console.error('3D 화면을 만들지 못했습니다:', err);
@@ -178,14 +189,18 @@ const TempleView: React.FC<Props> = ({ theme }) => {
     setCount(0);
     setGauge({ yeongcha: 0, long: 0, short: 0 });
     setPrayer(null);
+    setTug(null);
+    setFillPct(0);
     setBanner(null);
     prayerSeenRef.current = false;
-    setHidden(new Set());
-    setPick(null);
+    prayerBaseRef.current = null;
+    setQueuePos(null);
 
     const sock = new TempleSocket(wsUrl, { room: entry.room, nick: entry.nick, shirt: entry.shirt }, {
       onState: (state, error) => setConn({ state, error }),
+      onQueue: (pos) => setQueuePos(pos),
       onWelcome: (w) => {
+        setQueuePos(null);
         selfRef.current = w.id;
         nicksRef.current = new Map(w.players.map((p) => [p.id, p.nick]));
         scene.welcome(w.id, w.players);
@@ -195,9 +210,10 @@ const TempleView: React.FC<Props> = ({ theme }) => {
         setCount(nicksRef.current.size);
         // 다시 붙으면 다른 관일 수 있음: 단계는 다음 1초 소식부터
         prayerSeenRef.current = false;
+        prayerBaseRef.current = null;
         setPrayer(null);
-        setHidden(new Set());
-        setPick(null);
+        setTug(null);
+        scene.setTug(0);
       },
       onJoin: (p) => {
         nicksRef.current.set(p.id, p.nick);
@@ -208,7 +224,6 @@ const TempleView: React.FC<Props> = ({ theme }) => {
         nicksRef.current.delete(id);
         scene.removePlayer(id);
         setCount(nicksRef.current.size);
-        setPick((cur) => (cur?.id === id ? null : cur));
       },
       onSnapshot: (entries, serverMs, t) => scene.snapshot(entries, serverMs, t),
       onShouts: (items) => {
@@ -221,9 +236,23 @@ const TempleView: React.FC<Props> = ({ theme }) => {
         setGauge(g);
         if (!prayerSeenRef.current) scene.setGauge(prayerFill(prayerFromGauge(g.yeongcha)), 1);
       },
+      onTug: (t) => {
+        setTug((cur) =>
+          cur && cur.pos === t.pos && cur.longWins === t.longWins && cur.shortWins === t.shortWins && cur.cooldown === t.cooldown && t.winner === 0 ? cur : t,
+        );
+        scene.setTug(t.pos);
+        // 숨은 탭은 축포를 건너뜀 (돌아왔을 때 지난 축포가 터지지 않게)
+        const text = tugBanner(t.winner);
+        if (text && !document.hidden) {
+          scene.celebrateTug(t.winner === 1 ? 1 : 2);
+          setBanner({ text, key: performance.now() });
+        }
+      },
       onPrayer: (p) => {
         prayerSeenRef.current = true;
+        prayerBaseRef.current = { p, at: performance.now() };
         setPrayer(p);
+        setFillPct(Math.round(prayerFill(p) * 1000) / 10);
         scene.setGauge(prayerFill(p), p.level);
         // 숨은 탭은 축포를 건너뜀 (돌아왔을 때 지난 축포가 터지지 않게)
         const text = prayerBanner(p.celebrate);
@@ -236,11 +265,25 @@ const TempleView: React.FC<Props> = ({ theme }) => {
     socketRef.current = sock;
     sock.connect();
 
+    // 서버 장면(0.1초마다 바뀔 때) 사이는 서버와 같은 속도로 새는 값을 이어 그림 (TODO 085)
+    const leakTimer = window.setInterval(() => {
+      const base = prayerBaseRef.current;
+      if (!base || document.hidden) return;
+      const shown = { ...base.p, count: leakedCount(base.p, performance.now() - base.at) };
+      const f = prayerFill(shown);
+      scene.setGauge(f, shown.level);
+      setFillPct(Math.round(f * 1000) / 10);
+      // 글자는 정수가 바뀔 때만 다시 그림
+      setPrayer((cur) => (cur && Math.floor(cur.count) === Math.floor(shown.count) && cur.level === shown.level && cur.maxed === shown.maxed ? cur : shown));
+    }, 80);
+
     const onVisibility = () => sock.setPaused(document.hidden);
     document.addEventListener('visibilitychange', onVisibility);
 
     return () => {
       document.removeEventListener('visibilitychange', onVisibility);
+      window.clearInterval(leakTimer);
+      prayerBaseRef.current = null;
       sock.close();
       scene.dispose();
       socketRef.current = null;
@@ -363,18 +406,6 @@ const TempleView: React.FC<Props> = ({ theme }) => {
     };
   }, [entry, shout, jump, toggleFullscreen, fs, closed]);
 
-  const toggleHidden = (id: number) => {
-    setHidden((prev) => {
-      const next = new Set(prev);
-      const hide = !next.has(id);
-      if (hide) next.add(id);
-      else next.delete(id);
-      sceneRef.current?.setHidden(id, hide);
-      return next;
-    });
-    setPick(null);
-  };
-
   if (!entry) {
     return (
       <TempleLobby
@@ -394,7 +425,6 @@ const TempleView: React.FC<Props> = ({ theme }) => {
   const ls = longShortPct(gauge.long, gauge.short);
   const open = conn.state === 'open';
   const CHIP = 'px-2.5 py-1 rounded-pill bg-canvas/85 text-ink text-xs';
-  const pickNick = pick ? nicksRef.current.get(pick.id) ?? '' : '';
   const full = fs !== 'off';
   const ICON_BTN = 'w-11 h-11 inline-flex items-center justify-center rounded-full bg-canvas/85 text-ink cursor-pointer hover:bg-canvas';
 
@@ -419,6 +449,7 @@ const TempleView: React.FC<Props> = ({ theme }) => {
               {count}명
             </span>
             {conn.state === 'connecting' && <span className={CHIP}>입장 중…</span>}
+            {conn.state === 'queued' && <span className={CHIP}>대기 중</span>}
             {conn.state === 'reconnecting' && <span className={CHIP}>다시 연결하는 중…</span>}
           </div>
           <div className="w-56 sm:w-64 px-3 py-2 rounded-md bg-canvas/85 text-ink space-y-1.5" aria-live="polite">
@@ -427,9 +458,28 @@ const TempleView: React.FC<Props> = ({ theme }) => {
               <span className={`num ${pr.maxed ? 'font-semibold text-ink' : 'text-muted'}`}>{prayerLabel(pr)}</span>
             </div>
             <div className="h-2 rounded-pill bg-ink/10 overflow-hidden">
-              <div className="h-full bg-(--color-notion-blue) transition-[width] duration-500" style={{ width: `${Math.round(fill * 100)}%` }} />
+              <div className="h-full bg-(--color-notion-blue) transition-[width] duration-150" style={{ width: `${prayer ? fillPct : Math.round(fill * 100)}%` }} />
             </div>
-            {ls ? (
+            {tug ? (
+              <div className="space-y-1" aria-label="롱숏 줄다리기">
+                <div className="flex justify-between text-[11px] num">
+                  <span className="text-red-600 dark:text-red-400">롱 🐂</span>
+                  <span className="font-semibold">{tugScoreLabel(tug)}</span>
+                  <span className="text-blue-600 dark:text-blue-400">🐻 숏</span>
+                </div>
+                <div className="relative h-2 rounded-pill bg-blue-600/80 dark:bg-blue-400/80 overflow-hidden">
+                  <div className="absolute inset-y-0 right-0 bg-red-600 dark:bg-red-400 transition-[width] duration-100" style={{ width: `${100 - tugKnotPct(tug.pos)}%` }} />
+                  <div className="absolute inset-y-0 w-0.5 bg-canvas" style={{ left: '50%' }} />
+                  <div className="absolute top-0 bottom-0 w-1.5 -ml-[3px] rounded-pill bg-ink transition-[left] duration-100" style={{ left: `${tugKnotPct(tug.pos)}%` }} />
+                </div>
+                {tug.cooldown && <p className="text-[11px] text-muted">다음 판 준비 중…</p>}
+                {ls && (
+                  <p className="text-[11px] text-muted num">
+                    롱 {ls.long}% · 숏 {ls.short}%
+                  </p>
+                )}
+              </div>
+            ) : ls ? (
               <>
                 <div className="flex justify-between text-[11px] num">
                   <span className="text-red-600 dark:text-red-400">롱 {ls.long}%</span>
@@ -473,7 +523,7 @@ const TempleView: React.FC<Props> = ({ theme }) => {
           </button>
         </div>
 
-        {touch && open && <TempleTouch onStick={(x, y) => sceneRef.current?.setStick(x, y)} onLook={(dx, dy) => sceneRef.current?.look(dx, dy)} onTap={(x, y) => sceneRef.current?.tap(x, y)} />}
+        {touch && open && <TempleTouch onStick={(x, y) => sceneRef.current?.setStick(x, y)} onLook={(dx, dy) => sceneRef.current?.look(dx, dy)} onTap={() => sceneRef.current?.tap()} />}
 
         {/* 휴대폰 점프 버튼: 외치기 2×2 바로 위 (오른쪽 아래 절반은 조이스틱 자리라 비워 둠).
             onClick은 조이스틱을 누른 채(두 번째 손가락) 누르면 안 생겨서 pointerdown으로 받는다 */}
@@ -529,38 +579,18 @@ const TempleView: React.FC<Props> = ({ theme }) => {
 
         {!touch && open && (
           <p className="absolute left-3 bottom-3 z-20 max-w-[15rem] px-2.5 py-1.5 rounded-md bg-canvas/80 text-[11px] text-muted pointer-events-none hidden @3xl:block">
-            WASD 이동 · 스페이스 = 점프 · 끌기 = 카메라 · 휠 = 확대 · 빈 곳 클릭 = 영차 · 사람 클릭 = 숨기기 · F = 전체화면
+            WASD 이동 · 스페이스 = 점프 · 끌기 = 카메라 · 휠 = 확대 · 클릭 = 영차 · F = 전체화면
           </p>
         )}
-
-        {/* 사람 고르기: 내 화면에서만 숨기기 */}
-        {pick && (
-          <div
-            className="absolute z-40 w-48 p-3 rounded-md bg-canvas border border-hairline shadow-md space-y-2"
-            style={{ left: Math.max(8, Math.min(pick.x, (stageRef.current?.clientWidth ?? 400) - 200)), top: Math.max(8, Math.min(pick.y, (stageRef.current?.clientHeight ?? 300) - 120)) }}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-semibold text-ink truncate">{hidden.has(pick.id) ? '숨긴 사람' : pickNick}</span>
-              <button type="button" aria-label="닫기" className="w-8 h-8 inline-flex items-center justify-center rounded-full text-muted hover:text-ink cursor-pointer" onClick={() => setPick(null)}>
-                <X className="w-4 h-4" />
+        {conn.state === 'queued' && (
+          <div className="absolute inset-0 z-50 flex items-center justify-center bg-canvas/80">
+            <div role="status" aria-live="polite" className="mx-4 px-5 py-4 rounded-panel bg-canvas border border-hairline text-center space-y-3 max-w-[22rem]">
+              <p className="text-base font-semibold text-ink">{queueText(queuePos ?? 1)}</p>
+              <p className="text-xs text-muted">이 창을 열어 두세요. 10분 넘게 자리가 나지 않으면 줄에서 빠져요.</p>
+              <button type="button" onClick={() => setEntry(null)} className="h-11 px-5 rounded-pill border border-hairline text-sm text-ink hover:border-ink cursor-pointer">
+                나가기
               </button>
             </div>
-            <button
-              type="button"
-              onClick={() => toggleHidden(pick.id)}
-              className="w-full h-11 inline-flex items-center justify-center gap-1.5 rounded-pill border border-hairline text-sm text-ink hover:border-ink cursor-pointer"
-            >
-              {hidden.has(pick.id) ? (
-                <>
-                  <Eye className="w-4 h-4" />다시 보이기
-                </>
-              ) : (
-                <>
-                  <EyeOff className="w-4 h-4" />닉네임·셔츠 숨기기
-                </>
-              )}
-            </button>
-            <p className="text-[11px] text-subtle">내 화면에서만 숨겨져요.</p>
           </div>
         )}
 

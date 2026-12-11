@@ -13,6 +13,7 @@ import {
   type PrayerState,
   type ShoutCode,
   type TemplePlayer,
+  type TugState,
   type TempleRoom,
 } from './templeModel';
 
@@ -29,10 +30,13 @@ export interface TempleWelcome {
   players: TemplePlayer[];
 }
 
-export type SocketState = 'connecting' | 'open' | 'reconnecting' | 'closed';
+/** queued: 사원이 가득 차 대기열에서 기다리는 중 (TODO 087, 자동으로 다시 붙지 않음) */
+export type SocketState = 'connecting' | 'open' | 'reconnecting' | 'queued' | 'closed';
 
 export interface SocketHandlers {
   onState: (state: SocketState, errorCode?: string) => void;
+  /** 대기열 순번 (1부터). 바뀔 때마다 */
+  onQueue: (pos: number) => void;
   onWelcome: (w: TempleWelcome) => void;
   onJoin: (p: TemplePlayer) => void;
   onLeave: (id: number) => void;
@@ -42,6 +46,8 @@ export interface SocketHandlers {
   onGauge: (g: { yeongcha: number; long: number; short: number }) => void;
   /** 기도 단계 (TODO 080): 1초마다 게이지 바로 뒤. celebrate > 0 이면 막 단계가 오름 */
   onPrayer: (p: PrayerState) => void;
+  /** 롱숏 줄다리기 (TODO 086): 0.1초 틱마다 바뀌었을 때, 키프레임(1초)마다. winner > 0 이면 막 이김 */
+  onTug: (t: TugState) => void;
 }
 
 export class TempleSocket {
@@ -52,6 +58,7 @@ export class TempleSocket {
   private closedByUs = false;
   private lastError: string | null = null;
   private joined = false;
+  private queued = false;
   private paused = false;
   // 보낼 내 위치 (cm) — 바뀌었을 때만 보냄
   private local = { x: 0, z: 0, yaw: 0, t: 0, dirty: false };
@@ -70,6 +77,7 @@ export class TempleSocket {
     this.closedByUs = false;
     this.lastError = null;
     this.joined = false;
+    this.queued = false;
     this.h.onState(this.attempts === 0 ? 'connecting' : 'reconnecting');
     let ws: WebSocket;
     try {
@@ -97,6 +105,7 @@ export class TempleSocket {
       if (!m) return;
       if (m.t === 'welcome') {
         this.joined = true;
+        this.queued = false;
         this.attempts = 0;
         this.local.dirty = false;
         this.startSending();
@@ -104,7 +113,13 @@ export class TempleSocket {
         this.h.onWelcome({ id: m.id, room: m.room, hall: m.hall, players: m.players });
       } else if (m.t === 'join') this.h.onJoin(m.player);
       else if (m.t === 'leave') this.h.onLeave(m.id);
-      else if (m.t === 'error') this.lastError = m.code;
+      else if (m.t === 'queue') {
+        if (!this.queued) {
+          this.queued = true;
+          this.h.onState('queued');
+        }
+        this.h.onQueue(m.pos);
+      } else if (m.t === 'error') this.lastError = this.queued && m.code === 'idle' ? 'queue_timeout' : m.code;
       return;
     }
     if (!(data instanceof ArrayBuffer)) return;
@@ -115,6 +130,7 @@ export class TempleSocket {
       if (b.items.length > 0) this.h.onShouts(b.items);
       if (b.jumps.length > 0) this.h.onJumps(b.jumps);
     } else if (b.type === 'gauge') this.h.onGauge(b);
+    else if (b.type === 'tug') this.h.onTug({ pos: b.pos, longWins: b.longWins, shortWins: b.shortWins, winner: b.winner, cooldown: b.cooldown });
     else this.h.onPrayer({ level: b.level, maxed: b.maxed, count: b.count, goal: b.goal, windowS: b.windowS, celebrate: b.celebrate });
   }
 
@@ -124,6 +140,12 @@ export class TempleSocket {
     this.joined = false;
     if (this.closedByUs) return;
     const err = this.lastError;
+    // 대기 중 끊기면 줄에서 빠진 것이라 자동으로 다시 붙지 않는다 (붙으면 줄 맨 뒤로 가므로 사용자가 정함)
+    if (this.queued) {
+      this.queued = false;
+      this.h.onState('closed', err ?? 'disconnected');
+      return;
+    }
     if ((err && isFinalError(err)) || this.attempts >= RECONNECT_DELAYS_MS.length) {
       this.h.onState('closed', err ?? 'disconnected');
       return;

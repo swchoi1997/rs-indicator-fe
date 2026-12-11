@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Brush, Eraser, LogIn, RotateCcw, Trash2, Users } from 'lucide-react';
 import { getTempleStatus } from '../../../api/client';
 import type { TempleStatus } from '../../../api/types';
-import { NICK_MAX_CHARS, SHIRT_SIZE, TEMPLE_ROOMS, HALL_CAP, shirtSizeOk, validateNick, type TempleRoom } from './templeModel';
+import { NICK_MAX_CHARS, SHIRT_SIZE, TEMPLE_ROOMS, HALL_CAP, MAX_HALLS, shirtSizeOk, waitingText, validateNick, type TempleRoom } from './templeModel';
 
 export interface LobbyResult {
   room: TempleRoom;
@@ -274,6 +274,7 @@ export const TempleLobby: React.FC<Props> = ({ statusUrl, initialRoom, onEnter }
               {TEMPLE_ROOMS.map((t) => {
                 const on = t.room === room;
                 const n = status ? status[t.room] : null;
+                const waiting = status ? waitingText(status[t.room === 'KOSPI' ? 'KOSPI_waiting' : 'KOSDAQ_waiting']) : null;
                 return (
                   <button
                     key={t.room}
@@ -287,12 +288,13 @@ export const TempleLobby: React.FC<Props> = ({ statusUrl, initialRoom, onEnter }
                     <span className="mt-1.5 inline-flex items-center gap-1 text-xs text-ink num">
                       <Users className="w-3.5 h-3.5" />
                       {n === null ? (statusError ? '인원 확인 불가' : '…') : `${n}명 기도 중`}
+                      {waiting && <span className="text-muted">· {waiting}</span>}
                     </span>
                   </button>
                 );
               })}
             </div>
-            <p className="text-[11px] text-subtle">한 관에 {HALL_CAP}명까지. 가득 차면 2관이 자동으로 열려요.</p>
+            <p className="text-[11px] text-subtle">한 관에 {HALL_CAP}명까지, 사원마다 {MAX_HALLS}관. 모두 차면 줄을 서서 기다려요.</p>
           </div>
 
           <label className="block space-y-1.5">

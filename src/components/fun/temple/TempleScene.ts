@@ -49,9 +49,7 @@ import {
 export interface TempleSceneCallbacks {
   /** 내 위치가 바뀜 (cm, yaw 바이트) */
   onLocalMove: (x: number, z: number, yaw: number) => void;
-  /** 다른 사람을 누름 (장면 안 좌표 px) */
-  onPickPlayer: (id: number, x: number, y: number) => void;
-  /** 빈 곳을 누름 */
+  /** 화면을 누름 (사람 위든 빈 곳이든 같음) */
   onTapEmpty: () => void;
 }
 
@@ -84,6 +82,11 @@ const WALL_FRONT_Z = ALTAR_Z - 2.4; // 뒷벽 앞면
 const GAUGE_W = 24;
 const GAUGE_Y = ALTAR_TOP / 2;
 const GAUGE_H = 0.46;
+// 줄다리기 줄 (TODO 086): 기도 게이지 아래 가는 띠. 가운데에서 롱(빨강, 오른쪽)/숏(파랑, 왼쪽)으로 차오르고 끝에 매듭
+const TUG_Y = 0.1;
+const TUG_H = 0.12;
+const TUG_LONG = 0xe5484d;
+const TUG_SHORT = 0x3e8ef7;
 // 차트 화면 2개 (왼쪽 지수는 크게, 오른쪽 수급은 작게): 뒷벽에 나란히, 아래쪽 선을 맞춤.
 // 두 화면 + 사이 간격의 전체 폭(30m)은 같은 크기 두 개(14.5m)였던 때와 같다.
 const SCREEN_ROW_W = 30;
@@ -262,7 +265,6 @@ interface Avatar {
   x: number; // m (그려지는 위치)
   z: number;
   yaw: number; // θ
-  hidden: boolean;
 }
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
@@ -364,6 +366,12 @@ export class TempleScene {
   private gaugeTarget = 0;
   private gaugeLevel = 1; // 기도 단계 1..3 (띠 색)
   private fireworks: TempleFireworks;
+  private tugFill: THREE.Mesh;
+  private tugKnot: THREE.Mesh;
+  private tugFillMat = new THREE.MeshBasicMaterial({ color: TUG_LONG });
+  private tugKnotMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  private tugShown = 0;
+  private tugTarget = 0;
   private ringMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.85, depthWrite: false });
   private ring: THREE.Mesh;
   /** 현판 (제목 = 사원 이름) */
@@ -446,8 +454,6 @@ export class TempleScene {
 
   // 입력
   private drag: { id: number; x: number; y: number; moved: boolean } | null = null;
-  private raycaster = new THREE.Raycaster();
-  private ndc = new THREE.Vector2();
 
   // 픽셀 비율 조정
   private pixelStep = 0;
@@ -566,6 +572,19 @@ export class TempleScene {
     this.gaugeFill.scale.set(0.0001, GAUGE_H, 1);
     this.scene.add(gaugeBg, this.gaugeFill);
     this.owned.push(barGeo, this.gaugeBgMat, this.gaugeMat);
+
+    // 줄다리기 줄 (가운데 = 0): 바탕은 게이지 바탕과 같은 색
+    const tugBg = new THREE.Mesh(barGeo, this.gaugeBgMat);
+    tugBg.scale.set(GAUGE_W, TUG_H, 1);
+    tugBg.position.set(0, TUG_Y, ALTAR_FRONT_Z + 0.01);
+    this.tugFill = new THREE.Mesh(barGeo, this.tugFillMat);
+    this.tugFill.position.set(0, TUG_Y, ALTAR_FRONT_Z + 0.02);
+    this.tugFill.scale.set(0.0001, TUG_H, 1);
+    this.tugKnot = new THREE.Mesh(barGeo, this.tugKnotMat);
+    this.tugKnot.scale.set(0.28, TUG_H * 1.7, 1);
+    this.tugKnot.position.set(0, TUG_Y, ALTAR_FRONT_Z + 0.03);
+    this.scene.add(tugBg, this.tugFill, this.tugKnot);
+    this.owned.push(this.tugFillMat, this.tugKnotMat);
 
     // 현판 (사원 이름): 단청 테 + 금빛 글씨 그림, 위가 조금 앞으로 기운 판
     this.titleMat.map = plaqueTexture('');
@@ -760,6 +779,16 @@ export class TempleScene {
     this.gaugeLevel = clamp(Math.round(level), 1, 3);
   }
 
+  /** 줄다리기 줄 자리 -100..100 (+ = 롱). 화면은 이 값으로 부드럽게 따라감 (예측 없음) */
+  setTug(pos: number) {
+    this.tugTarget = clamp(pos, -100, 100) / 100;
+  }
+
+  /** 줄다리기 승리 축포: 이긴 쪽 색 (1 = 롱 빨강, 2 = 숏 파랑), 2단계 크기 */
+  celebrateTug(winner: 1 | 2) {
+    this.fireworks.celebrate(2, winner);
+  }
+
   /** 축포 (TODO 080): 1 = 2단계로, 2 = 3단계로, 3 = 3단계 달성 */
   celebrate(tier: number) {
     this.fireworks.celebrate(tier);
@@ -825,7 +854,6 @@ export class TempleScene {
       x: p.x / 100,
       z: p.z / 100,
       yaw: byteToYaw(p.yaw),
-      hidden: false,
     };
     this.slots.push(a);
     this.bodies.count = this.slots.length;
@@ -846,10 +874,8 @@ export class TempleScene {
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.needsUpdate = true;
       a.shirtTex = tex;
-      if (!a.hidden) {
-        a.shirtMat.map = tex;
-        a.shirtMat.needsUpdate = true;
-      }
+      a.shirtMat.map = tex;
+      a.shirtMat.needsUpdate = true;
     };
     img.onerror = () => console.error(`셔츠 그림을 읽지 못했습니다 (id ${a.id})`);
     img.src = `data:image/png;base64,${b64}`;
@@ -872,16 +898,6 @@ export class TempleScene {
     a.shirtTex?.dispose();
     a.nameMat.dispose();
     a.nameTex.dispose();
-  }
-
-  /** 내 화면에서만 숨김: 닉네임과 셔츠 그림 */
-  setHidden(id: number, hidden: boolean) {
-    const a = this.avatars.get(id);
-    if (!a || a.id === this.selfId) return;
-    a.hidden = hidden;
-    a.name.visible = !hidden;
-    a.shirtMat.map = hidden || !a.shirtTex ? this.plainShirt : a.shirtTex;
-    a.shirtMat.needsUpdate = true;
   }
 
   snapshot(entries: PosEntry[], serverMs: number, receivedAt: number) {
@@ -946,32 +962,9 @@ export class TempleScene {
     this.camDist = clamp(this.camDist * (1 + delta), CAM_DIST_MIN, CAM_DIST_MAX);
   }
 
-  /** 화면 좌표(px, 장면 기준)를 눌렀을 때: 다른 사람이면 onPickPlayer, 아니면 onTapEmpty */
-  tap(px: number, py: number) {
-    const w = this.container.clientWidth;
-    const h = this.container.clientHeight;
-    if (w === 0 || h === 0) return;
-    this.ndc.set((px / w) * 2 - 1, -(py / h) * 2 + 1);
-    this.raycaster.setFromCamera(this.ndc, this.camera);
-    let best: { id: number; d: number } | null = null;
-    for (const a of this.avatars.values()) {
-      if (a.id === this.selfId) continue;
-      // 몸통 대신 셔츠 + 머리 높이까지 늘린 상자로 고름 (InstancedMesh 경계 계산을 피함)
-      const hit = this.raycaster.intersectObject(a.shirt, false)[0];
-      const d = hit ? hit.distance : this.rayToAvatar(a);
-      if (d !== null && (!best || d < best.d)) best = { id: a.id, d };
-    }
-    if (best) this.cb.onPickPlayer(best.id, px, py);
-    else this.cb.onTapEmpty();
-  }
-
-  /** 아바타 세로 기둥(반지름 0.4, 높이 2.1)과 광선의 가장 가까운 거리 판정 */
-  private rayToAvatar(a: Avatar): number | null {
-    const ray = this.raycaster.ray;
-    const v = this.v3.set(a.x, 1.05, a.z);
-    const dist = ray.distanceSqToPoint(v);
-    if (dist > 0.55 * 0.55) return null;
-    return ray.origin.distanceTo(v);
+  /** 화면을 눌렀을 때: 사람 위든 빈 곳이든 똑같이 영차 */
+  tap() {
+    this.cb.onTapEmpty();
   }
 
   // ── 포인터 (PC 마우스: 끌면 카메라, 짧게 누르면 tap) ──
@@ -994,8 +987,7 @@ export class TempleScene {
     if (!d || d.id !== e.pointerId) return;
     this.drag = null;
     if (!d.moved) {
-      const r = this.renderer.domElement.getBoundingClientRect();
-      this.tap(e.clientX - r.left, e.clientY - r.top);
+      this.tap();
     }
   };
 
@@ -1036,6 +1028,12 @@ export class TempleScene {
     this.gaugeFill.position.x = (-GAUGE_W * (1 - g)) / 2;
     const p = PALETTES[this.theme];
     this.gaugeMat.color.setHex(this.gaugeLevel >= 3 ? p.gaugeTop : this.gaugeLevel === 2 ? p.gaugeHot : p.gauge);
+    this.tugShown += (this.tugTarget - this.tugShown) * Math.min(1, dt * 8);
+    const tw = GAUGE_W * Math.abs(this.tugShown) / 2;
+    this.tugFill.scale.x = Math.max(0.0001, tw);
+    this.tugFill.position.x = Math.sign(this.tugShown) * tw / 2;
+    this.tugFillMat.color.setHex(this.tugShown >= 0 ? TUG_LONG : TUG_SHORT);
+    this.tugKnot.position.x = (GAUGE_W / 2) * this.tugShown;
     this.fireworks.step(dt);
     // 불꽃이 터지는 순간 건물·마당이 잠깐 밝아짐 (빛 세기만, 새 빛 없음)
     this.hemiLight.intensity = p.hemi * (1 + (p.night ? FLASH_LIGHT_NIGHT : FLASH_LIGHT_DAY) * this.fireworks.flash);
@@ -1308,6 +1306,7 @@ export class TempleScene {
       screens: { index: this.screens.index.tex !== null, flow: this.screens.flow.tex !== null },
       pixelRatio: this.renderer.getPixelRatio(),
       gauge: { fill: Math.round(this.gaugeTarget * 100) / 100, level: this.gaugeLevel },
+      tug: { target: Math.round(this.tugTarget * 100), shown: Math.round(this.tugShown * 100) },
       fireworks: this.fireworks.active,
       interpDelay: Math.round(this.clock.delay),
       selfId: this.selfId,
@@ -1315,7 +1314,6 @@ export class TempleScene {
         id: a.id,
         x: Math.round(a.x * 100),
         z: Math.round(a.z * 100),
-        hidden: a.hidden,
         bubble: a.bubble.visible,
         jumping: a.jumpT > 0,
         jumps: a.jumps,

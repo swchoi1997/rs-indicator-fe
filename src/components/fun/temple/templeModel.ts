@@ -13,12 +13,17 @@ export const NICK_MAX_CHARS = 12;
 export const SHIRT_SIZE = 64;
 export const SHIRT_MAX_BYTES = 6 * 1024;
 export const HALL_CAP = 40;
+/** 사원 하나의 관 수 (TODO 087: 2관, 가득 차면 대기열) */
+export const MAX_HALLS = 2;
 
 export const OP_MOVE = 1;
 export const OP_SHOUT = 2;
 export const OP_GAUGE = 3;
 /** 기도 단계 (TODO 080): `[5][level][maxed][count:u16][goal:u16][window_s][celebrate]`, 1초마다 OP_GAUGE 바로 뒤 */
 export const OP_PRAYER = 5;
+/** 롱숏 줄다리기 (TODO 086): `[6][pos:i8][long_wins:u16][short_wins:u16][winner:u8][cooldown:u8]` (8바이트) */
+export const OP_TUG = 6;
+export const TUG_BYTES = 8;
 export const PRAYER_BYTES = 9;
 
 export const SHOUTS = ['영', '차', '롱', '숏'] as const;
@@ -203,7 +208,17 @@ export type ServerBinary =
   | { type: 'snapshot'; serverMs: number; entries: PosEntry[] }
   | { type: 'shouts'; items: { id: number; code: ShoutCode }[]; jumps: number[] }
   | { type: 'gauge'; yeongcha: number; long: number; short: number }
-  | ({ type: 'prayer' } & PrayerState);
+  | ({ type: 'prayer' } & PrayerState)
+  | ({ type: 'tug' } & TugState);
+
+/** 롱숏 줄다리기 (관마다 서버가 정함). pos -100..100 (+ = 롱), winner 0 없음/1 롱/2 숏 (이긴 바로 그 장면에만), cooldown = 승리 뒤 5초 잠금 */
+export interface TugState {
+  pos: number;
+  longWins: number;
+  shortWins: number;
+  winner: 0 | 1 | 2;
+  cooldown: boolean;
+}
 
 /** 기도 단계 (관마다 서버가 정함). celebrate: 0 = 없음, 1..3 = 축포 크기 (단계가 오른 바로 그 1초에만) */
 export interface PrayerState {
@@ -263,6 +278,19 @@ export function decodeServerBinary(data: ArrayBuffer): ServerBinary | null {
       celebrate: Math.min(3, v.getUint8(8)),
     };
   }
+  if (op === OP_TUG) {
+    if (v.byteLength !== TUG_BYTES) return null;
+    const winner = v.getUint8(6);
+    if (winner > 2) return null;
+    return {
+      type: 'tug',
+      pos: clamp(v.getInt8(1), -100, 100),
+      longWins: v.getUint16(2, true),
+      shortWins: v.getUint16(4, true),
+      winner: winner as 0 | 1 | 2,
+      cooldown: v.getUint8(7) === 1,
+    };
+  }
   return null;
 }
 
@@ -279,12 +307,14 @@ export interface TemplePlayer {
   stance: Stance;
 }
 
-export type TempleErrorCode = 'full_all' | 'disabled' | 'bad_join' | 'bad_nick' | 'bad_shirt' | 'too_many' | 'timeout' | 'idle' | 'slow';
+export type TempleErrorCode = 'full_all' | 'disabled' | 'bad_join' | 'bad_nick' | 'bad_shirt' | 'too_many' | 'timeout' | 'idle' | 'slow' | 'queue_timeout';
 
 export type ServerText =
   | { t: 'welcome'; id: number; room: TempleRoom; hall: number; players: TemplePlayer[] }
   | { t: 'join'; player: TemplePlayer }
   | { t: 'leave'; id: number }
+  /** 사원이 가득 차 대기열에서 기다리는 중 (TODO 087). pos 는 1부터 */
+  | { t: 'queue'; pos: number; ahead: number }
   | { t: 'error'; code: TempleErrorCode | string };
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -319,11 +349,23 @@ export function parseServerText(text: string): ServerText | null {
     }
     case 'leave':
       return isNum(r.id) ? { t: 'leave', id: r.id } : null;
+    case 'queue':
+      return isNum(r.pos) && r.pos >= 1 ? { t: 'queue', pos: r.pos, ahead: isNum(r.ahead) ? r.ahead : r.pos - 1 } : null;
     case 'error':
       return isStr(r.code) ? { t: 'error', code: r.code } : null;
     default:
       return null;
   }
+}
+
+/** 대기 안내 글 (TODO 087) */
+export function queueText(pos: number): string {
+  return `사원이 가득 찼어요. 대기 ${pos}번째 · 자리가 나면 자동으로 들어갑니다`;
+}
+
+/** 로비에 보이는 대기 인원 글. 0명이면 null */
+export function waitingText(n: number | undefined): string | null {
+  return n !== undefined && n > 0 ? `대기 ${n}명` : null;
 }
 
 /** 다시 붙어도 소용없는 오류 (그 외 끊김은 1·2·4초 뒤 다시 시도) */
@@ -343,6 +385,8 @@ export function errorMessage(code: string): string {
       return '셔츠 그림을 보낼 수 없어요. 그림을 조금 단순하게 바꿔 주세요.';
     case 'too_many':
       return '같은 곳에서 너무 많이 접속했어요. 다른 창을 닫고 다시 들어와 주세요.';
+    case 'queue_timeout':
+      return '10분 넘게 기다렸지만 자리가 나지 않았어요. 잠시 뒤 다시 들어와 주세요.';
     case 'idle':
       return '10분 동안 움직이지 않아 사원에서 나왔어요.';
     case 'bad_join':
@@ -497,6 +541,16 @@ export function prayerFromGauge(yeongcha10s: number): PrayerState {
   return { level: 1, maxed: false, count: yeongcha10s, goal: 10, windowS: 10, celebrate: 0 };
 }
 
+/**
+ * 마지막 서버 장면(p) 뒤 dtMs 가 지난 지금의 통 값 (TODO 085). 서버와 같은 속도(목표/창 초)로 계속 샌다.
+ * 0 아래로는 가지 않고, 목표를 넘지 않는다. 다음 서버 장면이 오면 그 값으로 덮어쓴다.
+ */
+export function leakedCount(p: PrayerState, dtMs: number): number {
+  if (p.windowS <= 0) return clamp(p.count, 0, p.goal);
+  const leak = (p.goal / p.windowS) * (Math.max(0, dtMs) / 1000);
+  return clamp(p.count - leak, 0, p.goal);
+}
+
 /** 게이지 띠 0~1: 지금 단계 창의 영차 수 / 목표. 3단계 달성이면 가득 */
 export function prayerFill(p: PrayerState): number {
   if (p.maxed) return 1;
@@ -506,7 +560,7 @@ export function prayerFill(p: PrayerState): number {
 /** HUD 글: `2단계 · 영차 37/100 (30초)`, 달성 뒤 `3단계 달성! 영차 폭발` */
 export function prayerLabel(p: PrayerState): string {
   if (p.maxed) return '3단계 달성! 영차 폭발';
-  return `${p.level}단계 · 영차 ${p.count}/${p.goal} (${p.windowS}초)`;
+  return `${p.level}단계 · 영차 ${Math.floor(p.count)}/${p.goal} (${p.windowS}초)`;
 }
 
 /** 축포와 함께 잠깐 띄우는 알림. tier 1 = 2단계로, 2 = 3단계로, 3 = 3단계 달성 */
@@ -521,6 +575,23 @@ export function prayerBanner(tier: number): string | null {
     default:
       return null;
   }
+}
+
+/** 줄 매듭 자리 (%): 0 = 숏 끝, 50 = 가운데, 100 = 롱 끝 */
+export function tugKnotPct(pos: number): number {
+  return clamp(50 + pos / 2, 0, 100);
+}
+
+/** `롱 3승 : 숏 2승` */
+export function tugScoreLabel(t: TugState): string {
+  return `롱 ${t.longWins}승 : 숏 ${t.shortWins}승`;
+}
+
+/** 이겼을 때 잠깐 띄우는 알림 (winner 0 = 없음) */
+export function tugBanner(winner: number): string | null {
+  if (winner === 1) return '🐂 롱 승리!';
+  if (winner === 2) return '🐻 숏 승리!';
+  return null;
 }
 
 /** 롱:숏 비율 (%). 둘 다 0이면 null */
