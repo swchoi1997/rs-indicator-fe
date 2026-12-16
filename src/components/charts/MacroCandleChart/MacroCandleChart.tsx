@@ -356,7 +356,7 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
   // 4. Early return now happens AFTER all hooks are safely declared
   if (!rawData || rawData.length === 0 || !baseDataCalculations) {
     return (
-      <div className="flex items-center justify-center h-[320px] sm:h-[540px] lg:h-[580px] xl:h-[620px] text-muted font-mono text-xs sm:text-sm select-none">
+      <div className="flex items-center justify-center h-[288px] sm:h-[540px] lg:h-[580px] xl:h-[620px] text-muted font-mono text-xs sm:text-sm select-none">
         데이터가 없습니다.
       </div>
     );
@@ -1067,7 +1067,7 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
 
       <div
         ref={containerRef}
-        className="relative w-full h-[340px] sm:h-[560px] lg:h-[600px] xl:h-[640px] flex flex-col select-none font-sans bg-surface rounded-panel p-2 border border-hairline overflow-hidden shadow-none"
+        className="relative w-full h-[306px] sm:h-[560px] lg:h-[600px] xl:h-[640px] flex flex-col select-none font-sans bg-surface rounded-panel p-2 border border-hairline overflow-hidden shadow-none"
       >
         <div
           className="relative flex-1 min-h-0"

@@ -137,7 +137,7 @@ export function MobileDock({
   return (
     <div
       ref={rootRef}
-      className="lg:hidden fixed inset-x-0 bottom-0 z-40 pointer-events-none flex flex-col items-center gap-2 px-3 pb-[calc(12px+env(safe-area-inset-bottom))]"
+      className="lg:hidden fixed inset-x-0 bottom-0 z-40 pointer-events-none flex flex-col items-center gap-2 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pb-[calc(12px+env(safe-area-inset-bottom))]"
     >
       {/* 위 알약: 지표 이전 / 지표명(세부 지표 시트) / 다음 (개별 지표 화면에서만)
           지표명 길이와 상관없이 폭을 고정해 좌우 화살표 자리가 움직이지 않게 함 (긴 이름은 말줄임) */}

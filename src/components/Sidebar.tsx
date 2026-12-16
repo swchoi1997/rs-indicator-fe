@@ -26,6 +26,7 @@ import {
   US_OTHER_ITEM,
 } from '../constants/menu';
 import { splitTrackedStocks } from '../constants/menuOrder';
+import { withoutTempleCategory } from './layout/sectionModel';
 import { ABOUT_PATH, GUIDE_PATH } from '../content/sitePages';
 
 // 사이드바 맨 아래 사이트 링크 (TODO 035, 061)
@@ -133,7 +134,8 @@ export function Sidebar({
   };
 
   const menuList: SidebarCategory[] = useMemo(() => {
-    const baseList: MenuCategory[] = categories.length > 0 ? categories : DEFAULT_MENU_STRUCTURE;
+    // 주식 기도원은 맨 위 탭에 있어 메뉴에서 뺌 (TODO 113)
+    const baseList: MenuCategory[] = withoutTempleCategory(categories.length > 0 ? categories : DEFAULT_MENU_STRUCTURE);
 
     // 국내·미국 나누기와 '다른 종목 보기'는 이전/다음 순서와 같은 규칙 (constants/menuOrder.ts, TODO 032)
     const { domestic: domesticItems, us: usItems } = splitTrackedStocks(trackedStocks);
@@ -432,7 +434,7 @@ export function Sidebar({
           />
 
           {/* 슬라이드 드로어 본체 (헤비 섀도우 제거, 헤어라인 적용) */}
-          <div className="relative w-72 max-w-[82vw] bg-canvas border-r border-hairline h-full flex flex-col z-10 animate-fadeIn">
+          <div className="relative w-[calc(18rem+env(safe-area-inset-left))] max-w-[82vw] pl-[env(safe-area-inset-left)] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] bg-canvas border-r border-hairline h-full flex flex-col z-10 animate-fadeIn">
             {renderContent()}
           </div>
         </div>

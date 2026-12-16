@@ -114,6 +114,20 @@ export interface UsStockSearchResult {
   items: UsStockSearchItem[];
 }
 
+/** 미국 종목 현재가 (TODO 104, 기도원 팻말 아래 가격). Yahoo 값이라 지연될 수 있음 */
+export interface UsQuote {
+  symbol: string;
+  price: number;
+  prev_close: number | null;
+  change_pct: number | null;
+  /** REGULAR: 정규장 중, CLOSED: 장 닫힘 (price 는 마지막 종가) */
+  market_state: string;
+  /** YYYYMMDD (뉴욕 날짜) */
+  trade_date: string | null;
+  /** 서버가 값을 받은 시각 'YYYY-MM-DD HH:MM:SS' */
+  as_of: string;
+}
+
 export interface StockCandle {
   stock_code: string;
   period_type: string;
@@ -783,9 +797,16 @@ export interface VoteCalendar {
   days: VoteCalendarDay[];
 }
 
-// 주식 기도원 실시간 서버 인원 (TODO 065·066, Rust realtime GET /ws/temple/status)
+// 주식 기도원 실시간 서버 인원 (TODO 065·066·101, Rust realtime GET /ws/temple/status)
+// TODO 101: 세계 하나. 예전 사원별 칸(KOSPI·KOSDAQ·US·*_waiting·*_open)은 서버에서 없어짐
 export interface TempleStatus {
-  KOSPI: number;
-  KOSDAQ: number;
+  /** 모든 관의 입장 인원 */
+  total: number;
+  /** 대기열 인원 */
+  waiting: number;
+  /** 열린 관 수 (0~2, 2 = 2관 운영 중) */
+  instances: number;
+  /** 구역별 인원 (관을 합친 값, 서버가 1초마다 갱신) */
+  zones: { kr_room: number; us_room: number; corridor: number; yard: number };
   enabled: boolean;
 }

@@ -4,44 +4,69 @@ import {
   RECONNECT_DELAYS_MS,
   SEND_EVERY_MS,
   decodeServerBinary,
+  encodeJoin,
   encodeMove,
+  encodeSign,
+  encodeBow,
   encodeJump,
   encodeShout,
+  encodeTp,
   isFinalError,
   parseServerText,
+  type LongShortTotals,
   type PosEntry,
   type PrayerState,
   type ShoutCode,
   type TemplePlayer,
-  type TempleRoom,
 } from './templeModel';
+import type { RoomId, TpDest } from './templeWorld';
 
 export interface TempleJoin {
-  room: TempleRoom;
   nick: string;
   shirt: string; // base64 PNG
+  /** 팻말 'NASDAQ:AAPL' (TODO 096, 101 어디서나). 없으면 null. 다시 붙을 때도 지금 팻말로 들어감 */
+  sign?: string | null;
 }
 
 export interface TempleWelcome {
   id: number;
-  room: TempleRoom;
+  /** 2 = 방이 있는 세계 하나 (TODO 101) */
+  world: number;
   hall: number;
   players: TemplePlayer[];
+  /** 채팅 스위치 (TODO 093) */
+  chat: boolean;
 }
 
-export type SocketState = 'connecting' | 'open' | 'reconnecting' | 'closed';
+/** queued: 사원이 가득 차 대기열에서 기다리는 중 (TODO 087, 자동으로 다시 붙지 않음) */
+export type SocketState = 'connecting' | 'open' | 'reconnecting' | 'queued' | 'closed';
 
 export interface SocketHandlers {
   onState: (state: SocketState, errorCode?: string) => void;
+  /** 대기열 순번 (1부터). 바뀔 때마다 */
+  onQueue: (pos: number) => void;
   onWelcome: (w: TempleWelcome) => void;
   onJoin: (p: TemplePlayer) => void;
   onLeave: (id: number) => void;
   onSnapshot: (entries: PosEntry[], serverMs: number, receivedAt: number) => void;
   onShouts: (items: { id: number; code: ShoutCode }[]) => void;
   onJumps: (ids: number[]) => void;
-  onGauge: (g: { yeongcha: number; long: number; short: number }) => void;
+  /** 절 (TODO 109): 나 포함. done = 108번째 절 (서버는 이미 0 으로 돌림) */
+  onBows: (items: { id: number; done: boolean }[]) => void;
+  /** 방마다 (TODO 101: 국내관·미국관 각각) */
+  onGauge: (room: RoomId, g: { yeongcha: number; long: number; short: number }) => void;
   /** 기도 단계 (TODO 080): 1초마다 게이지 바로 뒤. celebrate > 0 이면 막 단계가 오름 */
-  onPrayer: (p: PrayerState) => void;
+  onPrayer: (room: RoomId, p: PrayerState) => void;
+  /** 롱·숏 전체 합계 (TODO 115): 0.1초 틱마다 바뀌었을 때, 키프레임(1초)마다 */
+  onLongShort: (t: LongShortTotals) => void;
+  /** 순간이동 (TODO 101): 그 개미가 도착 자리(cm)로 옮겨짐 (나 포함) */
+  onTeleport: (id: number, to: TpDest, x: number, z: number) => void;
+  /** 채팅 한 줄 (TODO 093): 내 글도 서버를 거쳐 돌아온다 */
+  onChat: (id: number, text: string) => void;
+  /** 관리자 채팅 스위치가 바뀜 (welcome 의 값은 onWelcome 으로) */
+  onChatEnabled: (on: boolean) => void;
+  /** 팻말이 바뀜 (TODO 096): 내 바꾸기도 서버를 거쳐 돌아온다. null = 내림 */
+  onSign: (id: number, sign: string | null) => void;
 }
 
 export class TempleSocket {
@@ -52,6 +77,7 @@ export class TempleSocket {
   private closedByUs = false;
   private lastError: string | null = null;
   private joined = false;
+  private queued = false;
   private paused = false;
   // 보낼 내 위치 (cm) — 바뀌었을 때만 보냄
   private local = { x: 0, z: 0, yaw: 0, t: 0, dirty: false };
@@ -70,6 +96,7 @@ export class TempleSocket {
     this.closedByUs = false;
     this.lastError = null;
     this.joined = false;
+    this.queued = false;
     this.h.onState(this.attempts === 0 ? 'connecting' : 'reconnecting');
     let ws: WebSocket;
     try {
@@ -80,7 +107,7 @@ export class TempleSocket {
       return;
     }
     ws.binaryType = 'arraybuffer';
-    ws.onopen = () => ws.send(JSON.stringify({ t: 'join', ...this.join }));
+    ws.onopen = () => ws.send(encodeJoin(this.join));
     ws.onmessage = (e: MessageEvent) => this.onMessage(e.data);
     ws.onerror = () => {
       // 이어서 onclose 가 온다
@@ -97,14 +124,25 @@ export class TempleSocket {
       if (!m) return;
       if (m.t === 'welcome') {
         this.joined = true;
+        this.queued = false;
         this.attempts = 0;
         this.local.dirty = false;
         this.startSending();
         this.h.onState('open');
-        this.h.onWelcome({ id: m.id, room: m.room, hall: m.hall, players: m.players });
+        this.h.onWelcome({ id: m.id, world: m.world, hall: m.hall, players: m.players, chat: m.chat });
       } else if (m.t === 'join') this.h.onJoin(m.player);
+      else if (m.t === 'chat') this.h.onChat(m.id, m.text);
+      else if (m.t === 'chat_off' || m.t === 'chat_on') this.h.onChatEnabled(m.t === 'chat_on');
       else if (m.t === 'leave') this.h.onLeave(m.id);
-      else if (m.t === 'error') this.lastError = m.code;
+      else if (m.t === 'sign') this.h.onSign(m.id, m.sign);
+      else if (m.t === 'tp') this.h.onTeleport(m.id, m.to, m.x, m.z);
+      else if (m.t === 'queue') {
+        if (!this.queued) {
+          this.queued = true;
+          this.h.onState('queued');
+        }
+        this.h.onQueue(m.pos);
+      } else if (m.t === 'error') this.lastError = this.queued && m.code === 'idle' ? 'queue_timeout' : m.code;
       return;
     }
     if (!(data instanceof ArrayBuffer)) return;
@@ -114,8 +152,10 @@ export class TempleSocket {
     else if (b.type === 'shouts') {
       if (b.items.length > 0) this.h.onShouts(b.items);
       if (b.jumps.length > 0) this.h.onJumps(b.jumps);
-    } else if (b.type === 'gauge') this.h.onGauge(b);
-    else this.h.onPrayer({ level: b.level, maxed: b.maxed, count: b.count, goal: b.goal, windowS: b.windowS, celebrate: b.celebrate });
+      if (b.bows.length > 0) this.h.onBows(b.bows);
+    } else if (b.type === 'gauge') this.h.onGauge(b.room, { yeongcha: b.yeongcha, long: b.long, short: b.short });
+    else if (b.type === 'longShort') this.h.onLongShort({ players: b.players, long: b.long, short: b.short });
+    else this.h.onPrayer(b.room, { level: b.level, maxed: b.maxed, count: b.count, goal: b.goal, windowS: b.windowS, celebrate: b.celebrate });
   }
 
   private onClose() {
@@ -124,6 +164,12 @@ export class TempleSocket {
     this.joined = false;
     if (this.closedByUs) return;
     const err = this.lastError;
+    // 대기 중 끊기면 줄에서 빠진 것이라 자동으로 다시 붙지 않는다 (붙으면 줄 맨 뒤로 가므로 사용자가 정함)
+    if (this.queued) {
+      this.queued = false;
+      this.h.onState('closed', err ?? 'disconnected');
+      return;
+    }
     if ((err && isFinalError(err)) || this.attempts >= RECONNECT_DELAYS_MS.length) {
       this.h.onState('closed', err ?? 'disconnected');
       return;
@@ -174,6 +220,42 @@ export class TempleSocket {
 
   jump() {
     if (this.joined && this.ws?.readyState === WebSocket.OPEN) this.ws.send(encodeJump());
+  }
+
+  /** 절 하나 (TODO 109). 보냈으면 true (자동 절하기가 끊김을 알아챔) */
+  bow(): boolean {
+    if (!this.joined || this.ws?.readyState !== WebSocket.OPEN) return false;
+    this.ws.send(encodeBow());
+    return true;
+  }
+
+  /** 채팅 보내기 (TODO 093). 입장 전·끊김이면 false (글은 그대로 두게) */
+  sendChat(text: string): boolean {
+    if (!this.joined || this.ws?.readyState !== WebSocket.OPEN) return false;
+    this.ws.send(JSON.stringify({ t: 'chat', text }));
+    return true;
+  }
+
+  /**
+   * 팻말 바꾸기·내리기 (TODO 096). 5초 제한·같은 팻말 검사는 부르는 쪽(SignLimiter)이 먼저 한다.
+   * 다시 붙을 때 들 팻말로도 기억. 입장 전·끊김이면 false
+   */
+  setSign(sign: string | null): boolean {
+    this.join = { ...this.join, sign };
+    if (!this.joined || this.ws?.readyState !== WebSocket.OPEN) return false;
+    this.ws.send(encodeSign(sign));
+    return true;
+  }
+
+  /** 순간이동 요청 (TODO 101). 보내기 직전에 지금 자리를 먼저 보내 서버가 발판 위로 알게 함. 입장 전·끊김이면 false */
+  teleport(to: TpDest): boolean {
+    if (!this.joined || this.ws?.readyState !== WebSocket.OPEN) return false;
+    if (this.local.dirty) {
+      this.local.dirty = false;
+      this.ws.send(encodeMove(this.local.x, this.local.z, this.local.yaw, this.local.t));
+    }
+    this.ws.send(encodeTp(to));
+    return true;
   }
 
   /** 탭이 숨으면 이동을 보내지 않음 */

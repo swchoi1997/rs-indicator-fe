@@ -18,11 +18,13 @@ import {
   YARD_Y,
   YARD_Z0,
 } from './templeYard.ts';
+import type { IndexBoardCell } from './templeChartTexture.ts';
+import { COR, FORECOURT } from './templeWorld.ts';
 
-type V3 = [number, number, number];
+export type V3 = [number, number, number];
 
 /** 단청·사찰 색 (sRGB) */
-const COL = {
+export const COL = {
   green: 0x2e8c6a, // 뇌록·양록 (보 몸통)
   greenDark: 0x1d6450,
   greenPale: 0x8fbf9f, // 포벽
@@ -95,27 +97,27 @@ const COL = {
 export const LANTERN_COLORS = [0xff7fa8, 0xe8433a, 0xffc93c, 0x5cc46a, 0x4f8fe8, 0xff8c3a, 0xb77fe0, 0xfff0d8];
 
 /** 결정적 의사 난수 0~1 (같은 장면이 늘 같게) */
-const rnd = (n: number) => {
+export const rnd = (n: number) => {
   const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
   return s - Math.floor(s);
 };
 
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 /** 0~1 부드러운 계단 */
-const smooth = (e0: number, e1: number, x: number) => {
+export const smooth = (e0: number, e1: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
   return t * t * (3 - 2 * t);
 };
 
 /** sRGB 색 밝기 곱 (f < 1 어둡게) */
-const tone = (hex: number, f: number) => {
+export const tone = (hex: number, f: number) => {
   const ch = (s: number) => Math.min(255, Math.max(0, Math.round(((hex >> s) & 255) * f)));
   return (ch(16) << 16) | (ch(8) << 8) | ch(0);
 };
 
 /** sRGB 두 색 섞기 */
-const mix = (a: number, b: number, t: number) => {
+export const mix = (a: number, b: number, t: number) => {
   const ch = (s: number) => Math.round(lerp((a >> s) & 255, (b >> s) & 255, t));
   return (ch(16) << 16) | (ch(8) << 8) | ch(0);
 };
@@ -148,7 +150,7 @@ interface Occluder {
  * baked 면 (TODO 083) 색에 그늘을 구워 넣는다 (실행 비용 없음): 면마다 밝기 흔들림(jitter), 세운 면의 바닥 가까이 어둡게,
  * 땅 그늘(shade), 처마 밑 어둠 상자(occlude). 빛 받는 덩어리(lit)만 켜고, 스스로 빛나는 것·연등 모양은 끈다
  */
-class Builder {
+export class Builder {
   private pos: number[] = [];
   private nor: number[] = [];
   private col: number[] = [];
@@ -428,30 +430,31 @@ const EAVE_FWD = 0.9;
 const RIDGE_Y = 21.8;
 const ROOF_W = 19.6; // 처마 반폭
 const RIDGE_W = 11; // 용마루 반길이
-const HALL_HALF_W = 17;
-const HALL_DEPTH = 8.6;
+export const HALL_HALF_W = 17;
+export const HALL_DEPTH = 8.6;
 
 // 회랑 (양옆): 기둥 줄 x, 처마
-const COR_X = 15.5;
-const COR_OUT_X = 19.3;
-const COR_Z0 = -5.2;
-const COR_Z1 = 18.2;
-const COR_PILLARS = [-4.5, 1, 6.5, 12, 17.5];
-const COR_BEAM_Y = 5.7;
-const COR_EAVE_Y = 6.5;
-const COR_RIDGE_Y = 8.9;
+export const COR_X = 15.5;
+export const COR_OUT_X = 19.3;
+export const COR_Z0 = -5.2;
+export const COR_Z1 = 18.2;
+export const COR_PILLARS = [-4.5, 1, 6.5, 12, 17.5];
+export const COR_BEAM_Y = 5.7;
+export const COR_EAVE_Y = 6.5;
+export const COR_RIDGE_Y = 8.9;
 // 연등 줄 (회랑 안쪽 처마 아래, 마당 양옆을 따라)
-const LINE_X = 13.9;
-const LINE_Y = 5.9;
+export const LINE_X = 13.9;
+export const LINE_Y = 5.9;
 const LINE_SAG = 0.45;
 
-const FLOOR_X = 15.05;
+export const FLOOR_X = 15.05;
 // 일주문(GATE_Z)·앞마당 배치는 templeYard (TODO 077)
-const FLOOR_Z1 = YARD_Z0;
-const GROUND_Y = -0.3;
+// 마루 끝 (방 기준, 예전 사원의 앞마당 시작 19.5). TODO 101 에서 세계 앞마당 시작(YARD_Z0, 38)을 그대로 따라가 마루가 갈림길까지 뻗어 있었음 → TODO 103 에서 떼어 냄
+export const FLOOR_Z1 = 19.5;
+export const GROUND_Y = -0.3;
 
 /** 단청 띠: x0 부터 dir 방향으로 [폭, 색] 줄무늬 (앞(+z)을 봄) */
-function stripesX(b: Builder, x0: number, dir: 1 | -1, y0: number, y1: number, z: number, seq: [number, number][]) {
+export function stripesX(b: Builder, x0: number, dir: 1 | -1, y0: number, y1: number, z: number, seq: [number, number][]) {
   let x = x0;
   for (const [w, c] of seq) {
     const xa = x;
@@ -462,7 +465,7 @@ function stripesX(b: Builder, x0: number, dir: 1 | -1, y0: number, y1: number, z
 }
 
 /** 머리초 (보 끝 단청): 줄무늬 묶음 */
-const MEORICHO: [number, number][] = [
+export const MEORICHO: [number, number][] = [
   [0.14, COL.red],
   [0.05, COL.white],
   [0.16, COL.blue],
@@ -492,7 +495,7 @@ function rosette(b: Builder, x: number, y: number, s: number, z: number) {
 // ───────── 디테일 부품 (TODO 083) ─────────
 
 /** 배흘림 기둥: 아래 1/3 쯤이 가장 굵고 위로 가늘어지는 둥근 기둥 (r = 가장 굵은 반지름) */
-function pillar(b: Builder, x: number, y0: number, z: number, r: number, h: number, color: number, sides = 12) {
+export function pillar(b: Builder, x: number, y0: number, z: number, r: number, h: number, color: number, sides = 12) {
   b.lathe(x, z, [[r * 0.93, y0], [r, y0 + h * 0.3], [r * 0.96, y0 + h * 0.6], [r * 0.86, y0 + h], [0, y0 + h]], sides, color);
 }
 
@@ -501,7 +504,7 @@ function pillar(b: Builder, x: number, y0: number, z: number, r: number, h: numb
  * pairs 쌍의 암키와 골 + 수키와 등이 경사를 따라 줄지어 선다 (등은 h 만큼 솟음).
  * 꼭짓점 색에 등은 밝게, 등 옆 골은 어둡게 굽고, 기왓줄(rows)마다 톤을 조금씩 바꾼다
  */
-function tileGrid(b: Builder, pairs: number, rows: number, pt: (u: number, v: number) => V3, h: number, seed: number) {
+export function tileGrid(b: Builder, pairs: number, rows: number, pt: (u: number, v: number) => V3, h: number, seed: number) {
   const us: number[] = [];
   const kind: number[] = []; // 0 골 시작, 1 등 옆 골(짙음), 2 등
   for (let p = 0; p < pairs; p++) {
@@ -528,7 +531,7 @@ function tileGrid(b: Builder, pairs: number, rows: number, pt: (u: number, v: nu
 }
 
 /** 수막새: 수키와 등 끝(처마)의 둥근 마구리. tileGrid 와 같은 pt·pairs·h */
-function makse(b: Builder, pairs: number, pt: (u: number, v: number) => V3, h: number) {
+export function makse(b: Builder, pairs: number, pt: (u: number, v: number) => V3, h: number) {
   for (let p = 0; p < pairs; p++) {
     const u = (p + 0.78) / pairs;
     const e = pt(u, 0);
@@ -539,7 +542,7 @@ function makse(b: Builder, pairs: number, pt: (u: number, v: number) => V3, h: n
 }
 
 /** 서까래 마구리: 흰 동그라미 + 가운데 단청 점 (n 쪽을 봄) */
-function rafterEnd(b: Builder, c: V3, n: V3, r: number, i: number) {
+export function rafterEnd(b: Builder, c: V3, n: V3, r: number, i: number) {
   b.disc(c, n, r, 6, COL.white, tone(COL.white, 0.92));
   const l = Math.hypot(n[0], n[1], n[2]) || 1;
   const o = 0.006 / l;
@@ -547,7 +550,7 @@ function rafterEnd(b: Builder, c: V3, n: V3, r: number, i: number) {
 }
 
 /** 풍경 (처마 귀에 매단 작은 종 + 물고기 판). y 는 매다는 점 */
-function windBell(b: Builder, x: number, y: number, z: number) {
+export function windBell(b: Builder, x: number, y: number, z: number) {
   b.beam([x, y, z], [x, y - 0.3, z], 0.025, 0.025, COL.bronzeDark);
   b.lathe(x, z, [[0.03, y - 0.28], [0.08, y - 0.34], [0.1, y - 0.48], [0.125, y - 0.53], [0, y - 0.53]], 7, COL.bronze);
   b.beam([x, y - 0.53, z], [x, y - 0.64, z], 0.012, 0.012, COL.bronzeDark);
@@ -556,7 +559,7 @@ function windBell(b: Builder, x: number, y: number, z: number) {
 }
 
 /** 작은 바위 (울퉁불퉁한 6각 돌림, 아래는 짙게) */
-function rock(b: Builder, x: number, y: number, z: number, r: number, h: number, seed: number, color: number = COL.rock) {
+export function rock(b: Builder, x: number, y: number, z: number, r: number, h: number, seed: number, color: number = COL.rock) {
   const n = 6;
   const ang = Array.from({ length: n }, (_, k) => (k / n) * Math.PI * 2 + rnd(seed * 3 + k * 1.7) * 0.6);
   const ring = (rr: number, yy: number, s: number): V3[] =>
@@ -578,7 +581,7 @@ function rock(b: Builder, x: number, y: number, z: number, r: number, h: number,
 }
 
 /** 풀 포기 (가는 잎 4~5장, 뿌리는 짙고 끝은 밝게) */
-function tuft(b: Builder, x: number, y: number, z: number, h: number, seed: number) {
+export function tuft(b: Builder, x: number, y: number, z: number, h: number, seed: number) {
   const n = 4 + Math.floor(rnd(seed * 1.9) * 2);
   for (let k = 0; k < n; k++) {
     const a = (k / n) * Math.PI * 2 + rnd(seed * 3 + k) * 1.2;
@@ -596,7 +599,6 @@ function tuft(b: Builder, x: number, y: number, z: number, h: number, seed: numb
 
 /** 바닥: 자갈 마당 + 우물마루 (장귀틀 사이 짧은 널) + 가운데 깔개 */
 function buildFloor(b: Builder, L: HallLayout) {
-  b.rectY(-150, -150, 150, 150, GROUND_Y, COL.gravel);
   const z0 = L.wallFrontZ;
   b.box(-FLOOR_X, GROUND_Y, z0, FLOOR_X, -0.004, FLOOR_Z1, COL.plankGap);
   const BAND = 2.06;
@@ -788,6 +790,50 @@ function buildScreenFrames(b: Builder, L: HallLayout) {
   }
 }
 
+const DOOR_COUNT = 3;
+const DOOR_FRAME = 0.14; // buildDoors 문틀 두께
+const DOOR_PANEL_FRAC = 0.24; // 아래 궁판 높이 비율
+const DOOR_PANEL_TOP = 0.08; // 궁판 위 가로 문틀 두께
+
+/** 수급 화면 위 빈 벽 창호 3짝이 차지하는 바깥 범위 (TODO 091). 자리가 모자라면 null */
+export function doorSpan(L: HallLayout): { x0: number; x1: number; y0: number; y1: number } | null {
+  const P = SCREEN_FRAME_W;
+  const index = L.screens[0];
+  const flow = L.screens[1];
+  const lintel0 = index.y + index.h / 2 + P + 0.09;
+  const y0 = flow.y + flow.h / 2 + P + 0.2;
+  const y1 = lintel0 - 0.08;
+  if (y1 - y0 <= 1.5) return null;
+  return { x0: flow.x - flow.w / 2 - P, x1: flow.x + flow.w / 2 + P, y0, y1 };
+}
+
+/** 정자살(살 격자) 부분만의 범위: 문틀·궁판 안쪽. 이름표는 이 안에 들어간다 */
+export function latticeArea(L: HallLayout): { x0: number; x1: number; y0: number; y1: number; z: number } | null {
+  const d = doorSpan(L);
+  if (!d) return null;
+  const gy = d.y0 + (d.y1 - d.y0) * DOOR_PANEL_FRAC;
+  return { x0: d.x0 + DOOR_FRAME, x1: d.x1 - DOOR_FRAME, y0: gy + DOOR_PANEL_TOP, y1: d.y1 - DOOR_FRAME, z: L.wallFrontZ };
+}
+
+const FLOW_SIGN_Z = 0.13; // 벽면(문틀 윗면 +0.1, 살 +0.05)보다 앞으로
+
+/** 창호 위 시세판 자리 (가운데 x·y·z, 크기): 창호 3짝 전체를 덮어 뒤의 빛나는 격자를 가린다 */
+export function flowSignPlacement(L: HallLayout): { x: number; y: number; z: number; w: number; h: number } | null {
+  const d = doorSpan(L);
+  if (!d) return null;
+  return { x: (d.x0 + d.x1) / 2, y: (d.y0 + d.y1) / 2, z: L.wallFrontZ + FLOW_SIGN_Z, w: d.x1 - d.x0, h: d.y1 - d.y0 };
+}
+
+/** 창호 위 시세판 내용 (TODO 091 → 114): 그 방의 두 지수를 나란히 */
+export interface FlowBoard {
+  indices: readonly IndexBoardCell[];
+}
+
+/** 시세판에 그릴 게 있는지 */
+export function flowBoardHasContent(b: FlowBoard | null | undefined): boolean {
+  return !!b && b.indices.length > 0;
+}
+
 /** 꽃살문 대신 정자살 창호 (창호지는 glow 쪽: 밤에 은은히 빛남) */
 function buildDoors(b: Builder, glow: Builder, L: HallLayout, x0: number, x1: number, y0: number, y1: number, n: number) {
   const z = L.wallFrontZ;
@@ -838,7 +884,6 @@ function buildHall(b: Builder, glow: Builder, L: HallLayout): TempleDecor['plaqu
   const zc = (zf + zb) / 2;
   const P = SCREEN_FRAME_W;
   const index = L.screens[0];
-  const flow = L.screens[1];
   const indexTop = index.y + index.h / 2 + P;
   const lintel0 = indexTop + 0.09;
   const lintel1 = lintel0 + 0.58;
@@ -909,10 +954,8 @@ function buildHall(b: Builder, glow: Builder, L: HallLayout): TempleDecor['plaqu
   b.box(-HALL_HALF_W - 1.2, bracketTop - 0.1, zf + 1.85, HALL_HALF_W + 1.2, bracketTop + 0.18, zf + 2.2, COL.greenDark);
 
   // 수급 화면 위 빈 벽: 창호 3짝
-  const fx0 = flow.x - flow.w / 2 - P;
-  const fx1 = flow.x + flow.w / 2 + P;
-  const fy0 = flow.y + flow.h / 2 + P + 0.2;
-  if (lintel0 - 0.08 - fy0 > 1.5) buildDoors(b, glow, L, fx0, fx1, fy0, lintel0 - 0.08, 3);
+  const doors = doorSpan(L);
+  if (doors) buildDoors(b, glow, L, doors.x0, doors.x1, doors.y0, doors.y1, DOOR_COUNT);
 
   // 지붕
   const zFront = zf + 3.3;
@@ -1171,7 +1214,7 @@ function buildCorridors(b: Builder) {
 }
 
 /** 석등 (불창은 glow) */
-function stoneLantern(b: Builder, glow: Builder, x: number, y: number, z: number, lights: V3[]) {
+export function stoneLantern(b: Builder, glow: Builder, x: number, y: number, z: number, lights: V3[]) {
   b.shade(x - 0.5, z - 0.5, x + 0.5, z + 0.5, 0.85, 0.6, y);
   b.box(x - 0.5, y, z - 0.5, x + 0.5, y + 0.28, z + 0.5, COL.stone);
   b.lathe(x, z, [[0.45, y + 0.28], [0.42, y + 0.36], [0.3, y + 0.44], [0, y + 0.44]], 12, COL.stoneLight); // 하대석 (연꽃 받침)
@@ -1212,7 +1255,7 @@ function burner(b: Builder, glow: Builder, x: number, y: number, z: number): V3 
 }
 
 /** 연등 줄 높이 (기둥 사이에서 처지는 줄) */
-function lineY(z: number): number {
+export function lineY(z: number): number {
   for (let i = 0; i < COR_PILLARS.length - 1; i++) {
     const a = COR_PILLARS[i];
     const c = COR_PILLARS[i + 1];
@@ -1316,7 +1359,7 @@ function buildGate(b: Builder) {
 const SQ2 = Math.SQRT2;
 
 /** 부드러운 값 잡음 0~1 (격자 간격 cell, TODO 083) */
-function vnoise(x: number, z: number, cell: number, seed: number): number {
+export function vnoise(x: number, z: number, cell: number, seed: number): number {
   const gx = x / cell;
   const gz = z / cell;
   const ix = Math.floor(gx);
@@ -1344,18 +1387,11 @@ function yardGroundColor(x: number, z: number): number {
 
 /** 마루 끝 문턱돌 + 담 안쪽 자갈 마당 (개미 발 높이에 맞춰 올림) + 자갈 알갱이. 땅 그늘을 받으므로 다른 부품 뒤에 만든다 */
 function buildYardGround(b: Builder) {
-  // 장대석 문턱: 개미는 높이가 없어 계단 대신 마루와 같은 높이로 이어지는 넓은 돌
-  b.withJitter(0.05, () => b.box(-FLOOR_X, GROUND_Y, FLOOR_Z1, FLOOR_X, 0.004, FLOOR_Z1 + 0.45, COL.stoneLight));
-  b.rectZ(-FLOOR_X, -0.06, FLOOR_X, -0.04, FLOOR_Z1 + 0.452, COL.joint);
-  for (let k = 1; k < 10; k++) {
-    const x = lerp(-FLOOR_X, FLOOR_X, k / 10) + (rnd(k * 5.3) - 0.5) * 1.2;
-    b.rectY(x - 0.02, FLOOR_Z1 + 0.01, x + 0.02, FLOOR_Z1 + 0.44, 0.006, COL.joint);
-  }
   const xw = YARD_WALL_X - YARD_WALL_T / 2;
-  // 자갈 땅 (TODO 083): 0.7 m 격자로 나눠 꼭짓점마다 색·그늘을 굽는다 (길 아래 칸은 건너뜀)
-  const z0g = FLOOR_Z1 - 0.1;
-  const NX = 48;
-  const NZ = 22;
+  // 자갈 땅 (TODO 083): 0.7~0.8 m 격자로 나눠 꼭짓점마다 색·그늘을 굽는다 (길 아래 칸은 건너뜀)
+  const z0g = YARD_Z0 - 0.3;
+  const NX = 56;
+  const NZ = 20;
   const gx = (i: number) => lerp(-xw, xw, i / NX);
   const gz = (j: number) => lerp(z0g, GATE_Z, j / NZ);
   const cols: number[][] = [];
@@ -1371,8 +1407,8 @@ function buildYardGround(b: Builder) {
       b.quadV(P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), cols[i][j], cols[i + 1][j], cols[i + 1][j + 1], cols[i][j + 1]);
     }
   }
-  const z0 = FLOOR_Z1 + 0.5;
-  for (let i = 0; i < 650; i++) {
+  const z0 = YARD_Z0;
+  for (let i = 0; i < 900; i++) {
     const x = lerp(-xw + 0.2, xw - 0.2, rnd(i * 3.1 + 1));
     const z = lerp(z0, GATE_Z - 0.2, rnd(i * 5.7 + 2));
     if (Math.abs(x) < PATH_HALF_W + 0.2) continue;
@@ -1386,7 +1422,7 @@ function buildYardGround(b: Builder) {
  * 박석 한 장 (TODO 083): 옆면 + 윗면. 윗면 모서리마다 톤이 조금 다르고, 열에 하나는 짙은 (닳은) 돌,
  * 몇 장은 금이 가 두 조각 (사이로 아래 줄눈 색이 보임)
  */
-function slab(b: Builder, x0: number, z0: number, x1: number, z1: number, color: number, seed: number) {
+export function slab(b: Builder, x0: number, z0: number, x1: number, z1: number, color: number, seed: number) {
   const y0 = -0.02;
   const y1 = 0;
   b.quad([x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], tone(color, 0.8));
@@ -1410,7 +1446,7 @@ function slab(b: Builder, x0: number, z0: number, x1: number, z1: number, color:
 
 /** 박석 길: 문턱에서 일주문 너머까지 (줄마다 폭이 다른 판석) */
 function buildPath(b: Builder) {
-  const z0 = FLOOR_Z1 + 0.45;
+  const z0 = YARD_Z0 - 0.3;
   const z1 = GATE_Z + 0.4;
   const hw = PATH_HALF_W;
   b.box(-hw - 0.12, GROUND_Y, z0, hw + 0.12, -0.012, z1, COL.joint);
@@ -1433,7 +1469,7 @@ function buildPath(b: Builder) {
  * 돌담: 축에 나란한 담 (alongZ 면 x = c 에서 z 방향으로 u0~u1, 아니면 z = c 에서 x 방향).
  * 양 면에 줄마다 엇갈린 돌, 위에 작은 맞배 기와
  */
-function stoneWall(b: Builder, alongZ: boolean, c: number, u0: number, u1: number, seed: number) {
+export function stoneWall(b: Builder, alongZ: boolean, c: number, u0: number, u1: number, seed: number, coarse = false) {
   const T = YARD_WALL_T / 2;
   const H = YARD_WALL_H;
   const P = (u: number, y: number, v: number): V3 => (alongZ ? [c + v, y, u] : [u, y, c + v]);
@@ -1449,7 +1485,8 @@ function stoneWall(b: Builder, alongZ: boolean, c: number, u0: number, u1: numbe
       const ya = GROUND_Y + r * rh;
       let u = u0 - (r % 2 ? 0.3 : 0);
       for (let i = 0; u < u1; i++) {
-        const w = 0.45 + rnd(seed * 37 + side * 11 + r * 13 + i) * 0.45;
+        // coarse (TODO 103, 긴 담): 돌을 두 배쯤 길게 (삼각형 절반)
+        const w = (0.45 + rnd(seed * 37 + side * 11 + r * 13 + i) * 0.45) * (coarse ? 2 : 1);
         const ua = Math.max(u0, u) + g;
         const ub = Math.min(u1, u + w) - g;
         if (ub <= ua) {
@@ -1469,7 +1506,7 @@ function stoneWall(b: Builder, alongZ: boolean, c: number, u0: number, u1: numbe
   const e = T + 0.16;
   const yE = H + 0.04;
   const yR = H + 0.3;
-  const n = Math.max(1, Math.ceil((u1 - u0) / 0.28));
+  const n = Math.max(1, Math.ceil((u1 - u0) / (coarse ? 0.56 : 0.28)));
   for (const side of [-1, 1]) {
     for (let i = 0; i < n; i++) {
       const ua = lerp(u0, u1, i / n);
@@ -1488,10 +1525,18 @@ function stoneWall(b: Builder, alongZ: boolean, c: number, u0: number, u1: numbe
 /** 양옆 돌담 (회랑 바깥 벽을 이어 일주문까지) + 일주문 옆 담 */
 function buildYardWalls(b: Builder) {
   for (const s of [-1, 1]) {
-    stoneWall(b, true, s * YARD_WALL_X, 18.4, GATE_Z + 0.3, s > 0 ? 3 : 5);
+    // 긴 담은 돌을 크게 (TODO 103: 앞마당 80 × 30 m)
+    stoneWall(b, true, s * YARD_WALL_X, YARD_Z0 - 0.6, GATE_Z + 0.3, s > 0 ? 3 : 5, true);
+    // 북쪽 담: 회랑 바깥 벽에서 양옆 담까지 (TODO 101)
+    const na = s * (COR.wallX + COR.wallT / 2);
+    const nb = s * (YARD_WALL_X - YARD_WALL_T / 2);
+    stoneWall(b, false, YARD_Z0 - 0.3, Math.min(na, nb), Math.max(na, nb), s > 0 ? 15 : 17, true);
+    // 일주문 옆 담: 문 가까이(입장 화면)는 촘촘히, 먼 쪽은 크게
     const xa = s * 3.65;
+    const xm = s * 12;
     const xb = s * (YARD_WALL_X + YARD_WALL_T / 2);
-    stoneWall(b, false, GATE_Z, Math.min(xa, xb), Math.max(xa, xb), s > 0 ? 7 : 9);
+    stoneWall(b, false, GATE_Z, Math.min(xa, xm), Math.max(xa, xm), s > 0 ? 7 : 9);
+    stoneWall(b, false, GATE_Z, Math.min(xm, xb), Math.max(xm, xb), s > 0 ? 8 : 10, true);
   }
 }
 
@@ -1748,7 +1793,7 @@ function buildBelfry(b: Builder) {
  * 소나무 (TODO 083): 휘어 오르는 붉은 줄기 + 옆으로 뻗은 가지 끝마다 납작한 솔잎 층 (아래는 짙고 위는 밝게).
  * 바깥 땅은 한 장짜리라 발밑 그늘은 동그란 얼룩으로 깐다
  */
-function pine(b: Builder, x: number, z: number, h: number, seed: number) {
+export function pine(b: Builder, x: number, z: number, h: number, seed: number) {
   const lx = (rnd(seed * 3 + 1) - 0.5) * 1.6;
   const lz = (rnd(seed * 5 + 2) - 0.5) * 1.6;
   const P = (t: number): V3 => [x + lx * t * t, GROUND_Y + h * 0.82 * t, z + lz * t * t];
@@ -1774,24 +1819,71 @@ function pine(b: Builder, x: number, z: number, h: number, seed: number) {
   });
 }
 
-/** 담 바깥·일주문 뒤 소나무 (카메라가 닿지 않는 곳에만) */
-function buildPines(b: Builder) {
+/** 소나무 자리 하나 (m): 가운데·높이·모양 씨앗 */
+export interface PineSpot {
+  x: number;
+  z: number;
+  h: number;
+  seed: number;
+}
+
+/** 담 바깥·일주문 뒤 소나무 자리 (꾸밈과 카메라 흐림 상자가 같이 씀, TODO 108) */
+export function pineSpots(): PineSpot[] {
+  const out: PineSpot[] = [];
   let k = 0;
   for (const s of [-1, 1]) {
-    for (let i = 0; i < 7; i++) {
-      const z = 15 + i * 4.3 + rnd(k * 3 + 1) * 1.5;
-      pine(b, s * (25.5 + rnd(k * 5 + 2) * 4), z, 7.5 + rnd(k * 7 + 3) * 3.5, k + 1);
+    // 앞마당 담 밖 (TODO 103: 담 x ±40.3, z 50..80)
+    for (let i = 0; i < 5; i++) {
+      const z = YARD_Z0 + 1 + i * 6.5 + rnd(k * 3 + 1) * 2;
+      out.push({ x: s * (YARD_WALL_X + 4 + rnd(k * 5 + 2) * 8), z, h: 7.5 + rnd(k * 7 + 3) * 3.5, seed: k + 1 });
+      k += 1;
+    }
+    // 회랑 양옆 빈 땅 (TODO 101 → 103: 회랑 x ±10.3, z 10..50 / 갈림길 남쪽 담 z 10.6)
+    for (let i = 0; i < 9; i++) {
+      const z = 13 + i * 4.2 + rnd(k * 3 + 1) * 1.5;
+      out.push({ x: s * (COR.wallX + 4 + rnd(k * 5 + 2) * 44), z, h: 7 + rnd(k * 7 + 3) * 4, seed: k + 1 });
+      k += 1;
+    }
+    // 두 방 사이 (갈림길 북쪽 담 너머, 안쪽 정원 사이 x ±18)
+    for (let i = 0; i < 3; i++) {
+      out.push({ x: s * (3 + i * 5 + rnd(k * 5 + 2) * 1.5), z: -12 - i * 8 - rnd(k * 3 + 1) * 4, h: 8 + rnd(k * 7 + 3) * 3, seed: k + 1 });
       k += 1;
     }
     for (let i = 0; i < 4; i++) {
-      pine(b, s * (6.5 + i * 3.6 + rnd(k * 3 + 4) * 1.2), GATE_Z + 3 + rnd(k * 5 + 5) * 5, 8 + rnd(k * 7 + 6) * 3, k + 1);
+      out.push({ x: s * (6.5 + i * 3.6 + rnd(k * 3 + 4) * 1.2), z: GATE_Z + 3 + rnd(k * 5 + 5) * 5, h: 8 + rnd(k * 7 + 6) * 3, seed: k + 1 });
       k += 1;
     }
   }
+  return out;
+}
+
+/** 담 바깥·일주문 뒤 소나무. TODO 106·108 뒤로 카메라가 담 밖에도 가므로 흐림 상자(outsideFadeBoxes)가 있음 */
+function buildPines(b: Builder) {
+  for (const p of pineSpots()) pine(b, p.x, p.z, p.h, p.seed);
+}
+
+/** 대나무 무더기 자리 (담 밖): x, z, 줄기 수, 씨앗 */
+const BAMBOO_SPOTS: readonly [number, number, number, number][] = [
+  [-(YARD_WALL_X + 2.8), YARD_Z0 + 12.6, 7, 17],
+  [YARD_WALL_X + 2.8, YARD_Z0 + 16.4, 7, 19],
+];
+
+/**
+ * 담 밖 나무의 카메라 흐림 상자 (m, 6칸씩, TODO 108): 소나무(기울기 ±0.8 + 가지·잎 약 0.5h, 높이 약 0.9h), 대나무 무더기.
+ * 카메라가 그 속에 들어가거나 개미를 가리면 통째로 흐려짐 (소품과 같음)
+ */
+export function outsideFadeBoxes(): number[] {
+  const out: number[] = [];
+  for (const p of pineSpots()) {
+    const r = 0.8 + p.h * 0.5;
+    out.push(p.x - r, -1, p.z - r, p.x + r, p.h, p.z + r);
+  }
+  for (const [x, z] of BAMBOO_SPOTS) out.push(x - 2.4, -1, z - 2.4, x + 2.4, 7.8, z + 2.4);
+  return out;
 }
 
 /** 대나무 한 무더기 (TODO 083, 담 바깥): 마디마다 톤이 바뀌는 가는 줄기 + 위쪽 잎 다발 */
-function bamboo(b: Builder, cx: number, cz: number, n: number, seed: number) {
+export function bamboo(b: Builder, cx: number, cz: number, n: number, seed: number) {
   b.disc([cx, GROUND_Y + 0.01, cz], [0, 1, 0], 1.6, 10, COL.gravel, tone(COL.gravel, 0.65));
   for (let i = 0; i < n; i++) {
     const a = rnd(seed * 3 + i) * Math.PI * 2;
@@ -1825,7 +1917,7 @@ function bamboo(b: Builder, cx: number, cz: number, n: number, seed: number) {
 }
 
 /** 돌탑 (소원 빌며 쌓은 납작한 돌 무더기) */
-function stonePile(b: Builder, x: number, z: number, n: number, seed: number) {
+export function stonePile(b: Builder, x: number, z: number, n: number, seed: number) {
   b.shadeDisc(x, z, 0.75, 0.66);
   let y = YARD_Y;
   for (let k = 0; k < n; k++) {
@@ -1839,7 +1931,7 @@ function stonePile(b: Builder, x: number, z: number, n: number, seed: number) {
 }
 
 /** 꽃밭 (TODO 083): 낮은 돌 테두리 + 흙 + 꽃 (줄기·잎·꽃송이) */
-function flowerBed(b: Builder, x0: number, z0: number, x1: number, z1: number, palette: number[], seed: number) {
+export function flowerBed(b: Builder, x0: number, z0: number, x1: number, z1: number, palette: number[], seed: number) {
   b.shade(x0, z0, x1, z1, 0.45, 0.75);
   // 흙 (가운데가 살짝 봉긋)
   const sy = 0.07;
@@ -1891,7 +1983,7 @@ function flowerBed(b: Builder, x0: number, z0: number, x1: number, z1: number, p
 }
 
 /**
- * 마당 풀·돌·꽃밭·돌탑·대나무 (TODO 083). 큰 것은 개미가 못 가는 곳(|x| > 14 m, z > 28 m)이나 담 밖에만 둔다.
+ * 마당 풀·돌·꽃밭·돌탑·대나무 (TODO 083 → 103). 큰 것(대나무)은 담 밖에만 둔다.
  * 길가·마당 안의 풀 포기와 조약돌은 개미가 그냥 지나감 (부딪힘 없음)
  */
 function buildYardPlants(b: Builder) {
@@ -1899,7 +1991,7 @@ function buildYardPlants(b: Builder) {
   let seed = 1;
   // 담 밑 풀
   for (const s of [-1, 1]) {
-    for (let z = FLOOR_Z1 + 0.6; z < GATE_Z - 0.5; z += 0.45 + rnd(seed) * 0.4) {
+    for (let z = YARD_Z0 + 0.3; z < GATE_Z - 0.5; z += 0.45 + rnd(seed) * 0.4) {
       tuft(b, s * (xw - 0.12 - rnd(seed * 3) * 0.5), YARD_Y, z, 0.28 + rnd(seed * 5) * 0.2, seed);
       seed += 1;
     }
@@ -1908,7 +2000,7 @@ function buildYardPlants(b: Builder) {
       seed += 1;
     }
     // 길가 (드문드문)
-    for (let z = FLOOR_Z1 + 0.7; z < GATE_Z; z += 0.5) {
+    for (let z = YARD_Z0 + 0.3; z < GATE_Z; z += 0.5) {
       seed += 1;
       if (rnd(seed * 7) < 0.45) continue;
       tuft(b, s * (PATH_HALF_W + 0.2 + rnd(seed * 3) * 0.3), YARD_Y, z + rnd(seed * 5) * 0.3, 0.16 + rnd(seed * 9) * 0.12, seed);
@@ -1928,39 +2020,38 @@ function buildYardPlants(b: Builder) {
   around(BELFRY.x + 0.2, BELFRY.z, BELFRY.base, 9, 0.3);
   for (const [x, z] of [...PATH_LANTERNS, ...GATE_LANTERNS]) around(x, z, 0.52, 3, 0.22);
   // 마당 군데군데 풀 (길 밖)
-  for (let i = 0; i < 46; i++) {
+  for (let i = 0; i < 90; i++) {
     const x = lerp(-xw + 0.5, xw - 0.5, rnd(i * 4.1 + 300));
-    const z = lerp(FLOOR_Z1 + 1, GATE_Z - 1, rnd(i * 6.3 + 301));
+    const z = lerp(YARD_Z0 + 0.6, GATE_Z - 1, rnd(i * 6.3 + 301));
     if (Math.abs(x) < PATH_HALF_W + 0.4) continue;
     tuft(b, x, YARD_Y, z, 0.14 + rnd(i * 2.9 + 302) * 0.12, 500 + i);
   }
   // 조약돌 (작은 것만 마당 안에)
   for (let i = 0; i < 22; i++) {
     const x = lerp(-xw + 0.4, xw - 0.4, rnd(i * 3.3 + 400));
-    const z = lerp(FLOOR_Z1 + 1, GATE_Z - 0.8, rnd(i * 5.1 + 401));
+    const z = lerp(YARD_Z0 + 0.6, GATE_Z - 0.8, rnd(i * 5.1 + 401));
     if (Math.abs(x) < PATH_HALF_W + 0.3) continue;
     rock(b, x, YARD_Y, z, 0.07 + rnd(i * 1.9 + 402) * 0.08, 0.06 + rnd(i * 2.3 + 403) * 0.06, 410 + i, i % 2 ? COL.rock : COL.rockLight);
   }
   // 담 밑 바위 (개미가 못 가는 담 가)
   for (const s of [-1, 1]) {
     for (let i = 0; i < 6; i++) {
-      const z = lerp(FLOOR_Z1 + 1.2, GATE_Z - 1, (i + rnd(i * 3 + s)) / 6);
+      const z = lerp(YARD_Z0 + 0.8, GATE_Z - 1, (i + rnd(i * 3 + s)) / 6);
       const r = 0.18 + rnd(i * 5 + s * 7 + 450) * 0.16;
       b.shadeDisc(s * (xw - 0.35), z, r * 2.4, 0.72);
       rock(b, s * (xw - 0.35), YARD_Y, z, r, r * 0.9, 460 + i * 5 + s, i % 2 ? COL.rock : COL.rockDark);
     }
   }
-  // 돌탑
-  stonePile(b, -16.4, 33.5, 7, 3);
-  stonePile(b, -17.9, 30.4, 5, 5);
-  stonePile(b, 16.9, 21.6, 6, 7);
-  stonePile(b, 15.4, 34.4, 4, 9);
-  // 꽃밭 (양옆 담 가)
-  flowerBed(b, -17.9, 20.6, -15.0, 23.4, [COL.red, COL.yellow, COL.white, 0xff8c3a], 11);
-  flowerBed(b, 15.0, 29.2, 17.9, 32.6, [COL.lotus, COL.violet, COL.white, COL.red], 13);
+  // 돌탑 (TODO 103: 앞마당 z 50..80 에 맞춰 넓게)
+  stonePile(b, -14.6, YARD_Z0 + 3.4, 7, 3);
+  stonePile(b, -30.0, YARD_Z0 + 8.3, 5, 5);
+  stonePile(b, 14.8, YARD_Z0 + 3.5, 6, 7);
+  stonePile(b, 31.0, YARD_Z0 + 19.6, 4, 9);
+  // 꽃밭 (연못 옆·범종각 앞)
+  flowerBed(b, -21.4, POND.z0 + 1.0, -18.4, POND.z1 - 1.0, [COL.red, COL.yellow, COL.white, 0xff8c3a], 11);
+  flowerBed(b, 18.6, BELFRY.z + 5.4, 24.6, BELFRY.z + 8.0, [COL.lotus, COL.violet, COL.white, COL.red], 13);
   // 대나무 (담 밖)
-  bamboo(b, -21.6, 22.6, 7, 17);
-  bamboo(b, 21.8, 31.4, 7, 19);
+  for (const [x, z, n, seed] of BAMBOO_SPOTS) bamboo(b, x, z, n, seed);
 }
 
 /** 시세 전광판 틀 (그림은 장면의 판, TempleScene): 일주문 기둥 앞에 매단 나무 틀 + 단청 띠 + 매다는 쇠 */
@@ -1989,8 +2080,60 @@ function buildTickerFrame(b: Builder) {
   }
 }
 
-/** 앞마당 전부 */
-function buildYard(b: Builder, glow: Builder, lights: V3[]) {
+/**
+ * 방 앞뜰 (TODO 101 B, 방 기준 좌표): 마루 끝 문턱돌 + 자갈 + 가운데 박석 + 양옆 돌담 (예전 앞마당 첫머리).
+ * 갈림길 쪽(z 28)은 열려 있음
+ */
+function buildForecourt(b: Builder) {
+  b.withJitter(0.05, () => b.box(-FLOOR_X, GROUND_Y, FLOOR_Z1, FLOOR_X, 0.004, FLOOR_Z1 + 0.45, COL.stoneLight));
+  b.rectZ(-FLOOR_X, -0.06, FLOOR_X, -0.04, FLOOR_Z1 + 0.452, COL.joint);
+  for (let k = 1; k < 10; k++) {
+    const x = lerp(-FLOOR_X, FLOOR_X, k / 10) + (rnd(k * 5.3) - 0.5) * 1.2;
+    b.rectY(x - 0.02, FLOOR_Z1 + 0.01, x + 0.02, FLOOR_Z1 + 0.44, 0.006, COL.joint);
+  }
+  const xw = FORECOURT.wallX - YARD_WALL_T / 2;
+  for (const s of [-1, 1]) stoneWall(b, true, s * FORECOURT.wallX, FORECOURT.z0, FORECOURT.z1, s > 0 ? 23 : 29);
+  const z0 = FLOOR_Z1 + 0.45;
+  const z1 = FORECOURT.z1;
+  const NX = 36;
+  const NZ = 10;
+  const gx = (i: number) => lerp(-xw, xw, i / NX);
+  const gz = (j: number) => lerp(z0, z1, j / NZ);
+  const col = (x: number, z: number) => {
+    const n = vnoise(x, z, 2.3, 3) * 0.7 + rnd(x * 3.17 + z * 7.31) * 0.3;
+    const wall = 1 - smooth(0, 1.4, xw - Math.abs(x));
+    return mix(mix(COL.gravelDark, COL.gravelLight, n), COL.moss, Math.min(0.8, wall * 0.6));
+  };
+  for (let i = 0; i < NX; i++) {
+    if (Math.max(Math.abs(gx(i)), Math.abs(gx(i + 1))) < PATH_HALF_W + 0.1) continue;
+    for (let j = 0; j < NZ; j++) {
+      const P = (ii: number, jj: number): V3 => [gx(ii), YARD_Y, gz(jj)];
+      b.quadV(P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), col(gx(i), gz(j)), col(gx(i + 1), gz(j)), col(gx(i + 1), gz(j + 1)), col(gx(i), gz(j + 1)));
+    }
+  }
+  const hw = PATH_HALF_W;
+  b.box(-hw - 0.12, GROUND_Y, z0, hw + 0.12, -0.012, z1, COL.joint);
+  const shades = [COL.stone, COL.stoneLight, 0xbdb7ab, 0xc4beb2];
+  let z = z0;
+  for (let r = 0; z < z1 - 0.05; r++) {
+    const d = Math.min(z1 - z, 0.6 + rnd(r * 7 + 41) * 0.35);
+    let x = -hw;
+    for (let i = 0; x < hw - 0.05; i++) {
+      let w = 0.8 + rnd(r * 13 + i * 5 + 42) * 0.7;
+      if (hw - (x + w) < 0.35) w = hw - x;
+      slab(b, x + 0.03, z + 0.03, x + w - 0.03, z + d - 0.03, shades[Math.floor(rnd(r * 19 + i * 7 + 43) * shades.length)], r * 31 + i * 7 + 900);
+      x += w;
+    }
+    z += d;
+  }
+}
+
+/** 앞마당 전부 (세계 좌표): 일주문·석등·담·석탑·연못·범종각·소나무·전광판 틀·풀·땅·길 */
+export function buildYardWorld(b: Builder, glow: Builder, lights: V3[]) {
+  buildGate(b);
+  b.withJitter(0.05, () => {
+    for (const [x, z] of GATE_LANTERNS) stoneLantern(b, glow, x, YARD_Y, z, lights);
+  });
   buildYardWalls(b);
   buildPagoda(b);
   buildPond(b);
@@ -2002,6 +2145,30 @@ function buildYard(b: Builder, glow: Builder, lights: V3[]) {
   // 땅은 그늘을 다 모은 뒤에 (TODO 083)
   buildYardGround(b);
   buildPath(b);
+}
+
+/**
+ * 국내관 수급 알림판 틀 (TODO 111): 다리 둘 + 나무 틀 + 뒤판 + 기와 덮개. 판 가운데 발밑이 원점, 앞면이 +z (장면이 돌려 세움)
+ */
+export function noticeFrameGeometry(w: number, h: number, bottom: number): THREE.BufferGeometry {
+  const b = new Builder(true);
+  const hw = w / 2;
+  const top = bottom + h;
+  const F = 0.12;
+  for (const s of [-1, 1]) {
+    const x = s * (hw + F);
+    b.box(x - 0.1, GROUND_Y, -0.1, x + 0.1, top + 0.12, 0.1, COL.pillar);
+    b.box(x - 0.2, GROUND_Y, -0.28, x + 0.2, 0.14, 0.28, COL.stone);
+  }
+  // 뒤판과 위아래 틀 (그림 판은 앞면 z 0.05)
+  b.box(-hw - 0.02, bottom, -0.05, hw + 0.02, top, 0.04, COL.wallWood, true);
+  b.box(-hw - 0.02, bottom - F, -0.08, hw + 0.02, bottom, 0.08, COL.wood, true);
+  b.box(-hw - 0.02, top, -0.08, hw + 0.02, top + F, 0.08, COL.wood, true);
+  // 기와 덮개 (두 단)
+  b.box(-hw - 0.45, top + F, -0.32, hw + 0.45, top + F + 0.1, 0.32, COL.tileA, true);
+  b.box(-hw - 0.35, top + F + 0.1, -0.18, hw + 0.35, top + F + 0.2, 0.18, COL.tileB);
+  b.box(-hw - 0.38, top + F + 0.2, -0.07, hw + 0.38, top + F + 0.3, 0.07, COL.ridge);
+  return b.build();
 }
 
 /** 정적인 사찰 전부: lit(빛 받음) + glow(스스로 빛남) */
@@ -2020,13 +2187,11 @@ export function buildTemple(L: HallLayout): TempleDecor {
   buildScreenFrames(b, L);
   const plaque = buildHall(b, glow, L);
   buildCorridors(b);
-  buildGate(b);
   const lights: V3[] = [];
   b.withJitter(0.05, () => {
     for (const s of [-1, 1]) stoneLantern(b, glow, s * 15.9, GROUND_Y, L.altarFrontZ - 0.9, lights);
-    for (const [x, z] of GATE_LANTERNS) stoneLantern(b, glow, x, YARD_Y, z, lights);
   });
-  buildYard(b, glow, lights);
+  buildForecourt(b);
   const smoke = [-1, 1].map((s) => burner(b, glow, s * (L.altarHalfW - 0.55), L.altarTop, L.altarFrontZ - 0.6));
   const lanterns = buildLanternLines(b);
   buildFloor(b, L);
@@ -2074,7 +2239,8 @@ export interface Backdrop {
   height: Float32Array;
 }
 
-export function backdropGeometry(): Backdrop {
+/** low: 이 각도 범위(rad)는 산을 낮게 (TODO 101 B: 미국관 뒤 스카이라인 자리) */
+export function backdropGeometry(low?: readonly [number, number]): Backdrop {
   const pos: number[] = [];
   const kind: number[] = [];
   const height: number[] = [];
@@ -2106,7 +2272,8 @@ export function backdropGeometry(): Backdrop {
     const n = 40;
     const top = (i: number): V3 => {
       const a = (i / n) * Math.PI * 2;
-      const hh = base + amp * (0.45 * rnd(seed + (i % n)) + 0.35 * Math.abs(Math.sin(a * 3 + seed)) + 0.2 * rnd(seed * 3 + (i % n)));
+      const flat = low && a >= low[0] - 0.15 && a <= low[1] + 0.15 ? 0.25 : 1;
+      const hh = flat * base + flat * amp * (0.45 * rnd(seed + (i % n)) + 0.35 * Math.abs(Math.sin(a * 3 + seed)) + 0.2 * rnd(seed * 3 + (i % n)));
       return [Math.cos(a) * r, hh, 3 + Math.sin(a) * r];
     };
     for (let i = 0; i < n; i++) {
@@ -2240,5 +2407,74 @@ export function plaqueTexture(text: string): THREE.CanvasTexture {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
+  return t;
+}
+
+export const BOARD_UP = '#ff6b6b';
+export const BOARD_DOWN = '#6ea8ff';
+export const BOARD_INK = '#f7f1e3';
+export const BOARD_BG = '#17110d';
+export const BOARD_EDGE = '#b8913f';
+export const BOARD_MUTED = '#d9bf7a';
+export const BOARD_FONT = '"Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif';
+export const boardColor = (sign: 'up' | 'down' | 'zero') => (sign === 'up' ? BOARD_UP : sign === 'down' ? BOARD_DOWN : BOARD_INK);
+
+/** 글 한 조각을 폭 안에 맞춰 그림 (넘치면 글자 크기를 줄임) */
+export function fitText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, weight: number, color: string, maxW: number) {
+  ctx.font = `${weight} ${size}px ${BOARD_FONT}`;
+  const w = ctx.measureText(text).width;
+  if (w > maxW) ctx.font = `${weight} ${Math.max(10, Math.floor((size * maxW) / w))}px ${BOARD_FONT}`;
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+}
+
+/**
+ * 창호 위 시세판 그림 (TODO 091 → 114): 창호 3짝을 꽉 채우는 불투명 판.
+ * 같은 폭의 세로 칸마다 지수 이름 · 값 · 등락 폭 · 등락률을 크게.
+ */
+export function flowSignTexture(board: FlowBoard | null, aspect = 2): THREE.CanvasTexture {
+  const W = 1200;
+  const H = Math.max(300, Math.round(W / Math.max(0.5, aspect)));
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d');
+  if (!ctx) throw new Error('2D 캔버스를 만들 수 없습니다.');
+  // 판: 짙은 바탕 + 금빛 테 (뒤 격자·빛이 비치지 않게 꽉 채움)
+  ctx.fillStyle = BOARD_BG;
+  ctx.fillRect(0, 0, W, H);
+  const B = Math.round(W * 0.012);
+  ctx.strokeStyle = BOARD_EDGE;
+  ctx.lineWidth = B;
+  ctx.strokeRect(B, B, W - B * 2, H - B * 2);
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'center';
+  const PAD = W * 0.05;
+  const inner = W - PAD * 2;
+  if (!board || !flowBoardHasContent(board)) {
+    fitText(ctx, '불러오는 중…', W / 2, H / 2, Math.round(H * 0.1), 600, BOARD_MUTED, inner);
+  } else {
+    const n = board.indices.length;
+    const colW = inner / n;
+    board.indices.forEach((q, k) => {
+      const cx = PAD + colW * (k + 0.5);
+      const maxW = colW * 0.9;
+      if (k > 0) {
+        ctx.fillStyle = BOARD_EDGE;
+        ctx.fillRect(PAD + colW * k - B / 4, H * 0.12, Math.max(2, B / 2), H * 0.76);
+      }
+      fitText(ctx, q.label, cx, H * 0.2, Math.round(H * 0.17), 800, BOARD_MUTED, maxW);
+      if (q.value === undefined) {
+        fitText(ctx, q.message ?? '', cx, H * 0.55, Math.round(H * 0.09), 600, BOARD_MUTED, maxW);
+        return;
+      }
+      fitText(ctx, q.value, cx, H * 0.46, Math.round(H * 0.22), 800, BOARD_INK, maxW);
+      if (q.diff) fitText(ctx, q.diff, cx, H * 0.67, Math.round(H * 0.11), 700, boardColor(q.sign), maxW);
+      if (q.pct) fitText(ctx, q.pct, cx, H * 0.83, Math.round(H * 0.14), 800, boardColor(q.sign), maxW);
+    });
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
   return t;
 }

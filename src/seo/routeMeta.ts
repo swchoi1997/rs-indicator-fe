@@ -3,6 +3,8 @@
 import type { RouteNav } from '../utils/routePath.ts';
 
 export const SITE_NAME = 'Indicator Tracker';
+/** 한글 이름까지 붙인 이름: '지표추적자' 검색용으로 홈·사이트 소개에만 씀 (TODO 117) */
+const SITE_NAME_WITH_KO = `${SITE_NAME}(지표추적자)`;
 export const SITE_ORIGIN = 'https://www.rsindicatortracker.xyz';
 export const OG_IMAGE_PATH = '/og-default.png';
 export const PRIVACY_PATH = '/privacy';
@@ -12,10 +14,13 @@ export interface RouteMeta {
   description: string;
 }
 
+const DEFAULT_DESCRIPTION =
+  '코스피·코스닥·나스닥 지수, 외국인·기관·개인 수급, 금리·환율·원자재 거시지표와 관심 종목 시세를 한 화면에서 확인하는 무료 대시보드입니다.';
+
+// index.html 의 기본 head 값과 같아야 함 (tests/route-meta.test.ts 가 검사)
 const HOME_META: RouteMeta = {
-  title: `${SITE_NAME} · 국내외 지수·수급·거시지표 대시보드`,
-  description:
-    '코스피·코스닥·나스닥 지수, 외국인·기관·개인 수급, 금리·환율·원자재 거시지표와 관심 종목 시세를 한 화면에서 확인하는 무료 대시보드입니다.',
+  title: `${SITE_NAME_WITH_KO} · 국내외 지수·수급·거시지표 대시보드`,
+  description: `지표추적자는 ${DEFAULT_DESCRIPTION}`,
 };
 
 const withSite = (title: string) => `${title} · ${SITE_NAME}`;
@@ -109,11 +114,11 @@ export function routeMeta(nav: RouteNav, name?: string | null): RouteMeta {
       }
       if (item === 'TEMPLE') {
         return {
-          title: withSite('주식 기도원 · 코스피·코스닥 차트 앞에서 다 함께 영차'),
-          description: '코스피·코스닥 실제 일봉이 놓인 3D 사원에 여러 사람이 실시간으로 모여 영! 차!를 외칩니다. 셔츠를 직접 그리고, 롱·숏으로 내 생각을 표시하고, 기도 게이지를 함께 채워 보세요. 로그인 없이 닉네임만으로 들어갑니다.',
+          title: withSite('주식 기도원 · 코스피·코스닥·나스닥 차트 앞에서 다 함께 영차'),
+          description: '코스피·코스닥 일봉이 놓인 국내관과 나스닥·S&P500 일봉이 놓인 미국관, 금리·환율·원자재·수급 지표가 걸린 회랑이 있는 3D 사원에 최대 100명이 실시간으로 모여 영! 차!를 외칩니다. 24시간 열려 있고, 셔츠를 직접 그리고, 롱·숏 동작으로 내 생각을 표시하고, 순간이동 발판으로 오가며 기도 게이지를 함께 채워 보세요. 로그인 없이 닉네임만으로 들어갑니다.',
         };
       }
-      return { title: withSite(label), description: HOME_META.description };
+      return { title: withSite(label), description: DEFAULT_DESCRIPTION };
     case 'CUSTOM':
       return {
         title: withSite(`${label} · 사용자 지표`),
@@ -122,7 +127,7 @@ export function routeMeta(nav: RouteNav, name?: string | null): RouteMeta {
     default:
       return {
         title: withSite(label),
-        description: HOME_META.description,
+        description: DEFAULT_DESCRIPTION,
       };
   }
 }
@@ -135,7 +140,7 @@ export const PRIVACY_META: RouteMeta = {
 // 글 위주 페이지 (TODO 061)
 export const ABOUT_META: RouteMeta = {
   title: withSite('사이트 소개'),
-  description: `${SITE_NAME}가 무엇을 보여 주는지, 데이터는 어디서 오는지, 이용 시 유의사항을 안내합니다.`,
+  description: `${SITE_NAME_WITH_KO}가 무엇을 보여 주는지, 데이터는 어디서 오는지, 이용 시 유의사항을 안내합니다.`,
 };
 
 export const GUIDE_META: RouteMeta = {

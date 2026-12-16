@@ -1,11 +1,12 @@
 /**
- * 주식 기도원 앞마당 (TODO 077): 걷는 범위, 내 개미 부딪힘, 카메라 상자, 시세 전광판 배치·글
+ * 주식 기도원 앞마당 (TODO 077 → 101 B): 걷는 범위, 내 개미 부딪힘, 카메라 상자, 시세 전광판 배치·글
  */
 
 import { describe, it, expect } from './harness.ts';
 import { ANT_RADIUS_CM, SPAWN_Z, X_MAX, X_MIN, Z_MAX, pushOut, type Obstacles } from '../src/components/fun/temple/templeModel.ts';
-import { CAMERA_YARD, armClampT, templeSolids } from '../src/components/fun/temple/templeCamera.ts';
-import { BELFRY, GATE_Z, PAGODA, PATH_HALF_W, PATH_LANTERNS, POND, TICKER_BOARD, yardObstacles, yardSolids } from '../src/components/fun/temple/templeYard.ts';
+import { CAMERA_BOUNDS, armClampT, fadeTargets, templeSolids } from '../src/components/fun/temple/templeCamera.ts';
+import { BELFRY, GATE_LANTERNS, GATE_Z, PAGODA, PATH_HALF_W, PATH_LANTERNS, POND, TICKER_BOARD, YARD_Z0, yardObstacles } from '../src/components/fun/temple/templeYard.ts';
+import { GATE_FADE, SPAWN_X_HALF, TP_PADS, rectContains, worldObstacles } from '../src/components/fun/temple/templeWorld.ts';
 import {
   TICKER_ROW_W,
   TICKER_VIS_W,
@@ -68,20 +69,33 @@ describe('앞마당 배치', () => {
     return false;
   };
 
-  it('석탑·연못·범종각·석등이 있고, 일부라도 걸어 닿을 수 있는 곳(28m 안)에 있다', () => {
-    expect(obs.rects.length).toBe(4 * (3 + PATH_LANTERNS.length + 2));
+  it('석탑·연못·범종각·석등이 있고, 일부라도 걸어 닿을 수 있는 곳(세계 안)에 있다', () => {
+    expect(obs.rects.length).toBe(4 * (3 + PATH_LANTERNS.length + GATE_LANTERNS.length));
+    expect(PAGODA.z - PAGODA.base).toBeGreaterThan(YARD_Z0);
     expect((PAGODA.z - PAGODA.base) * 100).toBeLessThan(Z_MAX);
     expect(POND.z0 * 100).toBeLessThan(Z_MAX);
     expect((BELFRY.z - BELFRY.base) * 100).toBeLessThan(Z_MAX);
     expect(Math.abs(PAGODA.x) * 100 + PAGODA.base * 100).toBeLessThan(X_MAX);
   });
 
-  it('가운데 길·입장 자리·마루 끝은 막히지 않음', () => {
-    for (let z = SPAWN_Z; z <= Z_MAX; z += 50) {
+  it('가운데 길·입장 자리·발판은 막히지 않음', () => {
+    for (let z = YARD_Z0 * 100; z <= Z_MAX - 100; z += 50) {
       expect(inAny(0, z)).toBe(false);
       expect(inAny((PATH_HALF_W - 0.2) * 100, z)).toBe(false);
     }
-    for (let x = X_MIN; x <= X_MAX; x += 100) expect(inAny(x, SPAWN_Z)).toBe(false);
+    // 서버가 흩어 놓는 입장 자리 (x ±8m)
+    for (let x = -SPAWN_X_HALF; x <= SPAWN_X_HALF; x += 50) expect(inAny(x, SPAWN_Z)).toBe(false);
+    // 발판 가운데는 세계 장애물(걷는 곳 밖 포함)에 걸리지 않음
+    const world = worldObstacles().rects;
+    for (const p of TP_PADS) {
+      const cx = (p.rect.x0 + p.rect.x1) / 2;
+      const cz = (p.rect.z0 + p.rect.z1) / 2;
+      for (let i = 0; i < world.length; i += 4) {
+        const hit = cx >= world[i] - ANT_RADIUS_CM && cx <= world[i + 2] + ANT_RADIUS_CM && cz >= world[i + 1] - ANT_RADIUS_CM && cz <= world[i + 3] + ANT_RADIUS_CM;
+        expect(hit).toBe(false);
+      }
+      expect(rectContains(p.rect, cx, cz)).toBe(true);
+    }
   });
 
   it('석탑으로 걸어 들어가면 기단 앞에서 멈춤', () => {
@@ -91,10 +105,10 @@ describe('앞마당 배치', () => {
     expect(p.x).toBeCloseTo(front + ANT_RADIUS_CM, 6);
   });
 
-  it('전광판은 일주문 기둥 앞, 걸을 수 있는 끝에서 8m 쯤', () => {
+  it('전광판은 일주문 기둥 앞(마당 쪽), 입장 자리 뒤 3~6m', () => {
     expect(TICKER_BOARD.z).toBeLessThan(GATE_Z - 0.42);
-    expect(TICKER_BOARD.z - Z_MAX / 100).toBeGreaterThan(7);
-    expect(TICKER_BOARD.z - Z_MAX / 100).toBeLessThan(8.5);
+    expect(TICKER_BOARD.z - SPAWN_Z / 100).toBeGreaterThan(3);
+    expect(TICKER_BOARD.z - SPAWN_Z / 100).toBeLessThan(6);
     expect(TICKER_BOARD.w / TICKER_BOARD.h).toBe(TICKER_VIS_W / 128);
   });
 });
@@ -102,39 +116,45 @@ describe('앞마당 배치', () => {
 describe('앞마당 카메라 상자', () => {
   const { walls, props } = templeSolids(-11.4, -6.9);
 
-  it('앞마당 상자가 카메라 상자에 들어감', () => {
-    const y = yardSolids();
+  it('카메라 상자는 6개씩 (최소·최대 x y z)', () => {
     expect(walls.length % 6).toBe(0);
     expect(props.length % 6).toBe(0);
-    expect(y.walls.length).toBe(4 * 6);
-    // 마지막 상자들이 앞마당 것
-    expect(Array.from(walls.slice(walls.length - y.walls.length))).toEqual(y.walls.map((v) => Math.fround(v)));
-  });
-
-  it('범종각 쪽으로 카메라 팔이 지붕을 지나면 지붕 속에 들어가기 전에 멈춤', () => {
-    // 개미 (3, 1.3, 25) → 카메라 (14, 6, 25): 기둥 사이로 들어가 지붕 밑면에서 막힘
-    const inRoof = (x: number, y: number, z: number) => x > BELFRY.x - 3.4 && x < BELFRY.x + 3.4 && y > 4.0 && y < 6.7 && z > BELFRY.z - 3.4 && z < BELFRY.z + 3.4;
-    for (const [qx, qy] of [
-      [14, 6],
-      [14, 9],
-      [10, 5.5],
-    ]) {
-      const t = armClampT(3, 1.3, BELFRY.z, qx, qy, BELFRY.z, walls, 0.3);
-      expect(t).toBeLessThan(1);
-      expect(inRoof(3 + (qx - 3) * t, 1.3 + (qy - 1.3) * t, BELFRY.z)).toBe(false);
+    for (let i = 0; i < walls.length; i += 6) {
+      expect(walls[i]).toBeLessThanOrEqual(walls[i + 3]);
+      expect(walls[i + 2]).toBeLessThanOrEqual(walls[i + 5]);
     }
   });
 
-  it('카메라가 석탑 속에 들어가면 당김, 비켜 가면 그대로', () => {
-    expect(armClampT(-4, 1.3, PAGODA.z, PAGODA.x, 2, PAGODA.z, props, 0.3, true)).toBeLessThan(1);
-    expect(armClampT(-4, 1.3, 20, -4, 2.5, 21, props, 0.3, true)).toBe(1);
+  it('범종각 쪽으로 카메라 팔이 지붕을 지나면 지붕 속에 들어가기 전에 멈춤', () => {
+    // 개미 (범종각 −12.6 m) → 카메라 (−1.6 m, 높이 6): 기둥 사이로 들어가 지붕 밑면에서 막힘
+    const inRoof = (x: number, y: number, z: number) => x > BELFRY.x - 3.4 && x < BELFRY.x + 3.4 && y > 4.0 && y < 6.7 && z > BELFRY.z - 3.4 && z < BELFRY.z + 3.4;
+    const ax = BELFRY.x - 12.6;
+    for (const [dq, qy] of [
+      [-1.6, 6],
+      [1.4, 7],
+      [-2.6, 5.5],
+    ]) {
+      const qx = BELFRY.x + dq;
+      const t = armClampT(ax, 1.3, BELFRY.z, qx, qy, BELFRY.z, walls, 0.3);
+      expect(t).toBeLessThan(1);
+      expect(inRoof(ax + (qx - ax) * t, 1.3 + (qy - 1.3) * t, BELFRY.z)).toBe(false);
+    }
   });
 
-  it('걸을 수 있는 끝(28m)에서 뒤(본당 쪽)를 보면 카메라는 일주문 지붕 앞(34m) 안', () => {
-    expect(CAMERA_YARD[5]).toBe(34);
-    expect(GATE_Z - 2.7).toBeLessThan(CAMERA_YARD[5]);
-    // 카메라가 34m 에서 일주문 처마 높이로 올라가면 처마 상자에 막힘
-    expect(armClampT(0, 1.3, 28, 0, 8, 34, walls, 0.3)).toBeLessThan(1);
+  it('석탑은 카메라를 당기지 않고 (TODO 103), 개미를 가리면 흐려짐, 비켜 가면 그대로', () => {
+    expect(armClampT(PAGODA.x + 5, 1.3, PAGODA.z, PAGODA.x - 3, 3, PAGODA.z, walls, 0.3)).toBe(1);
+    const goal = new Float32Array(props.length / 6);
+    fadeTargets(PAGODA.x + 5, 1.3, PAGODA.z, PAGODA.x - 3, 3, PAGODA.z, props, 0.05, goal);
+    expect(goal.some((g) => g === 1)).toBe(true);
+    fadeTargets(PAGODA.x + 5, 1.3, PAGODA.z + 4, PAGODA.x - 3, 3, PAGODA.z + 4, props, 0.05, goal);
+    expect(goal.every((g) => g === 0)).toBe(true);
+  });
+
+  it('입장 자리 뒤 카메라는 일주문 밖까지 물러남 (TODO 108, 101 E 를 바꿈): 울타리는 문 밖 16 m 넘게, 처마 띠는 GATE_FADE 로 흐림', () => {
+    expect(CAMERA_BOUNDS[5]).toBeGreaterThan(GATE_Z + 16);
+    // 일주문 지붕 벽 상자는 GATE_FADE 안 (문 밑·문 밖 카메라일 때 통째로 흐려짐)
+    expect(armClampT(0, 1.3, SPAWN_Z / 100, 0, 8, GATE_Z + 1, walls, 0.3)).toBeLessThan(1);
+    expect(GATE_FADE[1] < 6.9 && GATE_FADE[4] > 10.2 && GATE_FADE[2] < GATE_Z - 2.7 && GATE_FADE[5] > GATE_Z + 2.7).toBe(true);
   });
 });
 

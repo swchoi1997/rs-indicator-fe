@@ -5,9 +5,21 @@
 import * as THREE from 'three';
 import { describe, it, expect } from './harness.ts';
 import {
+  ACTION_RESTART_U,
+  ACTION_S,
+  ANT_POSE_SIZE,
+  BOW_S,
   LIMB,
   LIMB_MAX,
+  actionDrop,
+  actionEnvelope,
+  actionLean,
+  actionProgress,
   antBodyGeometry,
+  bowEnvelope,
+  bowProgress,
+  bullHop,
+  restartAction,
   cheerAmount,
   patchAntShader,
   shadowSize,
@@ -67,7 +79,7 @@ describe('개미 셰이더 끼우기', () => {
     const time = { value: 0 };
     patchAntShader(shader, time);
     expect(shader.uniforms.uAntTime).toBe(time);
-    for (const s of ['attribute vec2 antPose', 'objectNormal = antHeadR', 'transformed = antPivot']) expect(shader.vertexShader).toContain(s);
+    for (const s of ['attribute vec4 antPose', 'float antEnv(', 'antLeanR * (transformed', 'objectNormal = antLeanR * (antHeadR', 'transformed = antPivot']) expect(shader.vertexShader).toContain(s);
     // 위치 조각은 법선 조각 뒤 (같은 main 안의 변수를 씀)
     expect(shader.vertexShader.indexOf('transformed = antPivot')).toBeGreaterThan(shader.vertexShader.indexOf('mat3 antR'));
   });
@@ -79,12 +91,12 @@ describe('개미 셰이더 끼우기', () => {
 
 describe('개미 움직임 값', () => {
   it('서 있으면 흔들기 0, 걸으면 sin(걸음)', () => {
-    const out = new Float32Array(4);
+    const out = new Float32Array(2 * ANT_POSE_SIZE);
     writeAntPose(out, 1, 1.2, 0, 0, 0.45, 0, 0.6);
-    expect(out[2]).toBe(0);
-    expect(out[3]).toBe(0);
+    expect(out[ANT_POSE_SIZE]).toBe(0);
+    expect(out[ANT_POSE_SIZE + 1]).toBe(0);
     writeAntPose(out, 1, Math.PI / 2, 1, 0, 0.45, 0, 0.6);
-    expect(out[2]).toBeCloseTo(1, 5);
+    expect(out[ANT_POSE_SIZE]).toBeCloseTo(1, 5);
   });
 
   it('영차: 처음·끝 0, 가운데 1로 버팀', () => {
@@ -94,10 +106,87 @@ describe('개미 움직임 값', () => {
   });
 
   it('점프 중엔 팔을 조금 듦, 그림자는 높을수록 작음', () => {
-    const out = new Float32Array(2);
+    const out = new Float32Array(ANT_POSE_SIZE);
     writeAntPose(out, 0, 0, 0, 0, 0.45, 0.3, 0.6);
     expect(out[1]).toBeCloseTo(0.45, 5);
     expect(shadowSize(0.8)).toBeLessThan(shadowSize(0));
     expect(shadowSize(-1)).toBe(shadowSize(0));
+  });
+});
+
+describe('롱·숏 동작 (TODO 101 F)', () => {
+  it('진행: 안 하면 0, 남은 시간에 따라 0→1', () => {
+    expect(actionProgress(0)).toBe(0);
+    expect(actionProgress(ACTION_S)).toBe(0);
+    expect(actionProgress(ACTION_S / 2)).toBeCloseTo(0.5, 5);
+  });
+
+  it('세기: 처음·끝 0, 가운데 1, 0~1 안', () => {
+    expect(actionEnvelope(0)).toBe(0);
+    expect(actionEnvelope(1)).toBe(0);
+    expect(actionEnvelope(0.4)).toBe(1);
+    for (let u = 0; u <= 1; u += 0.01) {
+      const e = actionEnvelope(u);
+      expect(e >= 0 && e <= 1).toBe(true);
+    }
+  });
+
+  it('antPose 에 롱·숏 진행이 들어감 (칸 4개, 다른 개미 칸은 그대로)', () => {
+    const out = new Float32Array(2 * ANT_POSE_SIZE).fill(9);
+    writeAntPose(out, 1, 0, 0, 0, 0.45, 0, 0.6, ACTION_S * 0.5, 0);
+    expect(out[ANT_POSE_SIZE + 2]).toBeCloseTo(0.5, 5);
+    expect(out[ANT_POSE_SIZE + 3]).toBe(0);
+    expect(out[0]).toBe(9);
+    writeAntPose(out, 1, 0, 0, 0, 0.45, 0, 0.6, 0, ACTION_S * 0.25);
+    expect(out[ANT_POSE_SIZE + 2]).toBe(0);
+    expect(out[ANT_POSE_SIZE + 3]).toBeCloseTo(0.75, 5);
+  });
+
+  it('다시 누르기: 쉬면 처음부터, 끝나 가면 올라가는 자리로 되감음 (세기 1), 막 시작했으면 그대로', () => {
+    expect(restartAction(0)).toBe(ACTION_S);
+    const rewound = restartAction(ACTION_S * 0.2);
+    expect(actionProgress(rewound)).toBeCloseTo(ACTION_RESTART_U, 5);
+    expect(actionEnvelope(actionProgress(rewound))).toBeCloseTo(1, 5);
+    const early = ACTION_S * (1 - ACTION_RESTART_U / 2);
+    expect(restartAction(early)).toBe(early);
+  });
+
+  it('황소: 깡충은 가운데에서 위로, 뒤로 살짝 젖힘. 곰: 앞으로 숙이고 내려앉음', () => {
+    expect(bullHop(0)).toBe(0);
+    expect(bullHop(0.37)).toBeGreaterThan(0.2);
+    expect(bullHop(1)).toBe(0);
+    expect(actionLean(0.4, 0)).toBeLessThan(0);
+    expect(actionLean(0, 0.4)).toBeGreaterThan(0.3);
+    expect(actionDrop(0.4)).toBeGreaterThan(0.1);
+    expect(actionDrop(0)).toBe(0);
+    expect(actionLean(0, 0)).toBe(0);
+  });
+});
+
+describe('절 동작 (TODO 109, 108배)', () => {
+  it('진행·세기: 1.2초, 숙인 채 잠깐 머묾, 끝나면 0', () => {
+    expect(BOW_S).toBe(1.2);
+    expect(bowProgress(0)).toBe(0);
+    expect(bowProgress(BOW_S)).toBe(0);
+    expect(bowProgress(BOW_S / 2)).toBeCloseTo(0.5, 6);
+    expect(bowEnvelope(0.5)).toBe(1);
+    expect(bowEnvelope(0)).toBe(0);
+    expect(bowEnvelope(1)).toBe(0);
+  });
+
+  it('pose 넷째 칸: 절이면 −진행, 숏이 함께면 숏이 먼저', () => {
+    const out = new Float32Array(ANT_POSE_SIZE);
+    writeAntPose(out, 0, 0, 0, 0, 1, 0, 1, 0, 0, BOW_S / 2);
+    expect(out[3]).toBeCloseTo(-0.5, 6);
+    writeAntPose(out, 0, 0, 0, 0, 1, 0, 1, 0, ACTION_S / 2, BOW_S / 2);
+    expect(out[3]).toBeCloseTo(0.5, 6);
+    writeAntPose(out, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0);
+    expect(out[3]).toBe(0);
+  });
+
+  it('절하면 곰(숏)보다 깊이 숙이고 내려앉음 (셔츠가 따라가는 값)', () => {
+    expect(actionLean(0, 0, 0.5)).toBeGreaterThan(actionLean(0, 0.5, 0));
+    expect(actionDrop(0, 0.5)).toBeGreaterThan(actionDrop(0.5, 0));
+    expect(actionLean(0, 0, 0)).toBe(0);
   });
 });

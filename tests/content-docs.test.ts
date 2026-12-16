@@ -64,7 +64,8 @@ describe('빌드 결과 본문 (TODO 061)', () => {
     expect(file('market/kospi.html')).toContain('<h1>코스피(KOSPI) 지수는?</h1>');
     expect(file('about.html')).toContain('<h1>사이트 소개</h1>');
     expect(file('guide.html')).toContain('<dt>볼린저밴드</dt>');
-    expect(file('index.html')).toContain('<h1>Indicator Tracker는?</h1>');
+    expect(file('index.html')).toContain('<h1>Indicator Tracker(지표추적자)는?</h1>');
+    expect(file('about.html')).toContain('<p>Indicator Tracker(지표추적자)는 ');
   });
   it('개인정보 처리방침은 본문을 넣지 않음, sitemap 에 소개·가이드', () => {
     expect(file('privacy.html')).toContain('<div id="root"></div>');

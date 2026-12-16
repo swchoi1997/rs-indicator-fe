@@ -1,10 +1,13 @@
 // 개인정보 처리방침 (TODO 035): /privacy 주소에서 main.tsx 가 그림. 광고(AdSense) 신청과 방문자 안내에 필요
-// 내용은 실제 동작 기준: 방문 통계(utils/analytics.ts → /analytics/ping), 브라우저 저장소, Google 광고 쿠키, TradingView 위젯
+// 내용은 실제 동작 기준: 방문 통계(utils/analytics.ts → /analytics/ping), 브라우저 저장소, 광고 쿠키, TradingView 위젯
 // 문의처는 코드에 넣지 않고 VITE_CONTACT_EMAIL 로 받음 (없으면 문의처 줄을 숨김)
 import React from 'react';
 import { ChevronLeft } from 'lucide-react';
+import { adConfig } from './ads/adConfig';
 
-const EFFECTIVE_DATE = '2026년 11월 29일';
+// 광고 설명은 지금 쓰는 광고사에 맞춤 (TODO 112)
+const AD_PROVIDER = adConfig(import.meta.env).provider;
+const EFFECTIVE_DATE = AD_PROVIDER === 'adfit' ? '2026년 12월 16일' : '2026년 11월 29일';
 const EMAIL_RE = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/;
 const contactEmail = (import.meta.env.VITE_CONTACT_EMAIL ?? '').trim();
 const CONTACT = EMAIL_RE.test(contactEmail) ? contactEmail : null;
@@ -58,24 +61,39 @@ export const PrivacyPolicy: React.FC = () => (
         </p>
       </Section>
 
-      <Section title="3. 광고와 쿠키 (Google AdSense)">
-        <p>
-          사이트는 Google AdSense 광고를 보여 줍니다. Google을 포함한 제3자 광고 사업자는 쿠키를 사용해, 이용자가 이 사이트나 다른 사이트를
-          방문한 기록을 바탕으로 광고를 보여 줄 수 있습니다.
-        </p>
-        <ul className="list-disc pl-5 space-y-1">
-          <li>
-            Google이 광고에 정보를 쓰는 방법:{' '}
-            <ExtLink href="https://policies.google.com/technologies/ads">policies.google.com/technologies/ads</ExtLink>
-          </li>
-          <li>
-            맞춤 광고 끄기: <ExtLink href="https://adssettings.google.com">Google 광고 설정</ExtLink>
-          </li>
-          <li>
-            다른 광고 사업자의 맞춤 광고 끄기: <ExtLink href="https://www.aboutads.info/choices">www.aboutads.info/choices</ExtLink>
-          </li>
-        </ul>
-      </Section>
+      {AD_PROVIDER === 'adfit' ? (
+        <Section title="3. 광고와 쿠키 (카카오 애드핏)">
+          <p>
+            사이트는 카카오 애드핏(Kakao AdFit) 광고를 보여 줍니다. 광고를 보여 주는 과정에서 카카오와 광고 사업자가 쿠키나 브라우저 저장소 같은 기술로
+            방문·광고 이용 기록을 수집해 광고에 쓸 수 있습니다.
+          </p>
+          <ul className="list-disc pl-5 space-y-1">
+            <li>
+              카카오가 정보를 다루는 방법: <ExtLink href="https://www.kakao.com/policy/privacy">카카오 개인정보 처리방침</ExtLink>
+            </li>
+            <li>쿠키 저장은 브라우저 설정에서 막거나 지울 수 있습니다.</li>
+          </ul>
+        </Section>
+      ) : (
+        <Section title="3. 광고와 쿠키 (Google AdSense)">
+          <p>
+            사이트는 Google AdSense 광고를 보여 줍니다. Google을 포함한 제3자 광고 사업자는 쿠키를 사용해, 이용자가 이 사이트나 다른 사이트를
+            방문한 기록을 바탕으로 광고를 보여 줄 수 있습니다.
+          </p>
+          <ul className="list-disc pl-5 space-y-1">
+            <li>
+              Google이 광고에 정보를 쓰는 방법:{' '}
+              <ExtLink href="https://policies.google.com/technologies/ads">policies.google.com/technologies/ads</ExtLink>
+            </li>
+            <li>
+              맞춤 광고 끄기: <ExtLink href="https://adssettings.google.com">Google 광고 설정</ExtLink>
+            </li>
+            <li>
+              다른 광고 사업자의 맞춤 광고 끄기: <ExtLink href="https://www.aboutads.info/choices">www.aboutads.info/choices</ExtLink>
+            </li>
+          </ul>
+        </Section>
+      )}
 
       <Section title="4. 외부 차트 서비스">
         <p>

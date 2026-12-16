@@ -45,8 +45,18 @@ import '../tests/temple-chart-texture.test.ts';
 import '../tests/temple-camera.test.ts';
 import '../tests/temple-yard.test.ts';
 import '../tests/temple-decor.test.ts';
+import '../tests/temple-decor-us.test.ts';
 import '../tests/temple-fireworks.test.ts';
 import '../tests/temple-ant.test.ts';
+import '../tests/temple-action-fx.test.ts';
+import '../tests/temple-world.test.ts';
+import '../tests/temple-indicators.test.ts';
+import '../tests/temple-batches.test.ts';
+import '../tests/temple-sign-prices.test.ts';
+import '../tests/temple-notice-board.test.ts';
+import '../tests/temple-fire-ice.test.ts';
+import '../tests/temple-festival.test.ts';
+import '../tests/section-tabs.test.ts';
 
 const args = process.argv.slice(2);
 const jsonOutput = args.includes('--json');

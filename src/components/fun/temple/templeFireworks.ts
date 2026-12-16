@@ -2,7 +2,7 @@
 // 발사체가 반짝이는 꼬리를 끌며 솟아 꼭대기에서 터지고, 불티는 꼬리(머리 + 잔상 3점)를 남긴다.
 // 불꽃 종류: 둥근(peony)·국화(chrysanthemum)·버드나무(willow, 금색으로 축 처짐)·고리(ring)·갈라짐(crossette)·반짝이(crackle).
 // 터지는 순간 가운데가 번쩍이고 (장면 빛도 잠깐 밝게: flash 값을 장면이 읽음), 낮에는 옅은 회색 연기가 남았다 흩어진다.
-// 가벼움 규칙: 점 4096개(불티 자리 1024개 × 머리+잔상 3) + 번쩍임·연기 64개를 처음에 한 번만 만들어 돌려 쓴다.
+// 가벼움 규칙: 점 10240개(불티 자리 2560개 × 머리+잔상 3) + 번쩍임·연기 144개를 처음에 한 번만 만들어 돌려 쓴다.
 // 그리기 루프에서 할당 없음, 쉴 때는 아무것도 그리지 않음, 터지는 동안 그리기 2번 (불티 1 + 번쩍임·연기 1).
 // 느린 기기(픽셀 비율을 이미 낮춘 경우)는 setLite(true) 로 불티 수를 절반으로.
 import * as THREE from 'three';
@@ -36,8 +36,8 @@ export interface FireworkShot {
   zn: number;
   /** 크기 배율 (퍼지는 속도·점 크기·번쩍임) */
   scale: number;
-  /** 가로 자리 −1..1 (3단계는 ±1.3 까지 두 화면을 가로질러, null = 아무 데나) */
-  xn: number | null;
+  /** 가로 자리 −1..1 (3단계는 ±1.3 까지 두 화면을 가로질러) */
+  xn: number;
 }
 
 interface ShellSpec {
@@ -76,29 +76,41 @@ export function tierOf(tier: number): 0 | 1 | 2 | 3 {
   return tier >= 3 ? 3 : tier === 2 ? 2 : tier === 1 ? 1 : 0;
 }
 
+/** 108배를 마친 개미 위 작은 축포 (TODO 109): 2발 (둥근 + 국화) */
+export function bowScript(rand: () => number = Math.random): FireworkShot[] {
+  return [
+    { at: 0, shell: 'peony', zn: rand() * 2 - 1, scale: 1, xn: -0.55 + rand() * 0.3 },
+    { at: 0.45, shell: 'chrysanthemum', zn: rand() * 2 - 1, scale: 1, xn: 0.25 + rand() * 0.3 },
+  ];
+}
+
 /**
- * 단계별 축포 순서표.
- * 1 = 2발 (둥근 + 국화), 2 = 약 1.5초에 5발 (고리·반짝이·갈라짐 섞음),
- * 3 = 약 5초에 18발: 10발 + 피날레 5발 동시 + 금빛 버드나무 커튼 3발
+ * 단계별 축포 순서표 (TODO 116: 단계마다 확실히 커짐).
+ * 1 = "2단계!" 3초에 8발 (1.5배), 2 = "3단계!" 6초에 20발 (2배, 마지막 6발 동시),
+ * 3 = "3단계 달성!" 10초에 36발 (2.3배): 24발 + 피날레 7발 동시 + 금빛 버드나무 커튼 5발
  */
 export function tierScript(tier: 1 | 2 | 3, rand: () => number = Math.random): FireworkShot[] {
   const shots: FireworkShot[] = [];
-  const add = (at: number, shell: ShellKind, zn: number, scale: number, xn: number | null) => shots.push({ at, shell, zn, scale, xn });
+  const add = (at: number, shell: ShellKind, zn: number, scale: number, xn: number) => shots.push({ at, shell, zn, scale, xn });
+  // 차례로 쏘는 n발: 좌우·앞뒤를 번갈아, 가로 ±wide 안에 고르지 않게
+  const barrage = (n: number, every: number, kinds: ShellKind[], scale: number, wide: number) => {
+    for (let i = 0; i < n; i++) {
+      const side = i % 2 === 1 ? 1 : -1;
+      add(i * every + rand() * every * 0.25, kinds[i % kinds.length], (i % 4 < 2 ? 1 : -1) * (0.3 + rand() * 0.7), scale, side * (0.1 + rand() * 0.9) * wide);
+    }
+  };
+  const salvo = (at: number, kinds: ShellKind[], scale: number, wide: number) =>
+    kinds.forEach((k, i) => add(at, k, i % 2 === 0 ? -0.8 : 0.8, scale, -wide + (2 * wide * i) / (kinds.length - 1)));
   if (tier === 1) {
-    add(0, 'peony', rand() * 2 - 1, 1, -0.55 + rand() * 0.3);
-    add(0.45, 'chrysanthemum', rand() * 2 - 1, 1, 0.25 + rand() * 0.3);
+    barrage(8, 0.4, ['peony', 'chrysanthemum', 'ring', 'peony', 'crackle', 'chrysanthemum', 'crossette', 'peony'], 1.5, 0.9);
   } else if (tier === 2) {
-    const kinds: ShellKind[] = ['peony', 'ring', 'chrysanthemum', 'crackle', 'crossette'];
-    kinds.forEach((k, i) => add(i * 0.36 + rand() * 0.06, k, rand() * 2 - 1, 1.1, (i % 2 === 1 ? 1 : -1) * (0.15 + rand() * 0.75)));
+    barrage(14, 0.34, ['peony', 'ring', 'chrysanthemum', 'crackle', 'willow', 'crossette', 'peony'], 1.9, 1.1);
+    salvo(5.4, ['chrysanthemum', 'peony', 'crossette', 'ring', 'peony', 'chrysanthemum'], 2, 1.1);
   } else {
-    // 두 화면을 가로질러 넓게 (±1.3), 앞뒤 깊이를 번갈아 엇갈림
-    const kinds: ShellKind[] = ['peony', 'chrysanthemum', 'ring', 'crossette', 'crackle', 'willow', 'chrysanthemum', 'peony', 'ring', 'crackle'];
-    kinds.forEach((k, i) => add(i * 0.38 + rand() * 0.1, k, (i % 2 === 1 ? 1 : -1) * (0.4 + rand() * 0.6), 1.2, (rand() * 2 - 1) * 1.3));
-    // 피날레: 5발 동시 (가로로 고르게, 앞뒤 엇갈림)
-    const finale: ShellKind[] = ['peony', 'chrysanthemum', 'ring', 'crossette', 'crackle'];
-    finale.forEach((k, i) => add(4.0, k, i % 2 === 0 ? -0.8 : 0.8, 1.3, -1.2 + i * 0.6));
+    barrage(24, 0.32, ['peony', 'chrysanthemum', 'ring', 'crossette', 'crackle', 'willow', 'chrysanthemum', 'peony'], 2.1, 1.3);
+    salvo(8.3, ['peony', 'chrysanthemum', 'ring', 'crossette', 'crackle', 'chrysanthemum', 'peony'], 2.3, 1.3);
     // 금빛 버드나무 커튼: 화면 앞을 가로로 덮으며 천천히 늘어짐
-    [-0.75, 0, 0.75].forEach((xn, i) => add(4.55 + i * 0.12, 'willow', -0.3, 1.35, xn));
+    [-1.1, -0.55, 0, 0.55, 1.1].forEach((xn, i) => add(9.2 + i * 0.12, 'willow', -0.3, 2.3, xn));
   }
   return shots;
 }
@@ -120,15 +132,15 @@ const SMOKE_NIGHT = 0xb8bcc8;
 /** 머리 + 잔상 3점 (같은 점 묶음, 그리기 추가 없음) */
 export const TRAIL = 4;
 /** 불티 자리 수 (앞쪽 ROCKET_MAX 자리는 발사체 몫) */
-export const SPARK_SLOTS = 1024;
+export const SPARK_SLOTS = 2560;
 /** 불티 점 버퍼 크기 (머리 + 잔상): 넘치면 가장 오래된 자리부터 다시 씀 */
 export const FIREWORK_POOL = SPARK_SLOTS * TRAIL;
 /** 번쩍임·연기 점 수 */
-export const FX_POOL = 64;
+export const FX_POOL = 144;
 /** 한꺼번에 나는 발사체 수 상한 */
 export const ROCKET_MAX = 24;
-/** 기다리는 발 수 상한 (3단계 18발 × 여러 번) */
-const QUEUE_MAX = 64;
+/** 기다리는 발 수 상한 (3단계 36발 × 여러 번) */
+const QUEUE_MAX = 128;
 
 const K_SPARK = 0;
 const K_EMBER = 1; // 발사체 꼬리 불똥
@@ -147,6 +159,8 @@ const ROCKET_FOLLOW = 24;
 const ROCKET_SIZE = 0.5;
 const EMBER_RATE = 70; // 발사체 꼬리 불똥 (개/초)
 const FLASH_S = 0.3;
+const FLASH_SCALE_MAX = 1.35; // 번쩍임은 이 배율까지만 커짐 (불꽃은 더 커져도)
+const FLASH_GAP_S = 0.34; // 장면 전체 번쩍임 사이 (초)
 const FLASH_SIZE = 16; // m (배율 1): 크게 번지는 빛
 const FLASH_CORE_S = 0.14;
 const FLASH_CORE_SIZE = 5.5; // m: 가운데 하얀 섬광
@@ -277,11 +291,12 @@ export class TempleFireworks {
   private qZ = new Float32Array(QUEUE_MAX);
   private qTier = new Uint8Array(QUEUE_MAX);
   private qScale = new Float32Array(QUEUE_MAX);
-  private qX = new Float32Array(QUEUE_MAX); // NaN = 아무 데나
+  private qX = new Float32Array(QUEUE_MAX);
   private qn = 0;
 
   private clock = 0;
   private flashV = 0;
+  private flashWait = 0;
   private night = true;
   private lite = false;
   /** 첫 프레임에 셰이더를 미리 만들어 두려고 잠깐 보이게 (그릴 점 0개) */
@@ -346,18 +361,26 @@ export class TempleFireworks {
     return this.flashV;
   }
 
-  /** 축포 예약. tier 1 = 2발, 2 = 5발, 3 = 약 5초에 18발 (피날레 포함) */
+  /** 108배를 마친 축포 예약 (2발) */
+  celebrateBow() {
+    this.enqueue(bowScript(this.rand), 1);
+  }
+
+  /** 단계 축포 예약. tier 1 = 8발, 2 = 20발, 3 = 36발 (순서표는 tierScript) */
   celebrate(tier: number) {
     const t = tierOf(tier);
-    if (t === 0) return;
-    for (const s of tierScript(t, this.rand)) {
+    if (t !== 0) this.enqueue(tierScript(t, this.rand), t);
+  }
+
+  private enqueue(shots: FireworkShot[], t: 1 | 2 | 3) {
+    for (const s of shots) {
       if (this.qn >= QUEUE_MAX) break;
       this.qAt[this.qn] = this.clock + s.at;
       this.qShell[this.qn] = SHELL_KINDS.indexOf(s.shell);
       this.qZ[this.qn] = s.zn;
       this.qTier[this.qn] = t;
       this.qScale[this.qn] = s.scale;
-      this.qX[this.qn] = s.xn === null ? NaN : s.xn;
+      this.qX[this.qn] = s.xn;
       this.qn += 1;
     }
     this.warm = 0;
@@ -393,6 +416,7 @@ export class TempleFireworks {
     this.stepSparks(dt);
     this.stepFx(dt);
     this.flashV *= Math.exp(-7 * dt);
+    this.flashWait = Math.max(0, this.flashWait - dt);
 
     const n = this.hi * TRAIL;
     this.geo.setDrawRange(0, n);
@@ -439,11 +463,11 @@ export class TempleFireworks {
 
   private launch(q: number) {
     const box = this.area;
-    const xn = Number.isNaN(this.qX[q]) ? this.rand() * 2 - 1 : this.qX[q];
+    const xn = this.qX[q];
     const scale = this.qScale[q];
     const shell = this.qShell[q];
     const tx = box.x + xn * box.spreadX;
-    const ty = box.y + (this.rand() * 2 - 1) * box.spreadY + (scale - 1) * 1.5;
+    const ty = box.y + (this.rand() * 2 - 1) * box.spreadY + (scale - 1) * 0.5; // 클수록 조금 높이 (화면 위로 잘리지 않을 만큼)
     const tz = box.z + this.qZ[q] * box.spreadZ;
     const colors = TIER_COLORS[(this.qTier[q] as 1 | 2 | 3) || 1];
     const c1 = colors[Math.floor(this.rand() * colors.length)];
@@ -624,10 +648,15 @@ export class TempleFireworks {
     }
     // 번쩍임 + 장면 빛
     // 번쩍임: 불꽃 색으로 크게 번지는 빛 + 가운데 하얀 섬광, 장면 빛도 밝게
+    const glow = Math.min(scale, FLASH_SCALE_MAX);
     this.tmp.setHex(c1).lerp(WHITE_C, 0.45);
-    this.spawnFxC(FX_FLASH, x, y, z, 0, 0, 0, FLASH_S, FLASH_SIZE * scale * 0.7, FLASH_SIZE * scale * 1.1);
-    this.spawnFx(FX_FLASH, x, y, z, 0, 0, 0, FLASH_CORE_S, FLASH_CORE_SIZE * scale, FLASH_CORE_SIZE * scale * 1.3, WHITE);
-    this.flashV = Math.min(1, this.flashV + 0.75 * scale);
+    this.spawnFxC(FX_FLASH, x, y, z, 0, 0, 0, FLASH_S, FLASH_SIZE * glow * 0.7, FLASH_SIZE * glow * 1.1);
+    this.spawnFx(FX_FLASH, x, y, z, 0, 0, 0, FLASH_CORE_S, FLASH_CORE_SIZE * glow, FLASH_CORE_SIZE * glow * 1.3, WHITE);
+    // 장면 전체 번쩍임: 큰 불꽃이어도 예전 세기까지만, 1초에 3번을 넘지 않게 (TODO 116)
+    if (this.flashWait <= 0) {
+      this.flashV = Math.min(1, this.flashV + 0.75 * glow);
+      this.flashWait = FLASH_GAP_S;
+    }
     // 연기 (낮에 잘 보임, 밤에는 불빛 받은 옅은 안개)
     const puffs = this.lite ? 1 : 2;
     for (let i = 0; i < puffs; i++) {

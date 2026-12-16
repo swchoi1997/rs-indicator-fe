@@ -290,7 +290,7 @@ export const PolicyRatesView: React.FC<PolicyRatesViewProps> = ({
       </div>
 
       {/* 멀티라인 계단식 차트 */}
-      <div className="h-[320px] sm:h-[540px] lg:h-[580px] xl:h-[620px]">
+      <div className="h-[288px] sm:h-[540px] lg:h-[580px] xl:h-[620px]">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart
             data={timeline}
