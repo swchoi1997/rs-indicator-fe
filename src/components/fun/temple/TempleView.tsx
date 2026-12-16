@@ -1354,7 +1354,10 @@ const TempleView: React.FC<Props> = ({ theme, onNavigate }) => {
       <TempleChartScreens theme={theme} variant="us" onScreen={onScreenUs} onBoard={onBoardUs} />
       {!full && (
         <p className="text-xs text-muted">
-          {entry.nick} 님으로 입장 · 채팅은 같은 관 사람에게만 보이고, 채팅을 포함해 아무것도 저장되지 않아요. 10분 동안 움직이거나 외치거나 채팅하지 않으면 자동으로 나가요.
+          {entry.nick} 님으로 입장 ·{' '}
+          {chatVisible
+            ? '채팅은 같은 관 사람에게만 보이고, 채팅을 포함해 아무것도 저장되지 않아요. 10분 동안 움직이거나 외치거나 채팅하지 않으면 자동으로 나가요.'
+            : '아무것도 저장되지 않아요. 10분 동안 움직이거나 외치지 않으면 자동으로 나가요.'}
         </p>
       )}
     </div>
