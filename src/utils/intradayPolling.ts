@@ -11,6 +11,15 @@ export const isDomesticLiveHours = (now: Dayjs): boolean => {
   return minutes >= 8 * 60 && minutes <= 20 * 60 + 10;
 };
 
+// 미국 지수(나스닥·S&P500) 장중 수집 시간대 (TODO 096): 배치 sync_nasdaq·sync_snp500 이 월~토 22:00~06:59 (한국 시각) 10분 간격.
+// 마지막 수집(06:51) 반영 여유를 두고 07:05 까지
+export const isUsLiveHours = (now: Dayjs): boolean => {
+  const day = now.day();
+  if (day === 0) return false;
+  const minutes = now.hour() * 60 + now.minute();
+  return minutes >= 22 * 60 || minutes <= 7 * 60 + 5;
+};
+
 // 평일 08:00~20:10 사이에 오늘(dt) 데이터를 보고 있을 때만 자동 갱신
 export const isLivePollingWindow = (now: Dayjs, dt: string | undefined): boolean => {
   if (!dt || dt !== now.format('YYYYMMDD')) return false;

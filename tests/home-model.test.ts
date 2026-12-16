@@ -178,10 +178,12 @@ describe('첫 페이지 주식 기도원 카드 (TODO 081)', () => {
     expect(isTempleMenuActive(tree(true, null))).toBe(false);
     expect(isTempleMenuActive([])).toBe(false);
   });
-  it('인원 줄: 코스피+코스닥, 꺼져 있거나 값이 없으면 null', () => {
-    expect(templeCountText({ KOSPI: 4, KOSDAQ: 3, enabled: true })).toBe('지금 7명 기도 중');
-    expect(templeCountText({ KOSPI: 0, KOSDAQ: 0, enabled: true })).toBe('지금 0명 기도 중');
-    expect(templeCountText({ KOSPI: 4, KOSDAQ: 3, enabled: false })).toBe(null);
+  it('인원 줄 (TODO 101 세계 하나): 전체 인원, 2관이 열리면 표시, 꺼져 있거나 없으면 null', () => {
+    expect(templeCountText({ total: 7, instances: 1, enabled: true })).toBe('지금 7명 기도 중');
+    expect(templeCountText({ total: 0, instances: 0, enabled: true })).toBe('지금 0명 기도 중');
+    expect(templeCountText({ total: 130, instances: 2, enabled: true })).toBe('지금 130명 기도 중 · 2관 운영 중');
+    expect(templeCountText({ total: 7, instances: 1, enabled: false })).toBe(null);
     expect(templeCountText(null)).toBe(null);
   });
+
 });

@@ -7,6 +7,7 @@ import type {
   MacroIndicatorItem,
   TrackedStock,
   UsStockSearchResult,
+  UsQuote,
   StockCandle,
   StockDailyTrend,
   PolicyRatesResponse,
@@ -158,6 +159,12 @@ export const getTrackedStocks = async (): Promise<TrackedStock[]> => {
 /** 미국 종목 찾기 (NASDAQ·NYSE·AMEX, 티커·영문 이름). 수집 대상이 아니어도 TradingView 차트로 보여 줌 (TODO 027) */
 export const searchUsStocks = async (q: string, signal?: AbortSignal, limit = 8): Promise<UsStockSearchResult> => {
   const { data } = await api.get<UsStockSearchResult>('/stocks/search', { params: { q, limit }, signal });
+  return data;
+};
+
+/** 미국 종목 현재가 (TODO 104, 최대 40개). 목록에 없거나 아직 값이 없는 종목은 빠짐 */
+export const getUsQuotes = async (symbols: string[], signal?: AbortSignal): Promise<UsQuote[]> => {
+  const { data } = await api.get<UsQuote[]>('/stocks/us-quotes', { params: { symbols: symbols.join(',') }, signal });
   return data;
 };
 
@@ -716,7 +723,13 @@ export const adminSetTempleFeature = async (isEnabled: boolean): Promise<FunFeat
   return data;
 };
 
-// 주식 기도원 사원별 인원 (TODO 066). 실시간 서버(Rust)의 절대 주소라 baseURL 을 쓰지 않음
+// 기도원 채팅 켜기/끄기 (TODO 093). 메뉴는 그대로. 실시간 서버가 30초 안에 채팅을 막고 화면에 '꺼짐'을 알림
+export const adminSetTempleChatFeature = async (isEnabled: boolean): Promise<FunFeatureFlag> => {
+  const { data } = await api.put<FunFeatureFlag>('/admin/fun/features/TEMPLE_CHAT', { is_enabled: isEnabled }, adminConfig());
+  return data;
+};
+
+// 주식 기도원 인원 (TODO 066, 101 세계 하나: total·waiting·instances·zones). 실시간 서버(Rust)의 절대 주소라 baseURL 을 쓰지 않음
 export const getTempleStatus = async (url: string, signal?: AbortSignal): Promise<TempleStatus> => {
   const { data } = await api.get<TempleStatus>(url, { signal, timeout: 5000 });
   return data;

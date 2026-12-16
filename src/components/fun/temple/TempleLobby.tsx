@@ -1,19 +1,31 @@
-// 주식 기도원 입장 전 화면 (TODO 066): 사원 고르기(실시간 인원), 닉네임, 셔츠 그리기 (64×64 픽셀)
+// 주식 기도원 입장 전 화면 (TODO 066): 실시간 인원, 닉네임, 셔츠 그리기 (64×64 픽셀)
+// 세계 하나 (TODO 101): 사원 고르기 없이 '기도원 입장' 버튼 하나. 시간 제한 없음 (096 여는 시간은 없앰).
+// 팻말 (TODO 096, 101 부터 누구나): '팻말 (선택)'. 이 브라우저에 마지막 팻말만 기억
 import React, { useEffect, useRef, useState } from 'react';
 import { Brush, Eraser, LogIn, RotateCcw, Trash2, Users } from 'lucide-react';
 import { getTempleStatus } from '../../../api/client';
 import type { TempleStatus } from '../../../api/types';
-import { NICK_MAX_CHARS, SHIRT_SIZE, TEMPLE_ROOMS, HALL_CAP, MAX_HALLS, shirtSizeOk, waitingText, validateNick, type TempleRoom } from './templeModel';
+import { TempleSignPicker, readStoredSign, writeStoredSign } from './TempleSignPicker';
+import { templeCountText } from '../../home/homeModel';
+import {
+  NICK_MAX_CHARS,
+  SHIRT_SIZE,
+  HALL_CAP,
+  MAX_HALLS,
+  shirtSizeOk,
+  waitingText,
+  validateNick,
+} from './templeModel';
 
 export interface LobbyResult {
-  room: TempleRoom;
   nick: string;
   shirt: string; // base64 PNG (data: 접두어 없음)
+  /** 팻말 'NASDAQ:AAPL' (없음 = null) */
+  sign: string | null;
 }
 
 interface Props {
   statusUrl: string;
-  initialRoom: TempleRoom;
   onEnter: (r: LobbyResult) => void;
 }
 
@@ -200,15 +212,15 @@ const ShirtEditor: React.FC<{ canvasRef: React.RefObject<HTMLCanvasElement | nul
   );
 };
 
-export const TempleLobby: React.FC<Props> = ({ statusUrl, initialRoom, onEnter }) => {
-  const [room, setRoom] = useState<TempleRoom>(initialRoom);
+export const TempleLobby: React.FC<Props> = ({ statusUrl, onEnter }) => {
   const [nick, setNick] = useState(() => readLocal(NICK_KEY) ?? '');
   const [nickError, setNickError] = useState<string | null>(null);
   const [status, setStatus] = useState<TempleStatus | null>(null);
   const [statusError, setStatusError] = useState(false);
+  const [sign, setSign] = useState<string | null>(readStoredSign);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
-  // 사원별 인원: 10초마다
+  // 인원: 10초마다
   useEffect(() => {
     const ctrl = new AbortController();
     let timer: ReturnType<typeof setTimeout> | null = null;
@@ -250,16 +262,20 @@ export const TempleLobby: React.FC<Props> = ({ statusUrl, initialRoom, onEnter }
     setNickError(null);
     writeLocal(NICK_KEY, ok);
     writeLocal(SHIRT_KEY, shirt);
-    onEnter({ room, nick: ok, shirt });
+    onEnter({ nick: ok, shirt, sign });
   };
 
   const disabled = status?.enabled === false;
+  const countLine = templeCountText(status);
+  const waiting = status && !disabled ? waitingText(status.waiting) : null;
 
   return (
     <div className="w-full max-w-5xl mx-auto space-y-4">
       <header className="space-y-1">
         <h1 className="font-display text-xl sm:text-2xl font-semibold tracking-tight">주식 기도원</h1>
-        <p className="text-sm text-muted">코스피·코스닥 일봉 제단 앞에 모여 다 함께 &ldquo;영! 차!&rdquo;를 외쳐 보세요. 롱·숏으로 내 생각도 표시할 수 있어요.</p>
+        <p className="text-sm text-muted">
+          큰 사원 하나에 모여 다 함께 &ldquo;영! 차!&rdquo;를 외쳐 보세요. 국내관(코스피·코스닥)과 미국관(나스닥·S&amp;P500), 지표가 걸린 회랑을 걸어 다니고, 롱·숏으로 내 생각도 표시할 수 있어요.
+        </p>
       </header>
 
       {disabled && (
@@ -267,34 +283,16 @@ export const TempleLobby: React.FC<Props> = ({ statusUrl, initialRoom, onEnter }
       )}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] items-start">
-        <section className="bg-surface border border-hairline rounded-panel p-4 space-y-4" aria-label="사원 고르기">
-          <div className="space-y-2">
-            <span className="text-xs font-medium text-muted">어느 사원</span>
-            <div className="grid grid-cols-2 gap-2">
-              {TEMPLE_ROOMS.map((t) => {
-                const on = t.room === room;
-                const n = status ? status[t.room] : null;
-                const waiting = status ? waitingText(status[t.room === 'KOSPI' ? 'KOSPI_waiting' : 'KOSDAQ_waiting']) : null;
-                return (
-                  <button
-                    key={t.room}
-                    type="button"
-                    onClick={() => setRoom(t.room)}
-                    aria-pressed={on}
-                    className={`min-h-20 px-3 py-3 rounded-md border text-left cursor-pointer ${on ? 'border-ink bg-surface-soft' : 'border-hairline hover:border-ink'}`}
-                  >
-                    <span className="block text-sm font-semibold text-ink">{t.label}</span>
-                    <span className="block text-[11px] text-muted">{t.desc}</span>
-                    <span className="mt-1.5 inline-flex items-center gap-1 text-xs text-ink num">
-                      <Users className="w-3.5 h-3.5" />
-                      {n === null ? (statusError ? '인원 확인 불가' : '…') : `${n}명 기도 중`}
-                      {waiting && <span className="text-muted">· {waiting}</span>}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-            <p className="text-[11px] text-subtle">한 관에 {HALL_CAP}명까지, 사원마다 {MAX_HALLS}관. 모두 차면 줄을 서서 기다려요.</p>
+        <section className="bg-surface border border-hairline rounded-panel p-4 space-y-4" aria-label="입장">
+          <div className="space-y-1.5">
+            <p className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm font-medium text-ink num" data-temple-lobby-count={status ? status.total : ''}>
+              <Users className="w-4 h-4" aria-hidden="true" />
+              {disabled ? '쉬는 중' : countLine ?? (statusError ? '인원 확인 불가' : '인원 확인 중…')}
+              {waiting && <span className="text-muted font-normal">· {waiting}</span>}
+            </p>
+            <p className="text-[11px] text-subtle">
+              24시간 열려 있어요. 한 관에 {HALL_CAP}명까지, 1관이 차면 2관이 열려요 (최대 {MAX_HALLS}관). 모두 차면 줄을 서서 기다려요.
+            </p>
           </div>
 
           <label className="block space-y-1.5">
@@ -319,6 +317,21 @@ export const TempleLobby: React.FC<Props> = ({ statusUrl, initialRoom, onEnter }
             <p role="alert" className="text-sm text-red-600 dark:text-red-400">{nickError}</p>
           )}
 
+          <div className="space-y-1.5" role="group" aria-label="팻말 (선택)" data-temple-lobby-sign>
+            <span className="text-xs font-medium text-muted">팻말 (선택) · 개미 머리 위에 종목 팻말을 들어요</span>
+            <TempleSignPicker
+              value={sign}
+              onPick={(s) => {
+                setSign(s);
+                writeStoredSign(s);
+              }}
+              onRemove={() => {
+                setSign(null);
+                writeStoredSign(null);
+              }}
+            />
+          </div>
+
           <button
             type="button"
             onClick={enter}
@@ -326,9 +339,9 @@ export const TempleLobby: React.FC<Props> = ({ statusUrl, initialRoom, onEnter }
             className="w-full h-12 inline-flex items-center justify-center gap-2 rounded-pill bg-(--color-notion-blue) hover:bg-(--color-notion-blue-active) text-white text-sm font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <LogIn className="w-4 h-4" />
-            {TEMPLE_ROOMS.find((t) => t.room === room)?.label} 입장
+            기도원 입장
           </button>
-          <p className="text-[11px] text-subtle">채팅은 영·차·롱·숏 네 가지뿐이에요. 투자 권유가 아닌 놀이 공간입니다.</p>
+          <p className="text-[11px] text-subtle">채팅은 같은 관 사람들과만 하고, 어디에도 저장되지 않아요. 투자 권유가 아닌 놀이 공간입니다.</p>
         </section>
 
         <section className="@container bg-surface border border-hairline rounded-panel p-4 space-y-3 min-w-0" aria-label="셔츠 그리기">

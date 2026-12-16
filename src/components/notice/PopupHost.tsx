@@ -5,7 +5,13 @@ import dayjs from 'dayjs';
 import { funGetToday, getActiveNotice } from '../../api/client';
 import type { ActiveNotice, VoteToday } from '../../api/types';
 import { NoticePopup } from './NoticePopup';
-import { readNoticeMemory, rememberClosedToday, rememberHiddenForever, shouldShowNotice } from './noticeStorage';
+import {
+  readNoticeMemory,
+  rememberClosedToday,
+  rememberHiddenForever,
+  rememberSeenSession,
+  shouldShowNotice,
+} from './noticeStorage';
 import { LinkDevicePopup, VotePopup } from '../fun/VotePopups';
 import { readPlayerKey } from '../fun/playerKey';
 import { VOTE_POPUP_SHOWN_KEY, readLinkToken, shouldShowVotePopup } from '../fun/voteModel';
@@ -40,7 +46,10 @@ export const PopupHost: React.FC = () => {
     const { signal } = controller;
     getActiveNotice(signal)
       .then((n) => {
-        if (!signal.aborted && shouldShowNotice(n, readNoticeMemory(), todayIso())) setNotice(n);
+        if (signal.aborted || !n || !shouldShowNotice(n, readNoticeMemory(), todayIso())) return;
+        // 이 방문(탭)에서는 한 번만 (TODO 092): 새로고침·링크 이동으로 다시 열려도 안 뜸
+        rememberSeenSession(n);
+        setNotice(n);
       })
       .catch((err: unknown) => {
         if (!signal.aborted) console.error('공지를 불러오지 못했습니다:', err);
@@ -69,6 +78,11 @@ export const PopupHost: React.FC = () => {
         }}
         onHideForever={() => {
           rememberHiddenForever(notice);
+          setNotice(null);
+        }}
+        onLinkClick={() => {
+          // 링크를 누르면 '닫기'로 침 (그날은 다시 안 뜸). 링크 이동은 그대로 진행
+          rememberClosedToday(notice, todayIso());
           setNotice(null);
         }}
       />

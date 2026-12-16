@@ -1,30 +1,30 @@
 // 주식 기도원 순수 규칙 (TODO 066). 통신 규칙·상수는 실시간 서버 rs-indicator/realtime/src/rules.rs 와 똑같아야 한다.
 // 서버 좌표는 cm(정수), 3D 장면은 m. yaw 바이트 b → θ = b/256·2π, 바라보는 방향 (cos θ, sin θ) (x, z).
+import { X_MAX, X_MIN, Z_MAX, Z_MIN, isTpDest, roomFromByte, type Obstacles, type RoomId, type TpDest, type Zone } from './templeWorld.ts';
 
 // ---------- 서버와 같은 상수 ----------
-export const X_MIN = -1400;
-export const X_MAX = 1400;
-export const Z_MIN = -600;
-export const Z_MAX = 2800; // 일주문 앞 마당까지 (TODO 077, 예전 1600)
-export const SPAWN_Z = 1300;
-export const SPAWN_YAW = 192; // 제단(−z)을 봄
-export const MAX_SPEED_CM_S = 600; // 서버 상한
+// 세계 범위·입장 자리·구역·순간이동 발판은 templeWorld (TODO 101 B, 서버 rules.rs "세계 배치" 와 같음)
+export { SPAWN_YAW, SPAWN_Z, X_MAX, X_MIN, Z_MAX, Z_MIN, type Obstacles } from './templeWorld.ts';
+export const MAX_SPEED_CM_S = 850; // 서버 상한 (TODO 103: 600 → 850)
 export const NICK_MAX_CHARS = 12;
 export const SHIRT_SIZE = 64;
 export const SHIRT_MAX_BYTES = 6 * 1024;
-export const HALL_CAP = 40;
-/** 사원 하나의 관 수 (TODO 087: 2관, 가득 차면 대기열) */
+/** 관 하나의 자리 (TODO 101: 세계 하나에 100명) */
+export const HALL_CAP = 100;
+/** 관 수 (TODO 087·101: 1관이 차야 2관이 열림, 둘 다 차면 대기열) */
 export const MAX_HALLS = 2;
 
 export const OP_MOVE = 1;
 export const OP_SHOUT = 2;
 export const OP_GAUGE = 3;
-/** 기도 단계 (TODO 080): `[5][level][maxed][count:u16][goal:u16][window_s][celebrate]`, 1초마다 OP_GAUGE 바로 뒤 */
+/** 게이지 (TODO 101: 방 바이트): `[3][room][영+차 10초:u16][long:u16][short:u16]` (8바이트) */
+export const GAUGE_BYTES = 8;
+/** 기도 단계 (TODO 080, 101 방 바이트): `[5][room][level][maxed][count:u16][goal:u16][window_s][celebrate]` (10바이트) */
 export const OP_PRAYER = 5;
-/** 롱숏 줄다리기 (TODO 086): `[6][pos:i8][long_wins:u16][short_wins:u16][winner:u8][cooldown:u8]` (8바이트) */
-export const OP_TUG = 6;
-export const TUG_BYTES = 8;
-export const PRAYER_BYTES = 9;
+export const PRAYER_BYTES = 10;
+/** 롱·숏 전체 합계 (TODO 115): `[7][players:u16][long:u16][short:u16]` (7바이트). 6 은 옛 줄다리기 번호라 다시 쓰지 않음 */
+export const OP_LONG_SHORT = 7;
+export const LONG_SHORT_BYTES = 7;
 
 export const SHOUTS = ['영', '차', '롱', '숏'] as const;
 export type ShoutCode = 0 | 1 | 2 | 3;
@@ -34,9 +34,28 @@ export const SHOUT_LONG: ShoutCode = 2;
 export const SHOUT_SHORT: ShoutCode = 3;
 /** 점프 (TODO 070): 외치기와 같은 길(op 2)로 오가지만 말풍선·게이지·롱숏에는 쓰지 않는다 */
 export const JUMP_CODE = 4;
+/** 절 (TODO 109, 108배): 외치기와 같은 길. 받는 쪽은 그 개미의 절 수 +1. 서버 rules.rs SHOUT_BOW 와 같은 값 */
+export const BOW_CODE = 5;
+/** 108배 마침 (서버 → 화면만): 이 절이 108번째. 서버 SHOUT_BOW_DONE */
+export const BOW_DONE_CODE = 6;
+/** 108배 */
+export const BOW_GOAL = 108;
+/** 자동 절하기 간격 (ms): 서버 최소 간격 1.2초보다 넉넉히. 108배 = 약 2분 42초 */
+export const BOW_EVERY_MS = 1500;
+/** 마친 뒤 '108배 완료' 를 보이는 시간 (ms) */
+export const BOW_DONE_SHOW_MS = 10_000;
+
+/** 머리 위 절 표: 마친 뒤 10초는 완료, 절 수가 있으면 🙏 n/108, 아니면 없음 */
+export function bowTagText(bows: number, doneUntil: number, now: number): string | null {
+  if (doneUntil > now) return '🎉 108배 완료';
+  if (bows > 0) return `🙏 ${bows}/${BOW_GOAL}`;
+  return null;
+}
 
 // ---------- 화면 쪽 상수 ----------
-export const WALK_SPEED_CM_S = 450; // 서버 상한(600)보다 느리게
+export const WALK_SPEED_CM_S = 650; // 서버 상한(850)보다 약 30% 느리게 (TODO 103: 450 → 650)
+/** 내 개미 다리 흔들기 빠르기 (rad/s, 조이스틱 끝까지): 걷기 속도를 따라 (예전 450 cm/s 에 10) */
+export const WALK_LEG_RATE = (10 * WALK_SPEED_CM_S) / 450;
 export const SEND_EVERY_MS = 100; // 10Hz
 // 다른 사람은 이만큼 늦게 그려 부드럽게: 위치가 실제 시각보다 늦게 도착하는 정도(최근 95%) + 보내는 간격 + 여유.
 // 최소 200ms, 최대 500ms
@@ -50,12 +69,6 @@ export const BUBBLE_MS = 1200;
 export const JUMP_S = 0.6;
 export const JUMP_HEIGHT_M = 0.8;
 export const RECONNECT_DELAYS_MS = [1000, 2000, 4000];
-
-export type TempleRoom = 'KOSPI' | 'KOSDAQ';
-export const TEMPLE_ROOMS: { room: TempleRoom; label: string; desc: string }[] = [
-  { room: 'KOSPI', label: '코스피 사원', desc: '코스피 일봉 제단 앞에서 함께 영차' },
-  { room: 'KOSDAQ', label: '코스닥 사원', desc: '코스닥 일봉 제단 앞에서 함께 영차' },
-];
 
 // ---------- 닉네임 (서버 validate_nick 과 같음) ----------
 const NICK_CHAR = /^[A-Za-z0-9 _\-가-힣ㄱ-ㆎ]$/;
@@ -83,11 +96,6 @@ export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.ma
 
 export function clampToBounds(x: number, z: number): { x: number; z: number } {
   return { x: clamp(x, X_MIN, X_MAX), z: clamp(z, Z_MIN, Z_MAX) };
-}
-
-/** 내 개미가 뚫고 지나가지 않는 상자들 (cm): [x0, z0, x1, z1] 씩 이어 붙임 (TODO 077). 서버는 모름 (내 화면에서만) */
-export interface Obstacles {
-  rects: number[];
 }
 
 /** 개미 몸 반지름 (cm): 상자에서 이만큼 띄움 */
@@ -183,6 +191,10 @@ export function encodeJump(): Uint8Array<ArrayBuffer> {
   return Uint8Array.of(OP_SHOUT, JUMP_CODE);
 }
 
+export function encodeBow(): Uint8Array<ArrayBuffer> {
+  return Uint8Array.of(OP_SHOUT, BOW_CODE);
+}
+
 /** 점프 높이 (m). left: 남은 시간 (초, JUMP_S → 0). 포물선 */
 export function jumpHeight(left: number): number {
   if (left <= 0 || left >= JUMP_S) return 0;
@@ -206,18 +218,17 @@ const SNAP_ENTRY_BYTES = 8;
 
 export type ServerBinary =
   | { type: 'snapshot'; serverMs: number; entries: PosEntry[] }
-  | { type: 'shouts'; items: { id: number; code: ShoutCode }[]; jumps: number[] }
-  | { type: 'gauge'; yeongcha: number; long: number; short: number }
-  | ({ type: 'prayer' } & PrayerState)
-  | ({ type: 'tug' } & TugState);
+  /** bows: 절한 사람 (TODO 109), done = 그 절이 108번째 */
+  | { type: 'shouts'; items: { id: number; code: ShoutCode }[]; jumps: number[]; bows: { id: number; done: boolean }[] }
+  | { type: 'gauge'; room: RoomId; yeongcha: number; long: number; short: number }
+  | ({ type: 'prayer'; room: RoomId } & PrayerState)
+  | ({ type: 'longShort' } & LongShortTotals);
 
-/** 롱숏 줄다리기 (관마다 서버가 정함). pos -100..100 (+ = 롱), winner 0 없음/1 롱/2 숏 (이긴 바로 그 장면에만), cooldown = 승리 뒤 5초 잠금 */
-export interface TugState {
-  pos: number;
-  longWins: number;
-  shortWins: number;
-  winner: 0 | 1 | 2;
-  cooldown: boolean;
+/** 롱·숏 전체 합계 (TODO 115): 모든 관의 사람 수와 그 사람들의 롱·숏 개수 */
+export interface LongShortTotals {
+  players: number;
+  long: number;
+  short: number;
 }
 
 /** 기도 단계 (관마다 서버가 정함). celebrate: 0 = 없음, 1..3 = 축포 크기 (단계가 오른 바로 그 1초에만) */
@@ -252,44 +263,42 @@ export function decodeServerBinary(data: ArrayBuffer): ServerBinary | null {
     if (v.byteLength !== 2 + n * 3) return null;
     const items: { id: number; code: ShoutCode }[] = [];
     const jumps: number[] = []; // 점프한 사람 id
+    const bows: { id: number; done: boolean }[] = [];
     for (let i = 0; i < n; i++) {
       const o = 2 + i * 3;
       const code = v.getUint8(o + 2);
       if (code <= 3) items.push({ id: v.getUint16(o, true), code: code as ShoutCode });
       else if (code === JUMP_CODE) jumps.push(v.getUint16(o, true));
+      else if (code === BOW_CODE || code === BOW_DONE_CODE) bows.push({ id: v.getUint16(o, true), done: code === BOW_DONE_CODE });
     }
-    return { type: 'shouts', items, jumps };
+    return { type: 'shouts', items, jumps, bows };
   }
+  // 게이지·기도: op 바로 뒤 방 바이트 (TODO 101). 모르는 방이면 버림
   if (op === OP_GAUGE) {
-    if (v.byteLength !== 7) return null;
-    return { type: 'gauge', yeongcha: v.getUint16(1, true), long: v.getUint16(3, true), short: v.getUint16(5, true) };
+    if (v.byteLength !== GAUGE_BYTES) return null;
+    const room = roomFromByte(v.getUint8(1));
+    if (!room) return null;
+    return { type: 'gauge', room, yeongcha: v.getUint16(2, true), long: v.getUint16(4, true), short: v.getUint16(6, true) };
   }
   if (op === OP_PRAYER) {
     if (v.byteLength !== PRAYER_BYTES) return null;
-    const level = v.getUint8(1);
-    if (level < 1 || level > 3) return null;
+    const room = roomFromByte(v.getUint8(1));
+    const level = v.getUint8(2);
+    if (!room || level < 1 || level > 3) return null;
     return {
       type: 'prayer',
+      room,
       level,
-      maxed: v.getUint8(2) === 1,
-      count: v.getUint16(3, true),
-      goal: v.getUint16(5, true),
-      windowS: v.getUint8(7),
-      celebrate: Math.min(3, v.getUint8(8)),
+      maxed: v.getUint8(3) === 1,
+      count: v.getUint16(4, true),
+      goal: v.getUint16(6, true),
+      windowS: v.getUint8(8),
+      celebrate: Math.min(3, v.getUint8(9)),
     };
   }
-  if (op === OP_TUG) {
-    if (v.byteLength !== TUG_BYTES) return null;
-    const winner = v.getUint8(6);
-    if (winner > 2) return null;
-    return {
-      type: 'tug',
-      pos: clamp(v.getInt8(1), -100, 100),
-      longWins: v.getUint16(2, true),
-      shortWins: v.getUint16(4, true),
-      winner: winner as 0 | 1 | 2,
-      cooldown: v.getUint8(7) === 1,
-    };
+  if (op === OP_LONG_SHORT) {
+    if (v.byteLength !== LONG_SHORT_BYTES) return null;
+    return { type: 'longShort', players: v.getUint16(1, true), long: v.getUint16(3, true), short: v.getUint16(5, true) };
   }
   return null;
 }
@@ -305,17 +314,41 @@ export interface TemplePlayer {
   z: number;
   yaw: number;
   stance: Stance;
+  /** 미국 사원 팻말 'NASDAQ:AAPL' (TODO 096 Phase C). 서버는 늘 보내고(없으면 null), 여기선 글일 때만 담음 */
+  sign?: string;
+  /** 지금 절 수 (TODO 109, welcome 에만. 0..107). 옛 서버는 없음 = 0 */
+  bows?: number;
 }
 
-export type TempleErrorCode = 'full_all' | 'disabled' | 'bad_join' | 'bad_nick' | 'bad_shirt' | 'too_many' | 'timeout' | 'idle' | 'slow' | 'queue_timeout';
+export type TempleErrorCode =
+  | 'full_all'
+  | 'disabled'
+  | 'bad_join'
+  | 'bad_nick'
+  | 'bad_shirt'
+  | 'too_many'
+  | 'timeout'
+  | 'idle'
+  | 'slow'
+  | 'queue_timeout';
 
 export type ServerText =
-  | { t: 'welcome'; id: number; room: TempleRoom; hall: number; players: TemplePlayer[] }
+  /** chat: 채팅 스위치 (TODO 093). 칸이 없는 옛 서버면 true */
+  /** world: 2 = 방이 있는 세계 하나 (TODO 101, 예전 room 칸은 없음) */
+  | { t: 'welcome'; id: number; world: number; hall: number; players: TemplePlayer[]; chat: boolean }
   | { t: 'join'; player: TemplePlayer }
   | { t: 'leave'; id: number }
   /** 사원이 가득 차 대기열에서 기다리는 중 (TODO 087). pos 는 1부터 */
   | { t: 'queue'; pos: number; ahead: number }
-  | { t: 'error'; code: TempleErrorCode | string };
+  | { t: 'error'; code: TempleErrorCode | string }
+  /** 채팅 한 줄 (TODO 093): 서버가 정리한 글, 보낸 사람 id */
+  | { t: 'chat'; id: number; text: string }
+  | { t: 'chat_off' }
+  | { t: 'chat_on' }
+  /** 팻말이 바뀜 (TODO 096, 미국 사원): 보낸 나를 포함해 관 전체에. null = 내림 */
+  | { t: 'sign'; id: number; sign: string | null }
+  /** 순간이동 (TODO 101): 그 개미를 도착 자리(cm)로 바로 옮김 (미끄러지지 않게) */
+  | { t: 'tp'; id: number; to: TpDest; x: number; z: number };
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const isStr = (v: unknown): v is string => typeof v === 'string';
@@ -325,7 +358,10 @@ function toPlayer(o: unknown): TemplePlayer | null {
   const r = o as Record<string, unknown>;
   if (!isNum(r.id) || !isStr(r.nick) || !isStr(r.shirt) || !isNum(r.x) || !isNum(r.z) || !isNum(r.yaw)) return null;
   const stance = r.stance === 'long' || r.stance === 'short' ? r.stance : null;
-  return { id: r.id, nick: r.nick, shirt: r.shirt, x: r.x, z: r.z, yaw: r.yaw, stance };
+  const p: TemplePlayer = { id: r.id, nick: r.nick, shirt: r.shirt, x: r.x, z: r.z, yaw: r.yaw, stance };
+  if (validSign(r.sign)) p.sign = r.sign;
+  if (isNum(r.bows) && r.bows > 0 && r.bows < BOW_GOAL) p.bows = Math.floor(r.bows);
+  return p;
 }
 
 export function parseServerText(text: string): ServerText | null {
@@ -339,9 +375,9 @@ export function parseServerText(text: string): ServerText | null {
   const r = o as Record<string, unknown>;
   switch (r.t) {
     case 'welcome': {
-      if (!isNum(r.id) || (r.room !== 'KOSPI' && r.room !== 'KOSDAQ') || !isNum(r.hall) || !Array.isArray(r.players)) return null;
+      if (!isNum(r.id) || !isNum(r.hall) || !Array.isArray(r.players)) return null;
       const players = r.players.map(toPlayer).filter((p): p is TemplePlayer => p !== null);
-      return { t: 'welcome', id: r.id, room: r.room, hall: r.hall, players };
+      return { t: 'welcome', id: r.id, world: isNum(r.world) ? r.world : 1, hall: r.hall, players, chat: r.chat !== false };
     }
     case 'join': {
       const player = toPlayer({ ...r, stance: null });
@@ -353,9 +389,294 @@ export function parseServerText(text: string): ServerText | null {
       return isNum(r.pos) && r.pos >= 1 ? { t: 'queue', pos: r.pos, ahead: isNum(r.ahead) ? r.ahead : r.pos - 1 } : null;
     case 'error':
       return isStr(r.code) ? { t: 'error', code: r.code } : null;
+    case 'chat':
+      return isNum(r.id) && isStr(r.text) && r.text.length > 0 ? { t: 'chat', id: r.id, text: r.text } : null;
+    case 'chat_off':
+      return { t: 'chat_off' };
+    case 'chat_on':
+      return { t: 'chat_on' };
+    case 'sign':
+      // 칸이 없거나 null = 내림. 모양이 틀린 글은 통째로 버림 (서버는 검사한 것만 보냄)
+      if (!isNum(r.id)) return null;
+      if (r.sign === null || r.sign === undefined) return { t: 'sign', id: r.id, sign: null };
+      return validSign(r.sign) ? { t: 'sign', id: r.id, sign: r.sign } : null;
+    case 'tp':
+      return isNum(r.id) && isTpDest(r.to) && isNum(r.x) && isNum(r.z) ? { t: 'tp', id: r.id, to: r.to, x: r.x, z: r.z } : null;
     default:
       return null;
   }
+}
+
+/** 순간이동 요청 (TODO 101): 발판 위에 1초 서 있으면 보냄. 서버가 발판·3초 간격을 보고 조용히 거르거나 모두에게 tp 를 돌림 */
+export function encodeTp(to: TpDest): string {
+  return JSON.stringify({ t: 'tp', to });
+}
+
+// ---------- 채팅 (TODO 093) ----------
+// 아무것도 저장하지 않는다: 서버는 돌리고 잊고, 화면은 최근 100줄만 메모리에 둔다 (localStorage 에도 안 씀).
+// 규칙은 서버 rules.rs (sanitize_chat, ChatGuard) 와 같다. 여기서는 보내기 전에 미리 알려 주는 용도.
+
+/** 한 줄 최대 글자 수 (유니코드 문자 기준, 서버 CHAT_MAX_CHARS) */
+export const CHAT_MAX_CHARS = 80;
+/** 화면에 두는 최근 채팅 수 */
+export const CHAT_RING_SIZE = 100;
+/** 서버 토큰 버킷과 같음: 초당 1번, 몰아서 3번. 같은 말은 5초 안에 다시 못 보냄 */
+export const CHAT_RATE_PER_S = 1;
+export const CHAT_BURST = 3;
+export const CHAT_DUP_MS = 5000;
+/** 휴대폰에서 채팅 창을 닫아 두었을 때 장면 위에 잠깐 보이는 줄 수·시간 */
+export const CHAT_PEEK_COUNT = 3;
+export const CHAT_PEEK_MS = 5000;
+
+const LINK_RE = /[a-z0-9]\.([a-z]{2,})(.?)/g;
+const LINK_TLDS = new Set(['com', 'net', 'org', 'kr', 'io', 'gg', 'me', 'ly', 'xyz', 'co', 'app', 'site', 'link']);
+
+/** 서버와 같은 정리: 제어·보이지 않는 문자 → 공백, 공백 모으기(앞뒤 자르기) */
+export function cleanChat(raw: string): string {
+  let out = '';
+  for (const ch of raw) {
+    const c = ch.codePointAt(0) ?? 0;
+    // 제어 문자 (C0·DEL·C1), 보이지 않거나 글 방향을 뒤집는 문자
+    const drop =
+      c <= 0x1f || (c >= 0x7f && c <= 0x9f) || (c >= 0x200b && c <= 0x200f) || (c >= 0x202a && c <= 0x202e) || (c >= 0x2060 && c <= 0x2064) || c === 0xfeff;
+    out += drop ? ' ' : ch;
+  }
+  return out.split(/\s+/).filter(Boolean).join(' ');
+}
+
+/** 유니코드 문자 수 (이모지 하나 = 1) */
+export const chatLength = (text: string) => Array.from(text).length;
+
+/** http·www. 또는 `단어.끝/`·`단어.com` 꼴 (서버 has_link 와 같음) */
+export function hasLink(text: string): boolean {
+  const lower = text.toLowerCase();
+  if (lower.includes('http') || lower.includes('www.')) return true;
+  const re = new RegExp(LINK_RE.source, 'g');
+  for (let m = re.exec(lower); m; m = re.exec(lower)) {
+    re.lastIndex = m.index + 1; // 겹치는 후보도 봄 (open.kakao.com)
+    const next = m[2];
+    if (next === '/') return true;
+    if (LINK_TLDS.has(m[1]) && !/[a-z0-9]/.test(next)) return true;
+  }
+  return false;
+}
+
+export type ChatCheck = { ok: true; text: string } | { ok: false; reason: 'empty' | 'long' | 'link' };
+
+/** 보내기 전 검사. ok 면 정리된 글 (욕 가리기는 서버가 함) */
+export function checkChat(raw: string): ChatCheck {
+  const text = cleanChat(raw);
+  if (!text) return { ok: false, reason: 'empty' };
+  if (chatLength(text) > CHAT_MAX_CHARS) return { ok: false, reason: 'long' };
+  if (hasLink(text)) return { ok: false, reason: 'link' };
+  return { ok: true, text };
+}
+
+/** 서버 ChatGuard 와 같은 제한 (시각은 ms). 넘기면 서버가 조용히 버리므로 화면에서 미리 막고 알린다 */
+export class ChatLimiter {
+  private tokens = CHAT_BURST;
+  private lastMs: number;
+  private last: { text: string; at: number } | null = null;
+
+  constructor(nowMs: number) {
+    this.lastMs = nowMs;
+  }
+
+  /** 'ok' 면 보내도 됨 (몫을 씀) */
+  take(text: string, nowMs: number): 'ok' | 'rate' | 'repeat' {
+    if (this.last && this.last.text === text && nowMs - this.last.at < CHAT_DUP_MS) return 'repeat';
+    const dt = Math.max(0, nowMs - this.lastMs) / 1000;
+    this.lastMs = nowMs;
+    this.tokens = Math.min(CHAT_BURST, this.tokens + dt * CHAT_RATE_PER_S);
+    if (this.tokens < 1) return 'rate';
+    this.tokens -= 1;
+    this.last = { text, at: nowMs };
+    return 'ok';
+  }
+}
+
+export interface ChatEntry {
+  /** 화면 key (받은 순서) */
+  key: number;
+  id: number;
+  /** 받은 때의 닉네임 (보낸 사람이 나가도 남음) */
+  nick: string;
+  text: string;
+  self: boolean;
+  /**
+   * 말한 사람이 선 구역 (TODO 101 D2). 서버 채팅 소식에는 위치가 없어서, 받은 때 화면에 그려진 그 개미 위치로
+   * zoneOf 를 계산해 붙인다 (다른 사람은 보간 지연만큼 늦은 자리). 개미를 모르면 null (구역 표시 없음)
+   */
+  zone: Zone | null;
+  /** 알림 줄 (TODO 109: 108배 마침). 이름 없이 흐린 글로 보임 */
+  system?: boolean;
+}
+
+/** 크기가 정해진 원형 버퍼: 가득 차면 가장 오래된 것부터 밀려난다 */
+export class ChatRing<T> {
+  private buf: (T | undefined)[];
+  private start = 0;
+  private len = 0;
+  readonly capacity: number;
+
+  constructor(capacity: number) {
+    this.capacity = Math.max(1, Math.floor(capacity));
+    this.buf = Array.from<T | undefined>({ length: this.capacity });
+  }
+
+  push(item: T) {
+    if (this.len < this.capacity) {
+      this.buf[(this.start + this.len) % this.capacity] = item;
+      this.len += 1;
+    } else {
+      this.buf[this.start] = item;
+      this.start = (this.start + 1) % this.capacity;
+    }
+  }
+
+  get size(): number {
+    return this.len;
+  }
+
+  /** 오래된 것 → 최근 것 */
+  toArray(): T[] {
+    const out: T[] = [];
+    for (let i = 0; i < this.len; i++) {
+      const v = this.buf[(this.start + i) % this.capacity];
+      if (v !== undefined) out.push(v);
+    }
+    return out;
+  }
+
+  clear() {
+    this.buf = Array.from<T | undefined>({ length: this.capacity });
+    this.start = 0;
+    this.len = 0;
+  }
+}
+
+export function chatRejectText(reason: 'long' | 'link' | 'rate' | 'repeat'): string {
+  switch (reason) {
+    case 'long':
+      return `${CHAT_MAX_CHARS}자까지 보낼 수 있어요.`;
+    case 'link':
+      return '링크·주소는 보낼 수 없어요.';
+    case 'rate':
+      return '조금 천천히 보내 주세요.';
+    case 'repeat':
+      return '같은 말은 5초 뒤에 다시 보낼 수 있어요.';
+  }
+}
+
+// ---------- 팻말 (TODO 096, 미국 사원) ----------
+// 한 사람에 하나, 'NASDAQ:AAPL' 꼴 (TradingView 심볼). 저장하지 않음 (이 브라우저에 마지막 팻말만 기억).
+// 규칙은 서버 rules.rs (validate_sign, SignGuard) 와 같다: 서버는 틀리거나 너무 잦거나 같은 팻말을 조용히 버린다.
+
+/** 서버 SIGN_MIN_INTERVAL_S: 입장 뒤 바꾸기는 5초에 한 번 (입장 때 든 팻말은 세지 않음) */
+export const SIGN_MIN_INTERVAL_S = 5;
+/** 화면에서는 이만큼 더 기다림: 보내는 길이 흔들려 서버에 5초보다 조금 빨리 닿아 버려지지 않게 */
+export const SIGN_SEND_MARGIN_MS = 300;
+export const SIGN_MARKET_MAX = 10;
+export const SIGN_TICKER_MAX = 12;
+/** 이 브라우저에 기억하는 마지막 팻말 */
+export const SIGN_KEY = 'temple_sign_v1';
+const SIGN_RE = /^[A-Z]{1,10}:[A-Z0-9.-]{1,12}$/;
+
+/** 서버 validate_sign 과 같음: 시장 1~10자 A-Z, ':' , 티커 1~12자 A-Z·0-9·'.'·'-' */
+export function validSign(v: unknown): v is string {
+  return typeof v === 'string' && SIGN_RE.test(v);
+}
+
+/** 찾기 결과의 시장·티커 → 팻말 ('NASDAQ:AAPL'). 모양이 틀리면 null */
+export function signOf(market: string, code: string): string | null {
+  const s = `${market.trim().toUpperCase()}:${code.trim().toUpperCase()}`;
+  return validSign(s) ? s : null;
+}
+
+/** 'NASDAQ:AAPL' → { market: 'NASDAQ', ticker: 'AAPL' } */
+export function splitSign(sign: string): { market: string; ticker: string } {
+  const i = sign.indexOf(':');
+  return i < 0 ? { market: '', ticker: sign } : { market: sign.slice(0, i), ticker: sign.slice(i + 1) };
+}
+
+/** 저장값 → 팻말 (틀리면 null) */
+export function parseStoredSign(raw: string | null): string | null {
+  return validSign(raw) ? raw : null;
+}
+
+export type SignCheck = { kind: 'ok' } | { kind: 'same' } | { kind: 'wait'; waitMs: number };
+
+/**
+ * 서버 SignGuard 와 같은 제한 (시각은 ms). current = 서버가 아는 내 팻말.
+ * 같은 팻말은 몫을 쓰지 않고 버리고(same), 마지막으로 받아들인 바꾸기에서 5초(+여유)가 안 지났으면 wait.
+ */
+export class SignLimiter {
+  private current: string | null;
+  private lastMs: number | null = null;
+
+  constructor(current: string | null) {
+    this.current = current;
+  }
+
+  /** 입장(다시 입장 포함): 입장 때 든 팻말은 바꾸기로 세지 않음 */
+  reset(current: string | null) {
+    this.current = current;
+    this.lastMs = null;
+  }
+
+  /** 서버가 알린 내 팻말 (관에 돌린 sign 소식) */
+  confirm(sign: string | null) {
+    this.current = sign;
+  }
+
+  get sign(): string | null {
+    return this.current;
+  }
+
+  /** 다음 바꾸기까지 남은 ms (0 = 지금 됨) */
+  waitMs(nowMs: number): number {
+    if (this.lastMs === null) return 0;
+    return Math.max(0, this.lastMs + SIGN_MIN_INTERVAL_S * 1000 + SIGN_SEND_MARGIN_MS - nowMs);
+  }
+
+  check(sign: string | null, nowMs: number): SignCheck {
+    if (sign === this.current) return { kind: 'same' };
+    const w = this.waitMs(nowMs);
+    return w > 0 ? { kind: 'wait', waitMs: w } : { kind: 'ok' };
+  }
+
+  /** ok 면 보내도 됨 (몫을 쓰고 지금 팻말로 기억) */
+  take(sign: string | null, nowMs: number): SignCheck {
+    const c = this.check(sign, nowMs);
+    if (c.kind === 'ok') {
+      this.lastMs = nowMs;
+      this.current = sign;
+    }
+    return c;
+  }
+}
+
+/** 기다려야 할 때 안내 글 (보이는 초는 여유를 뺀 서버 기준: 5 → 1) */
+export function signWaitText(waitMs: number): string {
+  return `잠시 후 다시 바꿀 수 있어요 (${Math.max(1, Math.ceil((waitMs - SIGN_SEND_MARGIN_MS) / 1000))}초)`;
+}
+
+export interface TempleJoinMsg {
+  nick: string;
+  shirt: string;
+  sign?: string | null;
+}
+
+/** 입장 JSON. 사원(room)은 고르지 않음 (TODO 101: 세계 하나, 서버는 room 칸이 없어도 됨). 팻말은 모양이 맞을 때만 (어디서나 들 수 있음) */
+export function encodeJoin(j: TempleJoinMsg): string {
+  const msg: Record<string, string> = { t: 'join', nick: j.nick, shirt: j.shirt };
+  if (validSign(j.sign)) msg.sign = j.sign;
+  return JSON.stringify(msg);
+}
+
+/** 입장 뒤 팻말 바꾸기 (null = 내리기) */
+export function encodeSign(sign: string | null): string {
+  return JSON.stringify({ t: 'sign', sign: validSign(sign) ? sign : null });
 }
 
 /** 대기 안내 글 (TODO 087) */
@@ -577,29 +898,30 @@ export function prayerBanner(tier: number): string | null {
   }
 }
 
-/** 줄 매듭 자리 (%): 0 = 숏 끝, 50 = 가운데, 100 = 롱 끝 */
-export function tugKnotPct(pos: number): number {
-  return clamp(50 + pos / 2, 0, 100);
+/** 한 사람이 걸 수 있는 롱 + 숏 개수 (서버 LS_MAX_PER_PLAYER) */
+export const LS_MAX_PER_PLAYER = 10;
+
+export interface LongShortOwn {
+  long: number;
+  short: number;
 }
 
-/** `롱 3승 : 숏 2승` */
-export function tugScoreLabel(t: TugState): string {
-  return `롱 ${t.longWins}승 : 숏 ${t.shortWins}승`;
+/** 롱(true)/숏(false) 한 번 (서버 LongShort::press 와 같음): 10개를 다 썼으면 반대쪽에서 하나 옮겨 오고, 옮길 것이 없으면 그대로 */
+export function pressLongShort(own: LongShortOwn, long: boolean): LongShortOwn {
+  const full = own.long + own.short >= LS_MAX_PER_PLAYER;
+  if (full && (long ? own.short : own.long) === 0) return own;
+  const take = full ? 1 : 0;
+  return long ? { long: own.long + 1, short: own.short - take } : { long: own.long - take, short: own.short + 1 };
 }
 
-/** 이겼을 때 잠깐 띄우는 알림 (winner 0 = 없음) */
-export function tugBanner(winner: number): string | null {
-  if (winner === 1) return '🐂 롱 승리!';
-  if (winner === 2) return '🐻 숏 승리!';
-  return null;
-}
+/** 지금 들어와 있는 사람들로 채울 수 있는 최대 개수 */
+export const longShortMax = (t: LongShortTotals) => t.players * LS_MAX_PER_PLAYER;
 
-/** 롱:숏 비율 (%). 둘 다 0이면 null */
-export function longShortPct(long: number, short: number): { long: number; short: number } | null {
-  const total = long + short;
-  if (total <= 0) return null;
-  const l = Math.round((long / total) * 100);
-  return { long: l, short: 100 - l };
+/** 막대 너비 (%, 최대 개수 대비): 롱은 왼쪽에서, 숏은 오른쪽에서. 합이 100 을 넘지 않음 */
+export function longShortBar(t: LongShortTotals): { long: number; short: number } {
+  const max = Math.max(longShortMax(t), t.long + t.short);
+  if (max <= 0) return { long: 0, short: 0 };
+  return { long: (t.long / max) * 100, short: (t.short / max) * 100 };
 }
 
 // ---------- 주소 ----------
@@ -612,3 +934,57 @@ export function realtimeUrl(envUrl: string | undefined, loc: { protocol: string;
 export function statusUrl(wsUrl: string): string {
   return `${wsUrl.replace(/^ws(s?):\/\//, 'http$1://').replace(/\/+$/, '')}/status`;
 }
+
+// ---------- 가로 휴대폰 (TODO 101 D5, 전 100) ----------
+/** 낮은 가로 화면: 이때 사원 안이면 사이트 아래 메뉴 바를 숨김 (index.css 의 같은 조건 + pointer: coarse) */
+export const LOW_LANDSCAPE_QUERY = '(orientation: landscape) and (max-height: 500px)';
+/** 전체화면 안내를 봤음 (이 브라우저에 기억) */
+export const LANDSCAPE_HINT_KEY = 'temple.landscapeHint';
+
+/** "가로 화면은 전체화면(⛶)이 더 넓어요" 안내를 띄울까: 터치 기기 · 낮은 가로 · 전체화면 아님 · 입장함 · 아직 안 봄 */
+export function landscapeHintVisible(o: { touch: boolean; lowLandscape: boolean; full: boolean; inside: boolean; seen: boolean }): boolean {
+  return o.touch && o.lowLandscape && !o.full && o.inside && !o.seen;
+}
+
+// ---------- 휴대폰 조작 배치 (TODO 095) ----------
+/** 오른손잡이(기본) = 왼쪽 아래 조이스틱 + 오른쪽 아래 행동 버튼, 왼손잡이 = 좌우를 바꿈 */
+export type TouchHand = 'right' | 'left';
+export const HAND_KEY = 'temple_hand_v1';
+
+/** 저장값 → 손 (모르는 값·없음은 오른손잡이) */
+export function parseHand(raw: string | null): TouchHand {
+  return raw === 'left' ? 'left' : 'right';
+}
+
+/** 조이스틱 자리: 화면 아래 60% 중 엄지 쪽 절반 (위 40% 는 어느 쪽이든 카메라 끌기) */
+export const STICK_ZONE_TOP = 0.4;
+
+/** 누른 자리(덮개 안 비율 fx·fy, 0~1)가 조이스틱 자리인지 */
+export function inStickZone(fx: number, fy: number, hand: TouchHand): boolean {
+  if (fy < STICK_ZONE_TOP) return false;
+  return hand === 'right' ? fx < 0.5 : fx >= 0.5;
+}
+
+/** 휴대폰 행동 버튼 하나: 동그라미 지름(size), 바깥 모서리(오른손잡이면 오른쪽)에서의 거리 side, 아래에서의 거리 bottom (px) */
+export interface TouchActionSlot {
+  id: 'yeongcha' | 'jump' | 'long' | 'short' | 'bow';
+  size: number;
+  side: number;
+  bottom: number;
+}
+
+/** 행동 버튼 묶음 (엄지 호): 모서리에 큰 영차, 그 안쪽 위에 점프, 위에 작은 롱·숏, 롱 안쪽에 절 (TODO 109) */
+export const TOUCH_ACTIONS: readonly TouchActionSlot[] = [
+  { id: 'yeongcha', size: 72, side: 0, bottom: 0 },
+  { id: 'jump', size: 56, side: 78, bottom: 28 },
+  { id: 'long', size: 48, side: 70, bottom: 102 },
+  { id: 'short', size: 48, side: 12, bottom: 88 },
+  // 절 (TODO 109): 롱 바깥쪽 위 (묶음 폭 164px 안, 다른 버튼과 8px 넘게 띄움)
+  { id: 'bow', size: 44, side: 120, bottom: 130 },
+];
+
+/** 묶음 상자 크기 (px): 모든 버튼을 담음. 상자 안의 틈을 눌러도 카메라가 돌지 않는다 */
+export const TOUCH_ACTIONS_BOX = {
+  width: Math.max(...TOUCH_ACTIONS.map((a) => a.side + a.size)),
+  height: Math.max(...TOUCH_ACTIONS.map((a) => a.bottom + a.size)),
+};

@@ -2,8 +2,13 @@
  * 주식 기도원 제단 화면: 서비스 차트 SVG → 캔버스 그림 도우미 (TODO 069)
  */
 
+import dayjs from 'dayjs';
 import { describe, it, expect } from './harness.ts';
+import { isUsLiveHours } from '../src/utils/intradayPolling.ts';
 import {
+  CHART_BOX_H,
+  CHART_BOX_W,
+  CHART_BOX_X,
   CAPTION_H,
   CHART_VIEW_H,
   CHART_VIEW_W,
@@ -14,6 +19,7 @@ import {
   flowNumbers,
   flowTitle,
   formatNetEok,
+  indexBoardCell,
   indexChangeText,
   shortDate,
   styleText,
@@ -22,7 +28,9 @@ import {
 
 describe('제단 화면 크기', () => {
   it('차트 칸이 차트 좌표(1000×560)와 같은 비율이라 글자가 찌그러지지 않는다', () => {
-    expect(SCREEN_W / (SCREEN_H - CAPTION_H)).toBe(CHART_VIEW_W / CHART_VIEW_H);
+    expect(Math.abs(CHART_BOX_W / CHART_BOX_H - CHART_VIEW_W / CHART_VIEW_H) < 0.002).toBe(true);
+    expect(CAPTION_H + CHART_BOX_H).toBe(SCREEN_H);
+    expect(CHART_BOX_X >= 0 && CHART_BOX_X * 2 + CHART_BOX_W <= SCREEN_W + 1).toBe(true);
   });
   it('화면 판 비율 = 캔버스 비율', () => {
     expect(SCREEN_ASPECT).toBe(SCREEN_W / SCREEN_H);
@@ -98,5 +106,26 @@ describe('수급 큰 숫자 (TODO 090)', () => {
     expect(n.map((x) => x.label).join(',')).toBe('개인,외국인,기관');
     expect(n.map((x) => x.text).join(',')).toBe('+523억,-1,234억,0억');
     expect(n.map((x) => x.sign).join(',')).toBe('up,down,zero');
+  });
+});
+
+describe('시세판 한 칸 (TODO 096, 114)', () => {
+  it('지수 값 · 등락 폭 · 등락률, 방향', () => {
+    expect(indexBoardCell('나스닥', 17234.56, 17068.3)).toEqual({ label: '나스닥', value: '17,234.56', diff: '▲ 166.26', pct: '+0.97%', sign: 'up' });
+    expect(indexBoardCell('S&P500', 6000, 6060)).toEqual({ label: 'S&P500', value: '6,000.00', diff: '▼ 60.00', pct: '-0.99%', sign: 'down' });
+    expect(indexBoardCell('코스닥', 6000, 6000)).toEqual({ label: '코스닥', value: '6,000.00', diff: '0.00', pct: '0.00%', sign: 'zero' });
+    expect(indexBoardCell('코스피', 100, null)).toEqual({ label: '코스피', value: '100.00', sign: 'zero' });
+  });
+});
+
+describe('미국 지수 다시 받기 시간 (TODO 096, 배치 월~토 22:00~06:59 한국 시각)', () => {
+  it('밤 22:00 부터 아침 07:05 까지, 일요일은 쉼', () => {
+    expect(isUsLiveHours(dayjs('2026-12-10T22:00:00'))).toBe(true); // 목
+    expect(isUsLiveHours(dayjs('2026-12-10T21:59:00'))).toBe(false);
+    expect(isUsLiveHours(dayjs('2026-12-11T07:05:00'))).toBe(true);
+    expect(isUsLiveHours(dayjs('2026-12-11T07:06:00'))).toBe(false);
+    expect(isUsLiveHours(dayjs('2026-12-11T12:00:00'))).toBe(false);
+    expect(isUsLiveHours(dayjs('2026-12-12T05:00:00'))).toBe(true); // 토 새벽 (금요일 미국 장)
+    expect(isUsLiveHours(dayjs('2026-12-13T05:00:00'))).toBe(false); // 일
   });
 });

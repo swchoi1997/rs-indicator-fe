@@ -8,7 +8,7 @@ export const GUIDE_PATH = '/guide';
 export const ABOUT_DOC: ContentDoc = {
   title: '사이트 소개',
   summary:
-    'Indicator Tracker는 국내외 주가지수, 투자자별 수급, 금리·환율·원자재 같은 거시지표, 관심 종목 시세를 한곳에 모아 매일 업데이트하는 무료 시장 지표 대시보드입니다.',
+    'Indicator Tracker(지표추적자)는 국내외 주가지수, 투자자별 수급, 금리·환율·원자재 같은 거시지표, 관심 종목 시세를 한곳에 모아 매일 업데이트하는 무료 시장 지표 대시보드입니다.',
   sections: [
     {
       heading: '왜 만들었나요',

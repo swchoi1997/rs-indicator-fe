@@ -3,7 +3,10 @@
  */
 
 import { describe, it, expect } from './harness.ts';
-import { buildTemple, doorSpan, flowBoardHasContent, flowSignPlacement, lanternGeometry, latticeArea, type HallLayout } from '../src/components/fun/temple/templeDecor.ts';
+import { Builder, buildTemple, buildYardWorld, doorSpan, flowBoardHasContent, flowSignPlacement, lanternGeometry, latticeArea, type HallLayout, type V3 } from '../src/components/fun/temple/templeDecor.ts';
+import { buildTempleUs } from '../src/components/fun/temple/templeDecorUs.ts';
+import { buildWorldDecor, signBoards, signMounts } from '../src/components/fun/temple/templeWorldDecor.ts';
+import { SIGNPOST } from '../src/components/fun/temple/templeWorld.ts';
 import { SCREEN_ASPECT } from '../src/components/fun/temple/templeChartTexture.ts';
 
 /** TempleScene 이 넘기는 배치와 같은 수치 */
@@ -34,31 +37,44 @@ function sceneLayout(): HallLayout {
   };
 }
 
-/** TODO 083 전 꾸밈 삼각형 수 (lit 27 399 + glow 106). 한도는 그 1.8 배 */
+/** TODO 083 전 꾸밈 삼각형 수 (방 + 예전 마당, lit 27 399 + glow 106). 방 하나 한도는 그 1.8 배 */
 const BASELINE_TRIS = 27_505;
 const BUDGET_TRIS = Math.floor(BASELINE_TRIS * 1.8);
-const GLOW_TRIS = 106;
+/** 한 세계 (TODO 101 B): 두 방 + 앞마당 + 회랑·갈림길·발판 정적 삼각형 한도 */
+const WORLD_BUDGET_TRIS = 100_000;
 
 const tris = (g: { getAttribute: (n: string) => { count: number } }) => g.getAttribute('position').count / 3;
 
 describe('사찰 꾸밈 (TODO 083): 성능 한도', () => {
   const d = buildTemple(sceneLayout());
 
-  it('덩어리는 그대로 둘 (lit·glow), 연등·연기·불빛 자리 수도 그대로', () => {
+  it('덩어리는 그대로 둘 (lit·glow), 연등·연기 자리 수도 그대로. 방 불빛은 방 안 석등 둘 (마당 것은 앞마당으로)', () => {
     expect(Object.keys(d).sort()).toEqual(['glow', 'lanterns', 'lights', 'lit', 'plaque', 'smoke']);
     expect(d.lanterns.length).toBe(48);
     expect(d.smoke.length).toBe(2);
-    expect(d.lights.length).toBe(8);
+    expect(d.lights.length).toBe(2);
   });
 
-  it('삼각형 수는 예전의 1.8 배 안 (그리고 디테일이 실제로 늘었음)', () => {
+  it('방 하나 삼각형 수는 예전의 1.8 배 안', () => {
     const total = tris(d.lit) + tris(d.glow);
     expect(total).toBeLessThanOrEqual(BUDGET_TRIS);
-    expect(total).toBeGreaterThan(BASELINE_TRIS * 1.3);
+    expect(total).toBeGreaterThan(BASELINE_TRIS * 0.7);
   });
 
-  it('스스로 빛나는 덩어리(창호지·불창)는 손대지 않음', () => {
-    expect(tris(d.glow)).toBe(GLOW_TRIS);
+  it('한 세계 (TODO 101 B): 두 방 + 앞마당 + 회랑·갈림길·발판 정적 삼각형 한도, 빛나는 덩어리는 작게', () => {
+    const us = buildTempleUs(sceneLayout());
+    const yl = new Builder(true);
+    const yg = new Builder();
+    const lights: V3[] = [];
+    buildYardWorld(yl, yg, lights);
+    const yard = { lit: yl.build(), glow: yg.build() };
+    const w = buildWorldDecor();
+    const total = [d.lit, d.glow, us.lit, us.glow, yard.lit, yard.glow, w.lit, w.glow, w.padGlow].reduce((n, g) => n + tris(g), 0);
+    expect(total).toBeLessThanOrEqual(WORLD_BUDGET_TRIS);
+    expect(tris(d.glow) + tris(yard.glow) + tris(w.glow)).toBeLessThan(400);
+    // 앞마당 석등 넷 (길 둘 + 일주문 둘), 회랑·갈림길 불빛
+    expect(lights.length).toBe(4);
+    expect(w.lights.length > 0).toBe(true);
   });
 });
 
@@ -112,11 +128,10 @@ describe('창호 위 시세판 (TODO 091)', () => {
   const area = latticeArea(L);
   const doors = doorSpan(L);
 
-  it('내용: 지수나 수급 숫자 중 하나라도 있으면 그림, 둘 다 없으면 빈 판', () => {
+  it('내용: 지수 칸이 있으면 그림, 없으면 빈 판', () => {
     expect(flowBoardHasContent(null)).toBe(false);
-    expect(flowBoardHasContent({ numbers: [] })).toBe(false);
-    expect(flowBoardHasContent({ index: { label: '코스피', value: '5,351.09', change: '▲ 90.21 (+1.71%)', up: true }, numbers: [] })).toBe(true);
-    expect(flowBoardHasContent({ numbers: [{ label: '외국인', text: '-1,234억', sign: 'down' }] })).toBe(true);
+    expect(flowBoardHasContent({ indices: [] })).toBe(false);
+    expect(flowBoardHasContent({ indices: [{ label: '코스피', sign: 'zero', message: '불러오는 중…' }] })).toBe(true);
   });
   it('시세판이 창호 3짝 전체를 덮는다 (뒤 격자가 비치지 않게)', () => {
     expect(place !== null && area !== null && doors !== null).toBe(true);
@@ -141,5 +156,41 @@ describe('창호 위 시세판 (TODO 091)', () => {
   it('창호 자리가 모자라면 시세판도 없다', () => {
     const tiny: HallLayout = { ...L, screens: [L.screens[0], { ...L.screens[1], h: L.screens[0].h, y: L.screens[0].y }] };
     expect(flowSignPlacement(tiny)).toBe(null);
+  });
+});
+
+describe('표지 판 (TODO 105): 기둥·다리가 글을 뚫지 않음', () => {
+  /** 판 글 면 둘을 감싸는 상자 (앞뒤 ±0.03 m) */
+  const textBox = (s: ReturnType<typeof signBoards>[number]) => {
+    const alongX = s.face === 'z+' || s.face === 'z-';
+    const hx = alongX ? s.w / 2 : 0.03;
+    const hz = alongX ? 0.03 : s.w / 2;
+    return { x0: s.x - hx, y0: s.y - s.h / 2, z0: s.z - hz, x1: s.x + hx, y1: s.y + s.h / 2, z1: s.z + hz };
+  };
+  type Box = { x0: number; y0: number; z0: number; x1: number; y1: number; z1: number };
+  const E = 1e-6;
+  const hit = (a: Box, b: Box) => a.x0 < b.x1 - E && b.x0 < a.x1 - E && a.y0 < b.y1 - E && b.y0 < a.y1 - E && a.z0 < b.z1 - E && b.z0 < a.z1 - E;
+
+  it('받침 상자는 어느 판 글 면과도 겹치지 않는다', () => {
+    const boards = signBoards();
+    for (const m of signMounts()) for (const s of boards) expect(hit(m, textBox(s))).toBe(false);
+  });
+
+  it('큰 이정표 기둥도 판 글 면과 겹치지 않는다', () => {
+    const post = { x0: SIGNPOST.x - 0.13, y0: 0, z0: SIGNPOST.z - 0.13, x1: SIGNPOST.x + 0.13, y1: 4.2, z1: SIGNPOST.z + 0.13 };
+    for (const s of signBoards()) expect(hit(post, textBox(s))).toBe(false);
+  });
+
+  it('이정표 판끼리 위아래로 겹치지 않는다 (화살표 오른쪽 판과 아래 판)', () => {
+    const post = signBoards().filter((s) => s.mount === 'post');
+    expect(post.length).toBe(3);
+    const right = post[1];
+    const bottom = post[2];
+    expect(bottom.y + bottom.h / 2 + 0.05 < right.y - right.h / 2 - 0.05).toBe(true);
+  });
+
+  it('발판 표지마다 다리 둘', () => {
+    const legs = signBoards().filter((s) => s.mount === 'legs').length;
+    expect(signMounts().filter((m) => !m.stone && m.y0 < 0.05).length).toBe(legs * 2);
   });
 });

@@ -69,6 +69,30 @@ describe('index.html 치환 (TODO 050)', () => {
   });
 });
 
+describe('한글 이름 "지표추적자" (TODO 117)', () => {
+  const template = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const home = routeMeta({ category: 'HOME', item: 'HOME', symbol: 'HOME' });
+
+  it('홈 제목·설명에 한글 이름이 있고, index.html 기본값과 같음', () => {
+    expect(home.title).toContain('Indicator Tracker(지표추적자)');
+    expect(home.description.startsWith('지표추적자는 ')).toBe(true);
+    expect(applyMetaToHtml(template, home, '/')).toBe(template);
+  });
+  it('사이트 이름 구조화 데이터에 별칭', () => {
+    const json = template.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1] ?? '{}';
+    const data = JSON.parse(json);
+    expect(data['@type']).toBe('WebSite');
+    expect(data.name).toBe(SITE_NAME);
+    expect(data.alternateName).toContain('지표추적자');
+    expect(data.alternateName).toContain('지표 추적자');
+    expect(data.url).toBe('https://www.rsindicatortracker.xyz/');
+  });
+  it('다른 화면의 제목과 기본 설명에는 붙이지 않음', () => {
+    expect(routeMeta({ category: 'MARKET', item: 'KOSPI', symbol: 'KOSPI' }, '코스피').title.includes('지표추적자')).toBe(false);
+    expect(routeMeta({ category: 'NOPE', item: 'X', symbol: 'X' }).description.includes('지표추적자')).toBe(false);
+  });
+});
+
 describe('sitemap·robots (TODO 050)', () => {
   it('sitemap: 절대 주소 + lastmod, & 이스케이프', () => {
     const xml = buildSitemap(['/', '/market/sp500', '/_/X/a&b'], '2026-12-06');

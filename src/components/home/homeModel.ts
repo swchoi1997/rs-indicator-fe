@@ -203,9 +203,12 @@ export function isTempleMenuActive(
   return fun.items.some((i) => i.item_code === 'TEMPLE' && i.is_active);
 }
 
-/** "지금 7명 기도 중" (코스피+코스닥). 실시간 서버가 꺼져 있으면(enabled=false) 또는 값이 없으면 null → 인원 줄을 뺌 */
-export function templeCountText(status: { KOSPI: number; KOSDAQ: number; enabled: boolean } | null): string | null {
+/**
+ * 기도원 인원 글 (TODO 101: 세계 하나): "지금 7명 기도 중", 2관이 열려 있으면 " · 2관 운영 중".
+ * 실시간 서버가 꺼져 있으면(enabled=false) 또는 상태가 없으면 null → 인원 줄을 뺌. 홈 카드·기도원 로비가 같이 씀
+ */
+export function templeCountText(status: { total: number; instances: number; enabled: boolean } | null): string | null {
   if (!status || !status.enabled) return null;
-  const total = (Number.isFinite(status.KOSPI) ? status.KOSPI : 0) + (Number.isFinite(status.KOSDAQ) ? status.KOSDAQ : 0);
-  return `지금 ${Math.max(0, Math.round(total))}명 기도 중`;
+  const n = (v: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.round(v)) : 0);
+  return `지금 ${n(status.total)}명 기도 중${n(status.instances) >= 2 ? ' · 2관 운영 중' : ''}`;
 }

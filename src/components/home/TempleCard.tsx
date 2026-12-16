@@ -1,5 +1,5 @@
 // 첫 페이지 "3. 주식 기도원" 카드 (TODO 081)
-// 메뉴 트리에서 FUN/TEMPLE 이 켜져 있을 때만 보이고, 실시간 서버 인원(코스피+코스닥)을 30초마다 갱신
+// 메뉴 트리에서 FUN/TEMPLE 이 켜져 있을 때만 보이고, 실시간 서버 전체 인원(2관이 열리면 '2관 운영 중')을 30초마다 갱신 (TODO 101: 세계 하나, 24시간)
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, Users } from 'lucide-react';
 import { getMenuTree, getTempleStatus } from '../../api';
@@ -79,7 +79,8 @@ export const TempleCard: React.FC<TempleCardProps> = ({ onOpen }) => {
         <div className="space-y-1.5 sm:space-y-2 min-w-0">
           <span className="font-mono text-xs text-muted font-medium">Fun Path 03</span>
           <h2 className="text-2xl sm:text-3xl font-display font-medium tracking-tight text-ink">3. 주식 기도원</h2>
-          <p className="text-sm text-muted leading-relaxed">코스피·코스닥 사원에 모여 다 함께 영차!</p>
+          <p className="text-sm text-muted leading-relaxed">큰 사원 하나에 모여 다 함께 영차! 국내관·미국관과 지표 회랑을 걸어 다녀요.</p>
+          <p className="text-xs text-muted">국내관 코스피·코스닥 · 미국관 나스닥·S&amp;P500 · 24시간</p>
         </div>
 
         <div className="flex items-center justify-between lg:justify-end gap-3 shrink-0 pt-4 lg:pt-0 border-t border-hairline lg:border-t-0">

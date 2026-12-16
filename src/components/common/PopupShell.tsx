@@ -34,7 +34,7 @@ export const PopupShell: React.FC<{
   }, []);
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center sm:p-6">
+    <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center sm:p-6 sm:pl-[max(1.5rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))]">
       <button type="button" tabIndex={-1} aria-label="닫기" onClick={onClose} className="absolute inset-0 bg-overlay-scrim cursor-default" />
       <div
         role="dialog"

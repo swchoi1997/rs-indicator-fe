@@ -62,7 +62,7 @@ html.light {
 }
 
 :root {
-  /* Canvas & Surfaces (Notion DESIGN-notion.md: canvas-soft #f6f5f4, surface #ffffff) */
+  /* Canvas & Surfaces (Notion DESIGN.md: canvas-soft #f6f5f4, surface #ffffff) */
   --bg-canvas: #ffffff;
   --bg-canvas: #f6f5f4;
   --bg-surface: #ffffff;
@@ -82,7 +82,7 @@ html.light {
   --pill-active-bg: #0075de;
   --pill-active-text: #ffffff;
 
-  /* Notion Design Tokens (DESIGN-notion.md) */
+  /* Notion Design Tokens (DESIGN.md) */
   --color-notion-blue: #0075de;
   --color-notion-blue-active: #005bab;
   --color-notion-indigo: #213183;
@@ -155,7 +155,7 @@ td.num, th.num {
   box-shadow: none !important; /* taste-skill-ignore */
 }
 
-/* Level-1 Float Elevation (DESIGN-notion.md 'Elevation 1'): 모바일 하단 아일랜드처럼 떠 있는 요소 (TODO 040) */
+/* Level-1 Float Elevation (DESIGN.md 'Elevation 1'): 모바일 하단 아일랜드처럼 떠 있는 요소 (TODO 040) */
 .shadow-float {
   box-shadow:
     rgba(0, 0, 0, 0.01) 0 0.175px 1.041px,
@@ -429,6 +429,39 @@ html.dark .block-mint .border-black\/10,
   .animate-templeBanner {
     animation: none;
   }
+}
+
+/* 기도원 채팅 잠깐 보기 (TODO 093): 채팅 창이 닫혀 있을 때 새 줄이 5초 동안 떴다가 흐려짐 */
+@keyframes templeChatPeek {
+  0% {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+  6%,
+  80% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.animate-templeChatPeek {
+  animation: templeChatPeek 5s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-templeChatPeek {
+    animation: none;
+  }
+}
+
+/* 기도원 PC 전체화면 채팅 (TODO 101 D4): 장면 위 옅은 막이라 글자 둘레에 바탕색 그림자 (밝은·어두운 테마 모두 토큰) */
+.temple-chat-float {
+  text-shadow:
+    0 0 2px var(--color-canvas),
+    0 0 6px var(--color-canvas);
 }
 
 /* Custom scrollbars with hairline style */

@@ -1,97 +1,107 @@
 // 주식 기도원 제단 화면 2개 (TODO 069): 서비스 차트를 화면 밖에 실제로 그려 두고, 바뀔 때마다 사진처럼 찍어 3D 화면에 붙인다.
-// - 왼쪽(index): 시장 지수 화면과 같은 MacroCandleChart (일봉, 최근 6개월), 장중 탭이 보일 때 1분마다 최근 봉만 새로 받음
-// - 오른쪽(flow): 주체별 순매수 (1일) 화면과 같은 차트, 장중에는 그 화면과 같은 주기(1분)로 새로 받음
+// 한 세계 (TODO 101 B): 방마다 하나씩 (variant). 두 화면 모두 시장 지수 화면과 같은 MacroCandleChart (일봉, 최근 6개월)
+// - 국내관(kr): 왼쪽 = 코스피, 오른쪽 = 코스닥. 장중 탭이 보일 때 1분마다 최근 봉만 새로 받음.
+//   창호 위 시세판 = 두 지수 값·등락 (미국관도 같음, TODO 114). 수급(장중 1분마다)은 양옆 알림판: 왼쪽 코스피, 오른쪽 코스닥
+// - 미국관(us, TODO 096): 왼쪽 = 나스닥(^IXIC), 오른쪽 = S&P500(^GSPC). 같은 /market/index-candles,
+//   미국 장중(한국 시각 22:00~07:05, 배치가 10분마다 수집)에 탭이 보이면 5분마다 최근 봉만 새로 받음. 
 // 화면 밖 상자는 보이지 않고(투명·inert) 누를 수도 없다. 3D 장면은 onScreen 으로 받은 캔버스만 쓴다.
 import React, { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import dayjs from 'dayjs';
 import { getIndexCandles, getInvestorDailyNet } from '../../../api/client';
 import type { InvestorDailyNetItem, MacroCandleItem, MarketIndexCandle, ThemeMode } from '../../../types';
+import type { MarketCode } from '../../common/MarketToggle';
 import { useCandleHistory } from '../../../hooks/useCandleHistory';
 import { useLiveRefreshTick } from '../../../hooks/useLiveRefreshTick';
 import { MacroCandleChart } from '../../charts/MacroCandleChart';
-import {
-  InvestorDailyNetChart,
-  INDEX_KEY,
-  marketIndexLabel,
-  sliceToLastSync,
-  subjectColor,
-  toHHmm,
-  type SeriesKey,
-} from '../../views/InvestorDailyNetChart';
+import { marketIndexLabel, sliceToLastSync } from '../../views/InvestorDailyNetChart';
 import { marketIndexFormat, toIndexCandleRows } from '../../views/marketIndexModel';
-import { INVESTOR_FLOW_SUBJECTS } from '../../../constants/investor';
-import { isLivePollingWindow, LIVE_POLL_INTERVAL_MS } from '../../../utils/intradayPolling';
+import { isDomesticLiveHours, isLivePollingWindow, isUsLiveHours, LIVE_POLL_INTERVAL_MS } from '../../../utils/intradayPolling';
 import {
-  CHART_VIEW_H,
   CHART_VIEW_W,
-  flowNumbers,
-  flowTitle,
+  indexBoardCell,
   indexChangeText,
   loadSvgImage,
   nextIdle,
   paintScreen,
   serializeSvgSliced,
   shortDate,
-  type CaptionNumber,
   type CaptionQuote,
+  type IndexBoardCell,
   type ScreenContent,
   type ScreenPalette,
 } from './templeChartTexture';
-import type { TempleRoom } from './templeModel';
 import type { FlowBoard } from './templeDecor';
+import type { NoticeBoardData } from './templeNoticeBoard';
+import type { NoticeId, RoomId } from './templeWorld';
 
 export type ScreenId = 'index' | 'flow';
 
 interface Props {
   theme: ThemeMode;
-  room: TempleRoom;
+  /** 어느 방 화면인가 (TODO 101 B) */
+  variant: RoomId;
   /** 화면 그림이 새로 그려짐 (같은 캔버스를 다시 줄 수 있음) */
   onScreen: (which: ScreenId, canvas: HTMLCanvasElement) => void;
-  /** 창호 위 시세판 내용 (TODO 091): 지수 값·등락 + 외국인·개인·기관 최신 순매수. 바뀔 때만 불림 */
+  /** 창호 위 시세판 내용 (TODO 091): 두 지수 값·등락. 바뀔 때만 불림 */
   onBoard?: (board: FlowBoard) => void;
+  /** 국내관 수급 알림판 내용 (TODO 111, kr 만). 바뀔 때만 불림 */
+  onNotice?: (id: NoticeId, data: NoticeBoardData) => void;
 }
 
 const SNAP_DEBOUNCE_MS = 400;
-const ALL_SERIES: ReadonlySet<SeriesKey> = new Set<SeriesKey>([...INVESTOR_FLOW_SUBJECTS.map((s) => s.key), INDEX_KEY]);
-const FIXED_SIZE = { width: CHART_VIEW_W, height: CHART_VIEW_H };
 const noop = () => {};
-// 시세판 순서 (TODO 091): 외국인 → 개인 → 기관
-const BOARD_ORDER = ['foreigner', 'individual', 'institution'] as const;
+/** 미국 지수 다시 받기 주기 (배치는 10분마다 수집) */
+const US_INDEX_LIVE_MS = 5 * 60_000;
+// 방마다 두 화면의 지수 (TODO 096, 101 B)
+const PAIRS: Record<RoomId, { left: { code: string; label: string }; right: { code: string; label: string } }> = {
+  kr: { left: { code: 'KOSPI', label: marketIndexLabel('KOSPI') }, right: { code: 'KOSDAQ', label: marketIndexLabel('KOSDAQ') } },
+  us: { left: { code: '^IXIC', label: '나스닥' }, right: { code: '^GSPC', label: 'S&P500' } },
+};
+
+/** 지수 일봉 화면 내용: 제목 + 마지막 종가·등락 (불러오는 중·오류·빈 값이면 글) */
+function candleContent(
+  title: string,
+  candles: MacroCandleItem[],
+  loading: boolean,
+  error: string | null,
+  probeColor: (name: 'up' | 'down') => string | undefined,
+): Omit<ScreenContent, 'chart'> & { ready: boolean } {
+  if (candles.length === 0) {
+    const message = loading ? '차트를 불러오는 중…' : error ? '차트를 불러오지 못했어요' : '데이터가 없습니다.';
+    return { title, ready: false, message };
+  }
+  const last = candles[candles.length - 1];
+  const prev = candles.length > 1 ? candles[candles.length - 2] : null;
+  const chg = indexChangeText(last.close, prev ? prev.close : null);
+  const quote: CaptionQuote = { value: chg.value, change: chg.change, color: probeColor(chg.up ? 'up' : 'down'), note: ['일봉', `${shortDate(last.date)} 기준`] };
+  return { title, ready: true, quote };
+}
+
+/** 새로 받는 동안에도 앞 그림을 그대로 둠 (빈 화면으로 깜빡이지 않게) */
+function useStickyCandles(rows: MarketIndexCandle[]): MacroCandleItem[] {
+  const fresh = useMemo(() => toIndexCandleRows(rows), [rows]);
+  const [candles, setCandles] = useState<MacroCandleItem[]>([]);
+  useEffect(() => {
+    if (fresh.length > 0) setCandles(fresh);
+  }, [fresh]);
+  return candles;
+}
 
 type Flow =
   | { status: 'loading' }
   | { status: 'error' }
   | { status: 'ready'; items: InvestorDailyNetItem[]; dt: string; lastSync?: string };
 
-const TempleChartScreens: React.FC<Props> = ({ theme: appTheme, room, onScreen, onBoard }) => {
-  // 테마 전환 (TODO 074): 화면 밖 차트는 앱의 급한 다시 그리기가 끝난 뒤 낮은 우선순위로 다시 그림 (한 프레임에 몰리지 않게)
-  const theme = useDeferredValue(appTheme);
-  // ── 지수 (시장 지수 화면과 같은 데이터·캐시) ──
-  const [range] = useState(() => ({ start: dayjs().subtract(6, 'month').format('YYYYMMDD'), end: dayjs().format('YYYYMMDD') }));
-  // 사원에 들어와 탭이 보이는 동안 장중 1분마다 최근 봉만 다시 받음, 탭을 내리면 멈춤 (TODO 078)
-  const indexLiveRefresh = useLiveRefreshTick(LIVE_POLL_INTERVAL_MS);
-  const fetcher = useCallback((start: string, end: string) => getIndexCandles(start, end, room, 'D'), [room]);
-  const { rows, isInitialLoading, isFetching, error } = useCandleHistory<MarketIndexCandle>({
-    cacheKey: `index:${room}:D`,
-    fetcher,
-    periodType: 'D',
-    windowStart: range.start,
-    liveRefreshKey: indexLiveRefresh,
-  });
-  const fresh = useMemo(() => toIndexCandleRows(rows), [rows]);
-  // 새로 받는 동안에도 앞 그림을 그대로 둠 (빈 화면으로 깜빡이지 않게)
-  const [candles, setCandles] = useState<MacroCandleItem[]>([]);
-  useEffect(() => {
-    if (fresh.length > 0) setCandles(fresh);
-  }, [fresh]);
-  const formatValue = useMemo(() => marketIndexFormat(room, room), [room]);
+const toNotice = (f: Flow): NoticeBoardData => (f.status === 'ready' ? { status: 'ready', market: { dt: f.dt, lastSync: f.lastSync, items: f.items } } : f);
 
-  // ── 주체별 순매수 (1일): 오늘(장 밖이면 서버가 마지막 거래일로) ──
+/** 주체별 순매수 (1일): 오늘(장 밖이면 서버가 마지막 거래일로), 장중 1분마다 다시 받음. market 이 null 이면 안 받음 */
+function useDailyNet(market: MarketCode | null): Flow {
   const [flow, setFlow] = useState<Flow>({ status: 'loading' });
   useEffect(() => {
+    if (!market) return;
     let cancelled = false;
     setFlow({ status: 'loading' });
-    getInvestorDailyNet(room)
+    getInvestorDailyNet(market)
       .then((res) => {
         if (cancelled) return;
         setFlow({ status: 'ready', items: sliceToLastSync(res), dt: res.dt, lastSync: res.last_sync_at });
@@ -104,16 +114,16 @@ const TempleChartScreens: React.FC<Props> = ({ theme: appTheme, room, onScreen, 
     return () => {
       cancelled = true;
     };
-  }, [room]);
+  }, [market]);
 
   // 장중 자동 갱신: 수급 화면과 같은 규칙 (평일 08:00~20:10, 오늘 데이터일 때 1분마다, 탭이 보일 때)
   const liveDt = flow.status === 'ready' ? flow.dt : undefined;
   useEffect(() => {
-    if (!isLivePollingWindow(dayjs(), liveDt)) return;
+    if (!market || !isLivePollingWindow(dayjs(), liveDt)) return;
     let cancelled = false;
     const tick = () => {
       if (document.hidden || !isLivePollingWindow(dayjs(), liveDt)) return;
-      getInvestorDailyNet(room, liveDt)
+      getInvestorDailyNet(market, liveDt)
         .then((res) => {
           if (cancelled) return;
           setFlow({ status: 'ready', items: sliceToLastSync(res), dt: res.dt, lastSync: res.last_sync_at });
@@ -133,7 +143,47 @@ const TempleChartScreens: React.FC<Props> = ({ theme: appTheme, room, onScreen, 
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [room, liveDt]);
+  }, [market, liveDt]);
+  return flow;
+}
+
+const TempleChartScreens: React.FC<Props> = ({ theme: appTheme, variant, onScreen, onBoard, onNotice }) => {
+  // 테마 전환 (TODO 074): 화면 밖 차트는 앱의 급한 다시 그리기가 끝난 뒤 낮은 우선순위로 다시 그림 (한 프레임에 몰리지 않게)
+  const theme = useDeferredValue(appTheme);
+  const us = variant === 'us';
+  const { left: LEFT, right: RIGHT } = PAIRS[variant];
+  // ── 지수 (시장 지수 화면과 같은 데이터·캐시) ──
+  const [range] = useState(() => ({ start: dayjs().subtract(6, 'month').format('YYYYMMDD'), end: dayjs().format('YYYYMMDD') }));
+  // 사원에 들어와 탭이 보이는 동안 장중 1분마다 최근 봉만 다시 받음, 탭을 내리면 멈춤 (TODO 078). 미국은 미국 장중 5분마다 (TODO 096)
+  const indexLiveRefresh = useLiveRefreshTick(us ? US_INDEX_LIVE_MS : LIVE_POLL_INTERVAL_MS, true, us ? isUsLiveHours : isDomesticLiveHours);
+  const leftCode = LEFT.code;
+  const fetcher = useCallback((start: string, end: string) => getIndexCandles(start, end, leftCode, 'D'), [leftCode]);
+  const { rows, isInitialLoading, isFetching, error } = useCandleHistory<MarketIndexCandle>({
+    cacheKey: `index:${leftCode}:D`,
+    fetcher,
+    periodType: 'D',
+    windowStart: range.start,
+    liveRefreshKey: indexLiveRefresh,
+  });
+  const candles = useStickyCandles(rows);
+  const formatValue = useMemo(() => marketIndexFormat(leftCode, leftCode), [leftCode]);
+
+  // ── 오른쪽: 코스닥 / S&P500 일봉 ──
+  const rightCode = RIGHT.code;
+  const rightFetcher = useCallback((start: string, end: string) => getIndexCandles(start, end, rightCode, 'D'), [rightCode]);
+  const right = useCandleHistory<MarketIndexCandle>({
+    cacheKey: `index:${rightCode}:D`,
+    fetcher: rightFetcher,
+    periodType: 'D',
+    windowStart: range.start,
+    liveRefreshKey: indexLiveRefresh,
+  });
+  const rightCandles = useStickyCandles(right.rows);
+  const rightFormat = useMemo(() => marketIndexFormat(rightCode, rightCode), [rightCode]);
+
+  // ── 주체별 순매수 (1일): 국내관 양옆 알림판 (TODO 111, 114) ──
+  const flow = useDailyNet(us ? null : 'KOSPI');
+  const kosdaqFlow = useDailyNet(us ? null : 'KOSDAQ');
 
   // ── 찍기 ──
   const rootRef = useRef<HTMLDivElement>(null);
@@ -143,7 +193,7 @@ const TempleChartScreens: React.FC<Props> = ({ theme: appTheme, room, onScreen, 
   const jobs = useRef({ index: 0, flow: 0 });
   const timers = useRef<{ index?: number; flow?: number }>({});
   const onScreenRef = useRef(onScreen);
-  const label = marketIndexLabel(room);
+  const label = LEFT.label;
 
   // 지금 화면에 쓸 내용 (찍을 때 최신 값을 보도록 ref 로)
   const contentRef = useRef<Record<ScreenId, () => Omit<ScreenContent, 'chart'> & { ready: boolean }>>({
@@ -185,7 +235,8 @@ const TempleChartScreens: React.FC<Props> = ({ theme: appTheme, room, onScreen, 
       let message = content.message;
       if (ready) {
         const box = which === 'index' ? indexRef.current : flowRef.current;
-        const svg = box?.querySelector<SVGSVGElement>(which === 'index' ? `svg[viewBox^="0 0 ${CHART_VIEW_W} "]` : 'svg.recharts-surface');
+        // 두 화면 모두 봉차트(MacroCandleChart): viewBox 로 찾음
+        const svg = box?.querySelector<SVGSVGElement>(`svg[viewBox^="0 0 ${CHART_VIEW_W} "]`);
         try {
           if (!svg) throw new Error('차트 SVG 없음');
           const markup = await serializeSvgSliced(svg, stale);
@@ -234,66 +285,37 @@ const TempleChartScreens: React.FC<Props> = ({ theme: appTheme, room, onScreen, 
   // 렌더마다 최신 내용·콜백을 ref 에 (찍기는 ref 로 읽음)
   useEffect(() => {
     onScreenRef.current = onScreen;
-    contentRef.current.index = () => {
-      const title = `${label} 일봉`;
-      if (candles.length === 0) {
-        const message = isInitialLoading ? '차트를 불러오는 중…' : error ? '차트를 불러오지 못했어요' : '데이터가 없습니다.';
-        return { title, ready: false, message };
-      }
-      const last = candles[candles.length - 1];
-      const prev = candles.length > 1 ? candles[candles.length - 2] : null;
-      const chg = indexChangeText(last.close, prev ? prev.close : null);
-      const quote: CaptionQuote = {
-        value: chg.value,
-        change: chg.change,
-        color: probeColor(chg.up ? 'up' : 'down'),
-        note: `${shortDate(last.date)} 기준`,
-      };
-      return { title, ready: true, quote };
-    };
-    contentRef.current.flow = () => {
-      const today = dayjs().format('YYYYMMDD');
-      if (flow.status === 'loading') return { title: flowTitle(label, undefined, today), ready: false, message: '차트를 불러오는 중…' };
-      if (flow.status === 'error') return { title: flowTitle(label, undefined, today), ready: false, message: '차트를 불러오지 못했어요' };
-      const title = flowTitle(label, flow.dt, today);
-      if (flow.items.length === 0) return { title, ready: false, message: '데이터가 없습니다.' };
-      // 차트 마지막 점의 순매수를 크게 (TODO 090): 점 색 = 차트 선 색, 숫자 색 = 부호(양 빨강 / 음 파랑)
-      const numbers: CaptionNumber[] = flowNumbers(flow.items).map((n) => {
-        const subject = INVESTOR_FLOW_SUBJECTS.find((s) => s.key === n.key);
-        return {
-          label: n.label,
-          value: n.text,
-          dot: subject ? subjectColor(subject, theme) : undefined,
-          color: n.sign === 'zero' ? undefined : probeColor(n.sign),
-        };
-      });
-      const t = toHHmm(flow.lastSync);
-      return { title, ready: true, numbers, numbersNote: t ? `${t} 수집` : undefined };
-    };
+    contentRef.current.index = () => candleContent(label, candles, isInitialLoading, error, probeColor);
+    contentRef.current.flow = () => candleContent(RIGHT.label, rightCandles, right.isInitialLoading, right.error, probeColor);
   });
 
-  // 창호 위 시세판 (TODO 091): 지수 마지막 종가·등락 + 수급 마지막 점. 벽 화면과 같은 데이터
+  // 창호 위 시세판 (TODO 091 → 114): 그 방의 두 지수를 나란히. 한쪽만 못 받으면 그 칸만 안내 글
+  const rightLoading = right.isInitialLoading;
+  const rightError = right.error;
   const board = useMemo<FlowBoard>(() => {
-    let index: FlowBoard['index'];
-    if (candles.length > 0) {
-      const last = candles[candles.length - 1];
-      const prev = candles.length > 1 ? candles[candles.length - 2] : null;
-      const chg = indexChangeText(last.close, prev ? prev.close : null);
-      index = { label, value: chg.value, change: chg.change, up: chg.up };
-    }
-    const numbers =
-      flow.status === 'ready'
-        ? BOARD_ORDER.flatMap((k) => flowNumbers(flow.items).filter((n) => n.key === k)).map((n) => ({ label: n.label, text: n.text, sign: n.sign }))
-        : [];
-    return { index, numbers };
-  }, [candles, flow, label]);
+    const cell = (name: string, c: MacroCandleItem[], loading: boolean, err: string | null): IndexBoardCell => {
+      if (c.length === 0) return { label: name, sign: 'zero', message: loading ? '불러오는 중…' : err ? '불러오지 못했어요' : '데이터가 없습니다.' };
+      return indexBoardCell(name, c[c.length - 1].close, c.length > 1 ? c[c.length - 2].close : null);
+    };
+    return { indices: [cell(LEFT.label, candles, isInitialLoading, error), cell(RIGHT.label, rightCandles, rightLoading, rightError)] };
+  }, [candles, isInitialLoading, error, rightCandles, rightLoading, rightError, LEFT.label, RIGHT.label]);
   useEffect(() => {
     onBoard?.(board);
   }, [board, onBoard]);
 
+  // 국내관 수급 알림판 둘 (TODO 114): 판마다 따로 (한쪽이 늦거나 실패해도 다른 쪽은 그대로)
+  const kospiNotice = useMemo(() => toNotice(flow), [flow]);
+  const kosdaqNotice = useMemo(() => toNotice(kosdaqFlow), [kosdaqFlow]);
+  useEffect(() => {
+    if (!us) onNotice?.('kospi', kospiNotice);
+  }, [us, kospiNotice, onNotice]);
+  useEffect(() => {
+    if (!us) onNotice?.('kosdaq', kosdaqNotice);
+  }, [us, kosdaqNotice, onNotice]);
+
   // 바뀌면 다시 찍기: 데이터·테마 변화 + 차트 DOM 변화(그리기가 끝난 뒤)
   useEffect(() => schedule('index'), [schedule, candles, isInitialLoading, error, theme, label]);
-  useEffect(() => schedule('flow'), [schedule, flow, theme, label]);
+  useEffect(() => schedule('flow'), [schedule, rightCandles, right.isInitialLoading, right.error, theme, label]);
   useEffect(() => {
     const observers: MutationObserver[] = [];
     for (const [which, el] of [
@@ -322,24 +344,35 @@ const TempleChartScreens: React.FC<Props> = ({ theme: appTheme, room, onScreen, 
       candles.length > 0 ? (
         <MacroCandleChart
           data={candles}
-          symbol={room}
+          symbol={leftCode}
           visibleFrom={range.start}
           visibleTo={range.end}
-          resetKey={`${room}:D`}
+          resetKey={`${leftCode}:D`}
           onReachStart={noop}
           isFetching={isFetching}
           theme={theme}
           formatValue={formatValue}
         />
       ) : null,
-    [candles, room, range, isFetching, theme, formatValue]
+    [candles, leftCode, range, isFetching, theme, formatValue]
   );
+  const rightFetching = right.isFetching;
   const flowChart = useMemo(
     () =>
-      flow.status === 'ready' && flow.items.length > 0 ? (
-        <InvestorDailyNetChart data={flow.items} theme={theme} market={room} visibleKeys={ALL_SERIES} isMobile={false} fixedSize={FIXED_SIZE} />
+      rightCandles.length > 0 ? (
+        <MacroCandleChart
+          data={rightCandles}
+          symbol={rightCode}
+          visibleFrom={range.start}
+          visibleTo={range.end}
+          resetKey={`${rightCode}:D`}
+          onReachStart={noop}
+          isFetching={rightFetching}
+          theme={theme}
+          formatValue={rightFormat}
+        />
       ) : null,
-    [flow, theme, room]
+    [rightCandles, rightCode, range, rightFetching, rightFormat, theme]
   );
 
   return (
@@ -358,7 +391,7 @@ const TempleChartScreens: React.FC<Props> = ({ theme: appTheme, room, onScreen, 
       <div ref={indexRef} style={{ width: CHART_VIEW_W }}>
         {indexChart}
       </div>
-      <div ref={flowRef} style={{ width: CHART_VIEW_W, height: CHART_VIEW_H }}>
+      <div ref={flowRef} style={{ width: CHART_VIEW_W }}>
         {flowChart}
       </div>
     </div>

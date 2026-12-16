@@ -5,11 +5,15 @@
 /** 차트 SVG 좌표 크기: MacroCandleChart 의 viewBox(1000×560)와 같게. 이 비율로 그려야 글자가 찌그러지지 않는다 */
 export const CHART_VIEW_W = 1000;
 export const CHART_VIEW_H = 560;
-/** 캔버스(텍스처) 크기 px: 차트는 1.6배, 위에 제목 줄 */
-export const SCREEN_SCALE = 1.6;
-export const CAPTION_H = 88;
-export const SCREEN_W = Math.round(CHART_VIEW_W * SCREEN_SCALE);
-export const SCREEN_H = CAPTION_H + Math.round(CHART_VIEW_H * SCREEN_SCALE);
+/** 캔버스(텍스처) 크기 px. 3D 판 비율이 여기서 나오므로 바꾸지 않는다 (판이 높아지면 현판이 잘림, TODO 079) */
+export const SCREEN_W = 1600;
+export const SCREEN_H = 984;
+/** 제목 줄 높이: 지수 이름을 크게 (TODO 114) */
+export const CAPTION_H = 150;
+/** 차트 칸: 제목 줄 아래를 높이로 꽉 채우고 비율 그대로 가운데 */
+export const CHART_BOX_H = SCREEN_H - CAPTION_H;
+export const CHART_BOX_W = Math.round((CHART_BOX_H * CHART_VIEW_W) / CHART_VIEW_H);
+export const CHART_BOX_X = Math.round((SCREEN_W - CHART_BOX_W) / 2);
 /** 3D 화면 판의 가로:세로 */
 export const SCREEN_ASPECT = SCREEN_W / SCREEN_H;
 
@@ -149,12 +153,12 @@ export interface CaptionPart {
   dot?: string;
 }
 
-/** 지수 화면 제목 줄 (TODO 079): 왼쪽 작은 제목·기준일, 오른쪽 큰 값 + 등락 */
+/** 지수 화면 제목 줄 (TODO 079 → 114): 왼쪽 큰 지수 이름 + 작은 note(줄마다), 오른쪽 값 + 등락 */
 export interface CaptionQuote {
   value: string;
   change?: string;
   color?: string;
-  note?: string;
+  note?: string[];
 }
 
 /** 수급 화면 제목 줄 큰 숫자 하나 (TODO 090): 색 점 + 주체 이름(작게) + 순매수(크게, 부호 색) */
@@ -202,7 +206,7 @@ export function paintScreen(canvas: HTMLCanvasElement, pal: ScreenPalette, conte
       drawNumbersCaption(ctx, pal, c.title, c.numbers, c.numbersNote);
     } else {
       ctx.fillStyle = pal.ink;
-      ctx.font = `700 42px ${pal.font}`;
+      ctx.font = `800 112px ${pal.font}`;
       ctx.fillText(c.title, 36, CAPTION_H / 2 + 2, SCREEN_W * 0.55);
     }
     let x = SCREEN_W - 36;
@@ -222,7 +226,7 @@ export function paintScreen(canvas: HTMLCanvasElement, pal: ScreenPalette, conte
       x -= 26;
     }
     if (c.chart) {
-      ctx.drawImage(c.chart, 0, CAPTION_H, SCREEN_W, SCREEN_H - CAPTION_H);
+      ctx.drawImage(c.chart, CHART_BOX_X, CAPTION_H, CHART_BOX_W, CHART_BOX_H);
     } else {
       ctx.textAlign = 'center';
       ctx.fillStyle = pal.muted;
@@ -243,8 +247,7 @@ export function paintScreen(canvas: HTMLCanvasElement, pal: ScreenPalette, conte
 }
 
 /**
- * 지수 제목 줄 (TODO 079): 오른쪽에 큰 값(기본색) + 등락(빨강/파랑), 왼쪽에 작은 제목 · 기준일.
- * 사원 입장 화면에서 왼쪽 위는 기도 게이지 카드가 덮으므로 중요한 값은 오른쪽에 둔다.
+ * 지수 제목 줄 (TODO 079 → 114): 왼쪽에 지수 이름을 아주 크게 + 작은 note, 오른쪽에 값(기본색) + 등락(빨강/파랑).
  */
 function drawQuoteCaption(ctx: CanvasRenderingContext2D, pal: ScreenPalette, title: string, q: CaptionQuote) {
   const PAD = 36;
@@ -266,15 +269,20 @@ function drawQuoteCaption(ctx: CanvasRenderingContext2D, pal: ScreenPalette, tit
   ctx.fillText(q.value, x, midY);
   x -= ctx.measureText(q.value).width + GAP * 2;
 
-  // 왼쪽: 제목 · 기준일 (남는 폭 안에서)
-  const left = q.note ? `${title} · ${q.note}` : title;
+  // 왼쪽: 지수 이름 (남는 폭 안에서) + 그 옆 작은 글 (자리가 있을 때만)
   const room = x - PAD;
-  if (room > 80) {
-    ctx.textAlign = 'left';
-    ctx.font = `700 34px ${pal.font}`;
-    ctx.fillStyle = pal.muted;
-    ctx.fillText(left, PAD, midY, room);
-  }
+  if (room <= 80) return;
+  ctx.textAlign = 'left';
+  ctx.font = `800 112px ${pal.font}`;
+  ctx.fillStyle = pal.ink;
+  ctx.fillText(title, PAD, midY, room);
+  const noteX = PAD + ctx.measureText(title).width + GAP;
+  if (!q.note || q.note.length === 0) return;
+  ctx.font = `600 32px ${pal.font}`;
+  if (noteX + Math.max(...q.note.map((n) => ctx.measureText(n).width)) > x) return;
+  ctx.fillStyle = pal.muted;
+  const lineH = 42;
+  q.note.forEach((n, i, a) => ctx.fillText(n, noteX, midY + (i - (a.length - 1) / 2) * lineH));
 }
 
 /**
@@ -360,6 +368,27 @@ export function indexChangeText(close: number, prevClose: number | null): { valu
   const pct = (diff / Math.abs(prevClose)) * 100;
   const up = diff >= 0;
   return { value, change: `${up ? '▲' : '▼'} ${fmt2(Math.abs(diff))} (${up ? '+' : '-'}${Math.abs(pct).toFixed(2)}%)`, up };
+}
+
+/** 시세판 한 칸 (TODO 096 → 114): 지수 이름 · 값 · 등락 폭 · 등락률. 값이 없으면 message */
+export interface IndexBoardCell {
+  label: string;
+  value?: string;
+  diff?: string;
+  pct?: string;
+  sign: 'up' | 'down' | 'zero';
+  message?: string;
+}
+
+/** 값이 있는 시세판 칸. 전일 종가가 없으면 값만, 반올림해 0.00% 면 zero */
+export function indexBoardCell(label: string, close: number, prevClose: number | null): IndexBoardCell {
+  const value = fmt2(close);
+  if (prevClose === null || prevClose === 0) return { label, value, sign: 'zero' };
+  const d = close - prevClose;
+  const rate = Math.abs((d / Math.abs(prevClose)) * 100).toFixed(2);
+  const diff = fmt2(Math.abs(d));
+  if (Number(rate) === 0) return { label, value, diff, pct: '0.00%', sign: 'zero' };
+  return { label, value, diff: `${d > 0 ? '▲' : '▼'} ${diff}`, pct: `${d > 0 ? '+' : '-'}${rate}%`, sign: d > 0 ? 'up' : 'down' };
 }
 
 /** 순매수(원) → 억 단위 글 (TODO 090): 부호(+/-), 천 단위 쉼표, 반올림. 0 이거나 반올림하면 0 이면 "0억" */

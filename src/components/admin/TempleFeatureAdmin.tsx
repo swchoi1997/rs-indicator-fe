@@ -1,19 +1,22 @@
-// 관리자 '투표' 화면 위: 주식 기도원 켜기/끄기 (TODO 065·066)
-// 끄면 메뉴가 숨겨지고, 실시간 서버가 30초 안에 새 입장을 막는다 (이미 들어온 사람은 그대로)
+// 관리자 '투표' 화면 위: 주식 기도원 켜기/끄기 (TODO 065·066), 기도원 채팅 켜기/끄기 (TODO 093)
+// 기도원을 끄면 메뉴가 숨겨지고, 실시간 서버가 30초 안에 새 입장을 막는다 (이미 들어온 사람은 그대로)
+// 채팅을 끄면 30초 안에 채팅만 막히고 화면에 '채팅이 잠시 꺼져 있어요'가 보인다 (입장·외치기는 그대로)
 import React, { useCallback, useState } from 'react';
-import { adminGetFunFeatures, adminSetTempleFeature } from '../../api/client';
+import { adminGetFunFeatures, adminSetTempleChatFeature, adminSetTempleFeature } from '../../api/client';
 import { FeedbackLine, SectionCard, Toggle, useAdminAction, useAdminList } from './adminUi';
 import { BTN_DANGER, BTN_SECONDARY } from './adminStyles';
 
 export const TempleFeatureAdmin: React.FC<{ onUnauthorized: () => void }> = ({ onUnauthorized }) => {
   const fetcher = useCallback(async () => {
     const features = await adminGetFunFeatures();
-    const temple = features.items.find((f) => f.feature_code === 'TEMPLE');
-    return temple ? temple.is_enabled : true;
+    // 행(항목)이 없으면 켜진 것으로 봄 (서버와 같음)
+    const on = (code: string) => features.items.find((f) => f.feature_code === code)?.is_enabled ?? true;
+    return { temple: on('TEMPLE'), chat: on('TEMPLE_CHAT') };
   }, []);
-  const { data: enabled, error, reload } = useAdminList(fetcher, onUnauthorized, '주식 기도원 상태를 불러오지 못했습니다.');
+  const { data, error, reload } = useAdminList(fetcher, onUnauthorized, '주식 기도원 상태를 불러오지 못했습니다.');
   const { feedback, busyKey, run } = useAdminAction(onUnauthorized);
   const [confirmOff, setConfirmOff] = useState(false);
+  const enabled = data ? data.temple : null;
 
   const setEnabled = async (next: boolean) => {
     setConfirmOff(false);
@@ -26,10 +29,20 @@ export const TempleFeatureAdmin: React.FC<{ onUnauthorized: () => void }> = ({ o
     if (res.ok) reload();
   };
 
+  const setChat = async (next: boolean) => {
+    const res = await run(
+      'temple_chat',
+      () => adminSetTempleChatFeature(next),
+      next ? '기도원 채팅을 켰습니다. 30초 안에 다시 채팅할 수 있습니다.' : '기도원 채팅을 껐습니다. 30초 안에 채팅이 막힙니다.',
+      '채팅 켜기/끄기를 바꾸지 못했습니다.'
+    );
+    if (res.ok) reload();
+  };
+
   return (
     <SectionCard
       title="주식 기도원"
-      description="끄면 '주식 기도원' 메뉴가 숨겨지고, 실시간 서버가 30초 안에 새 입장을 막습니다. 이미 들어와 있는 사람은 나갈 때까지 그대로입니다."
+      description="사원 하나에 국내관(코스피·코스닥)·미국관(나스닥·S&P500)·지표 회랑, 24시간 운영, 한 관 100명 × 최대 2관 (+ 대기 30명). 끄면 '주식 기도원' 메뉴가 숨겨지고, 실시간 서버가 30초 안에 새 입장을 막습니다. 이미 들어와 있는 사람은 나갈 때까지 그대로입니다."
       actions={
         enabled !== null && (
           <div className="flex items-center">
@@ -55,6 +68,18 @@ export const TempleFeatureAdmin: React.FC<{ onUnauthorized: () => void }> = ({ o
             <button type="button" className={BTN_SECONDARY} onClick={() => setConfirmOff(false)}>
               취소
             </button>
+          </div>
+        )}
+        {data && (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-sm font-medium">채팅</p>
+              <p className="text-[11px] text-muted">같은 관 사람끼리 자유 채팅 (저장 없음, 줄마다 말한 사람의 구역 표시). 끄면 30초 안에 채팅만 막히고 입장·외치기는 그대로입니다.</p>
+            </div>
+            <div className="flex items-center">
+              <span className="text-sm">{data.chat ? '켜짐' : '꺼짐'}</span>
+              <Toggle checked={data.chat} disabled={busyKey !== null} label={data.chat ? '기도원 채팅 끄기' : '기도원 채팅 켜기'} onChange={(next) => setChat(next)} />
+            </div>
           </div>
         )}
         <FeedbackLine feedback={feedback} />

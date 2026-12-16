@@ -2,8 +2,10 @@
 // - 팔 충돌 (스프링 암): 개미(축) → 카메라 선분이 건물 상자에 처음 닿는 곳까지 카메라를 당긴다.
 // - 고개 들기: 화면 위 끝·현판이 화면의 정해진 높이(NDC y) 아래에 오도록 카메라가 위를 보는 정도를 계산한다.
 // 건물 상자의 수치는 templeDecor 의 대웅전·회랑·석등·향로 크기를 따라 적었다 (꾸밈을 바꾸면 여기도 맞출 것).
-// 앞마당(석탑·범종각·일주문·돌담, TODO 077)은 templeYard.yardSolids 에서 받아 붙인다.
-import { yardSolids } from './templeYard.ts';
+// 세계 하나 (TODO 101 B): 방 둘(대웅전·거래소)은 예전 배치를 ROOM_ORIGIN 만큼 옮긴 상자, 앞마당·회랑·갈림길은 templeWorld.worldSolids.
+// TODO 103: 벽·건물(walls)만 팔을 당기고, 가는 소품(props: 기둥·석등·석탑·동상)은 개미를 가리면 흐려짐 (fadeTargets).
+// 팔 길이는 벽에 닿을 때만 바로 줄고, 풀릴 때는 잠깐 머문 뒤 천천히 늘어남 (stepArm) → 왔다 갔다 하지 않음.
+import { ROOM_IDS, ROOM_ORIGIN, worldSolids } from './templeWorld.ts';
 
 /** 0~1 부드러운 계단. e0 > e1 이면 거꾸로 (x 가 작을수록 1) */
 export function smoothstep(e0: number, e1: number, x: number): number {
@@ -132,11 +134,11 @@ export function portraitFov(aspect: number, hTan: number, maxDeg: number): numbe
 }
 
 /**
- * 카메라가 들어가면 안 되는 상자들 (m). wallFrontZ = 대웅전 앞면 z, altarFrontZ = 제단(기단) 앞면 z.
- * walls: 개미와 카메라 사이를 막으면 당김 (대웅전·지붕·회랑 지붕·바깥 벽·범종각 지붕·일주문 지붕·돌담).
- * props: 카메라가 그 속에 들어갈 때만 당김 (기둥·향로·석등·석탑·범종각 기둥과 종·전광판)
+ * 방 하나의 카메라 상자 (m, 방 기준 좌표를 ox·oz 만큼 옮김). wallFrontZ = 대웅전 앞면 z, altarFrontZ = 제단(기단) 앞면 z (방 기준).
+ * walls: 큰 벽·건물 (대웅전·지붕·회랑 지붕·바깥 벽·앞뜰 담). 개미와 카메라 사이를 막으면 그 자리만 흐려짐 (TODO 106 전에는 당김).
+ * props: 가는 소품 (기둥·향로·석등). 가리면 통째로 흐려짐
  */
-export function templeSolids(wallFrontZ: number, altarFrontZ: number): { walls: Float32Array; props: Float32Array } {
+export function hallSolids(wallFrontZ: number, altarFrontZ: number, ox = 0, oz = 0): { walls: number[]; props: number[] } {
   const zf = wallFrontZ;
   const boxes: number[] = [
     // 대웅전 몸 + 돌 기단 + 앞면(화면·창호): 앞면 기단 끝(zf + 0.4)까지
@@ -165,11 +167,194 @@ export function templeSolids(wallFrontZ: number, altarFrontZ: number): { walls: 
     // 회랑 안쪽 기둥
     for (const z of [-4.5, 1, 6.5, 12, 17.5]) props.push(px0, -1, z - 0.38, px1, 6.4, z + 0.38);
   }
-  const yard = yardSolids();
-  boxes.push(...yard.walls);
-  props.push(...yard.props);
-  return { walls: new Float32Array(boxes), props: new Float32Array(props) };
+  // 앞뜰 양옆 돌담 (회랑 끝 18.2 ~ 방 끝 28, x ±14.65)
+  for (const s of [-1, 1]) {
+    const a = s * 14.3;
+    const b = s * 15.0;
+    boxes.push(Math.min(a, b), -1, 18, Math.max(a, b), 1.95, 28.05);
+  }
+  const move = (arr: number[]) => {
+    for (let i = 0; i < arr.length; i += 6) {
+      arr[i] += ox;
+      arr[i + 3] += ox;
+      arr[i + 2] += oz;
+      arr[i + 5] += oz;
+    }
+    return arr;
+  };
+  return { walls: move(boxes), props: move(props) };
 }
 
-/** 카메라가 나가면 안 되는 바깥 울타리 (회랑 지붕 바로 바깥, 일주문 앞, 높이) */
-export const CAMERA_YARD: readonly number[] = [-22, 0.5, -40, 22, 20, 34];
+/** 세계 전체 카메라 상자: 방 둘 + 앞마당·회랑·갈림길·정원. walls = 가리는 자리만 흐려짐, props = 통째로 흐려짐 (TODO 106: 둘 다 팔을 당기지 않음) */
+export function templeSolids(wallFrontZ: number, altarFrontZ: number): { walls: Float32Array; props: Float32Array } {
+  const walls: number[] = [];
+  const props: number[] = [];
+  for (const r of ROOM_IDS) {
+    const h = hallSolids(wallFrontZ, altarFrontZ, ROOM_ORIGIN[r].x, ROOM_ORIGIN[r].z);
+    walls.push(...h.walls);
+    props.push(...h.props);
+  }
+  const w = worldSolids();
+  walls.push(...w.walls);
+  props.push(...w.props);
+  return { walls: new Float32Array(walls), props: new Float32Array(props) };
+}
+
+// ---------- 팔 길이 부드럽게 (TODO 103) ----------
+/** 벽에서 풀린 뒤 이만큼(초) 그대로 머묾 */
+export const ARM_HOLD_S = 0.35;
+/** 풀릴 때 늘어나는 빠르기 (1/s, 남은 길이에 비례) */
+export const ARM_RELEASE_PER_S = 3;
+
+/** 팔 상태: limit = 지금 벽 때문에 줄인 길이 (막힘 없으면 Infinity), hold = 남은 머묾 시간 */
+export interface ArmState {
+  limit: number;
+  hold: number;
+}
+
+/**
+ * 한 프레임의 팔 길이. want = 원하는 길이 (사용자 확대), allowed = 벽·울타리가 허락하는 길이 (막힘 없으면 Infinity).
+ * 벽이 더 당기면 바로 그 길이로 (벽을 뚫지 않게). 벽이 풀리면 ARM_HOLD_S 머문 뒤 천천히 늘어남.
+ * 결과는 늘 allowed 이하.
+ */
+export function stepArm(st: ArmState, want: number, allowed: number, dt: number): number {
+  if (allowed <= st.limit) {
+    // 더 당기거나 그대로 막혀 있음: 바로 그 길이, 머묾 시간을 다시 채움
+    st.limit = allowed;
+    st.hold = ARM_HOLD_S;
+  } else if (st.hold > 0) {
+    st.hold = Math.max(0, st.hold - dt);
+  } else if (st.limit < want) {
+    const goal = Math.min(allowed, want);
+    st.limit += (goal - st.limit) * Math.min(1, dt * ARM_RELEASE_PER_S);
+    if (goal - st.limit < 0.01) st.limit = goal >= want ? Infinity : goal;
+  } else {
+    st.limit = Infinity;
+  }
+  return Math.min(want, st.limit, allowed);
+}
+
+// ---------- 가는 소품 흐리기 (TODO 103) ----------
+/** 한 번에 흐릴 수 있는 상자 수 (셰이더 uniform 칸) */
+export const FADE_MAX = 16; // TODO 106: 벽도 흐리며 8 → 16
+/** 흐린 정도 최대 (0~1, 이만큼의 점을 버림) */
+export const FADE_STRENGTH = 0.8;
+/** 흐려지는·돌아오는 빠르기 (1/s) */
+export const FADE_IN_PER_S = 8;
+export const FADE_OUT_PER_S = 4;
+/** 흐린 상자 아래 끝 (m): 땅·바닥은 흐리지 않음 */
+export const FADE_FLOOR_Y = 0.02;
+
+/** 개미(p) → 카메라(q) 선분이 지나는 상자는 1, 아니면 0 (goal[i]) */
+export function fadeTargets(px: number, py: number, pz: number, qx: number, qy: number, qz: number, boxes: BoxList, pad: number, goal: Float32Array): void {
+  const n = Math.floor(boxes.length / 6);
+  for (let i = 0; i < n; i++) goal[i] = segmentBoxT(px, py, pz, qx, qy, qz, boxes, i, pad) < 1 ? 1 : 0;
+}
+
+/** 카메라(x, z)가 일주문 윗부분 상자(gate, 6칸)의 앞 끝보다 남쪽이고 문 폭 둘레(±6 m 더) 안이면 true (TODO 108) */
+export function gateOverhead(x: number, z: number, gate: readonly number[]): boolean {
+  return z > gate[2] && x > gate[0] - 6 && x < gate[3] + 6;
+}
+
+/** 흐린 정도를 목표 쪽으로 한 프레임만큼 (흐려질 때 빠르게, 돌아올 때 천천히) */
+export function stepFade(cur: Float32Array, goal: Float32Array, dt: number): void {
+  for (let i = 0; i < cur.length; i++) {
+    const g = goal[i];
+    const c = cur[i];
+    const k = Math.min(1, dt * (g > c ? FADE_IN_PER_S : FADE_OUT_PER_S));
+    cur[i] = Math.abs(g - c) < 0.005 ? g : c + (g - c) * k;
+  }
+}
+
+/** 벽을 흐릴 때 개미 → 카메라 선분 둘레로 남기는 창 반폭 (m, TODO 106): 벽 전체가 아니라 가리는 자리만 흐림 */
+export const WALL_FADE_PAD = 1.2;
+
+/** 흐린 창: 개미(p) → 카메라(q) 선분을 감싸는 상자를 pad 만큼 키운 것 (lo, hi 3칸씩) */
+export function segmentWindow(px: number, py: number, pz: number, qx: number, qy: number, qz: number, pad: number, lo: Float32Array, hi: Float32Array): void {
+  lo[0] = Math.min(px, qx) - pad;
+  lo[1] = Math.min(py, qy) - pad;
+  lo[2] = Math.min(pz, qz) - pad;
+  hi[0] = Math.max(px, qx) + pad;
+  hi[1] = Math.max(py, qy) + pad;
+  hi[2] = Math.max(pz, qz) + pad;
+}
+
+/**
+ * 셰이더로 넘길 흐린 상자 FADE_MAX 개 (흐린 정도가 큰 것부터): lo/hi 는 3칸씩, amt 는 1칸씩. 남는 칸은 0. 쓴 수를 돌려줌.
+ * 상자 아래 끝은 FADE_FLOOR_Y 위로 올림 (바닥에 구멍이 나지 않게).
+ * clipFrom 번 상자부터(벽, TODO 106)는 창(winLo..winHi)과 겹친 부분만 흐림
+ */
+const PICKED = new Int32Array(FADE_MAX);
+export function packFade(
+  cur: Float32Array,
+  boxes: BoxList,
+  lo: Float32Array,
+  hi: Float32Array,
+  amt: Float32Array,
+  clipFrom = Infinity,
+  winLo?: Float32Array,
+  winHi?: Float32Array,
+): number {
+  let k = 0;
+  amt.fill(0);
+  while (k < FADE_MAX) {
+    let best = -1;
+    let bestV = 0.004;
+    for (let i = 0; i < cur.length; i++) {
+      if (cur[i] <= bestV) continue;
+      let used = false;
+      for (let j = 0; j < k; j++) if (PICKED[j] === i) used = true;
+      if (used) continue;
+      best = i;
+      bestV = cur[i];
+    }
+    if (best >= 0) PICKED[k] = best;
+    if (best < 0) break;
+    const o = best * 6;
+    lo[k * 3] = boxes[o];
+    lo[k * 3 + 1] = Math.max(FADE_FLOOR_Y, boxes[o + 1]);
+    lo[k * 3 + 2] = boxes[o + 2];
+    hi[k * 3] = boxes[o + 3];
+    hi[k * 3 + 1] = boxes[o + 4];
+    hi[k * 3 + 2] = boxes[o + 5];
+    if (best >= clipFrom && winLo && winHi) {
+      for (let a = 0; a < 3; a++) {
+        lo[k * 3 + a] = Math.max(lo[k * 3 + a], winLo[a]);
+        hi[k * 3 + a] = Math.min(hi[k * 3 + a], winHi[a]);
+      }
+    }
+    amt[k] = bestV * FADE_STRENGTH;
+    k++;
+  }
+  return k;
+}
+
+export { CAMERA_BOUNDS } from './templeWorld.ts';
+
+// ---------- 걷는 동안 카메라가 개미 뒤로 천천히 돎 (TODO 095, 휴대폰 조이스틱만) ----------
+/** 조이스틱으로 이만큼(초) 계속 걸어야 돌기 시작 */
+export const AUTO_TURN_DELAY_S = 1.5;
+/** 시작한 뒤 이 시간(초)에 걸쳐 빨라짐 (갑자기 휙 돌지 않게) */
+export const AUTO_TURN_RAMP_S = 0.6;
+/** 가장 빠른 회전 (rad/s, 조이스틱을 끝까지 밀었을 때) */
+export const AUTO_TURN_MAX_RAD_S = 0.7;
+/** 차이에 비례해 도는 정도 (1/s): 거의 뒤에 오면 천천히 멈춤 */
+export const AUTO_TURN_GAIN = 2;
+/** 걷는 방향이 카메라 정면에서 이 각도(rad, 약 126°)보다 뒤면 돌지 않음 (카메라 쪽으로 걸을 때 반 바퀴 휙 돌지 않게) */
+export const AUTO_TURN_BACK_RAD = 2.2;
+/** 이보다 살짝 민 조이스틱은 세지 않음 (0~1) */
+export const AUTO_TURN_MIN_STICK = 0.3;
+
+/**
+ * 카메라 방향(camYaw)을 걷는 방향(walkYaw) 쪽으로 한 프레임만큼 돌린 값.
+ * heldS = 조이스틱만으로 계속 걸은 시간(초, 카메라를 끌면 0), strength = 조이스틱 세기(0~1), dt = 프레임 시간(초).
+ */
+export function autoTurnYaw(camYaw: number, walkYaw: number, heldS: number, strength: number, dt: number): number {
+  if (heldS <= AUTO_TURN_DELAY_S || strength < AUTO_TURN_MIN_STICK || dt <= 0) return camYaw;
+  const d = Math.atan2(Math.sin(walkYaw - camYaw), Math.cos(walkYaw - camYaw));
+  if (Math.abs(d) > AUTO_TURN_BACK_RAD) return camYaw;
+  const ramp = Math.min(1, (heldS - AUTO_TURN_DELAY_S) / AUTO_TURN_RAMP_S);
+  const maxStep = AUTO_TURN_MAX_RAD_S * Math.min(1, strength) * ramp * dt;
+  const step = Math.min(maxStep, Math.max(-maxStep, d * AUTO_TURN_GAIN * dt));
+  return camYaw + step;
+}

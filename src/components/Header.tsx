@@ -1,45 +1,49 @@
 import { useState } from 'react';
 import { Bug, Mail, Copy, Check, X, Menu, Sun, Moon } from 'lucide-react';
+import { SectionTabs } from './layout/SectionTabs';
+import type { Section } from './layout/sectionModel';
 
 interface HeaderProps {
   onToggleMobileMenu?: () => void;
   isMobileMenuOpen?: boolean;
-  onGoHome?: () => void;
   theme?: 'dark' | 'light';
   onToggleTheme?: () => void;
+  /** 맨 위 두 탭 (TODO 113). 기도원 탭에서는 지표 메뉴가 없어 햄버거도 숨김 */
+  section: Section;
+  showTemple: boolean;
+  onSelectSection: (section: Section) => void;
 }
 
-export function Header({ onToggleMobileMenu, isMobileMenuOpen, onGoHome, theme, onToggleTheme }: HeaderProps) {
+export function Header({
+  onToggleMobileMenu,
+  isMobileMenuOpen,
+  theme,
+  onToggleTheme,
+  section,
+  showTemple,
+  onSelectSection,
+}: HeaderProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
   return (
     <>
-      <header className="h-14 lg:h-16 bg-canvas border-b border-hairline px-3 sm:px-6 flex items-center justify-between sticky top-0 z-50 transition-colors">
-        <div className="flex items-center space-x-2.5 sm:space-x-4">
-          {/* 모바일 햄버거 메뉴 토글 버튼 (최소 44px 터치 타깃 확보, 틴티드 디스크 제거) */}
-          <button
-            onClick={onToggleMobileMenu}
-            className="lg:hidden w-11 h-11 flex items-center justify-center text-ink hover:bg-surface-soft rounded-md transition-colors cursor-pointer shrink-0"
-            aria-label="메뉴 열기/닫기"
-            title="메뉴 열기/닫기"
-          >
-            {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
+      <header className="h-14 lg:h-16 bg-canvas border-b border-hairline pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))] flex items-center justify-between sticky top-0 z-50 transition-colors">
+        <div className="flex items-center self-stretch gap-1 sm:gap-3">
+          {/* 모바일 햄버거 메뉴 토글 버튼 (최소 44px 터치 타깃 확보, 틴티드 디스크 제거). 지표 추적자 탭에서만 */}
+          {section === 'INDICATOR' && (
+            <button
+              onClick={onToggleMobileMenu}
+              className="lg:hidden w-11 h-11 flex items-center justify-center text-ink hover:bg-surface-soft rounded-md transition-colors cursor-pointer shrink-0"
+              aria-label="메뉴 열기/닫기"
+              title="메뉴 열기/닫기"
+            >
+              {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+          )}
 
-          {/* 에디토리얼 텍스트 브랜드 아이덴티티 */}
-          <div
-            onClick={onGoHome}
-            className="flex items-baseline space-x-2.5 sm:space-x-3 cursor-pointer select-none group"
-            title="HOME 대시보드로 이동"
-          >
-            <span className="font-display font-medium text-lg sm:text-xl tracking-tight text-ink group-hover:opacity-85 transition-opacity">
-              Indicator Tracker
-            </span>
-            <span className="font-mono text-xs text-muted">
-              v1.1
-            </span>
-          </div>
+          {/* 큰 분류 두 탭 (TODO 113): 예전 'Indicator Tracker' 글자 자리 */}
+          <SectionTabs section={section} showTemple={showTemple} onSelect={onSelectSection} />
         </div>
 
         <div className="flex items-center space-x-2 sm:space-x-2.5">
@@ -67,14 +71,14 @@ export function Header({ onToggleMobileMenu, isMobileMenuOpen, onGoHome, theme, 
             title="버그 제보 및 문의 팝업"
           >
             <Bug className="w-3.5 h-3.5 text-ink shrink-0" />
-            <span className="hidden xs:inline">버그 제보</span>
+            <span className="hidden sm:inline">버그 제보</span>
           </button>
         </div>
       </header>
 
       {/* 버그 제보 모달 팝업 (플랫 에디토리얼 서피스, 틴티드 디스크 제거) */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-overlay-scrim p-4 animate-fadeIn">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-overlay-scrim p-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] animate-fadeIn">
           <div className="bg-surface border border-hairline rounded-panel p-6 max-w-md w-full space-y-5 relative text-ink">
             {/* 닫기 버튼 */}
             <button
