@@ -878,7 +878,7 @@ export function prayerFill(p: PrayerState): number {
   return p.goal > 0 ? clamp(p.count / p.goal, 0, 1) : 0;
 }
 
-/** HUD 글: `2단계 · 영차 37/100 (30초)`, 달성 뒤 `3단계 달성! 영차 폭발` */
+/** HUD 글: `2단계 · 영차 37/100 (60초)`, 달성 뒤 `3단계 달성! 영차 폭발` */
 export function prayerLabel(p: PrayerState): string {
   if (p.maxed) return '3단계 달성! 영차 폭발';
   return `${p.level}단계 · 영차 ${Math.floor(p.count)}/${p.goal} (${p.windowS}초)`;
@@ -888,9 +888,9 @@ export function prayerLabel(p: PrayerState): string {
 export function prayerBanner(tier: number): string | null {
   switch (tier) {
     case 1:
-      return '🎆 2단계! 30초에 영차 100번';
+      return '🎆 2단계! 60초에 영차 100번';
     case 2:
-      return '🎆 3단계! 60초에 영차 1000번';
+      return '🎆 3단계! 180초에 영차 1000번';
     case 3:
       return '🎆 3단계 달성! 영차 폭발';
     default:

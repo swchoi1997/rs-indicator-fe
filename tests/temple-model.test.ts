@@ -155,34 +155,34 @@ describe('기도원 바이트 (서버와 같은 예시)', () => {
   it('기도 단계 (TODO 080): rules.rs prayer_bytes 와 같은 예시', () => {
     expect(OP_PRAYER).toBe(5);
     expect(PRAYER_BYTES).toBe(10);
-    // 국내관 · 2단계 · 37/100 (30초) · 축포 1
-    expect(decodeServerBinary(buf([0x05, 0x00, 0x02, 0x00, 0x25, 0x00, 0x64, 0x00, 0x1e, 0x01]))).toEqual({
+    // 국내관 · 2단계 · 37/100 (60초) · 축포 1
+    expect(decodeServerBinary(buf([0x05, 0x00, 0x02, 0x00, 0x25, 0x00, 0x64, 0x00, 0x3c, 0x01]))).toEqual({
       type: 'prayer',
       room: 'kr',
       level: 2,
       maxed: false,
       count: 37,
       goal: 100,
-      windowS: 30,
+      windowS: 60,
       celebrate: 1,
     });
-    // 미국관 · 3단계 달성 · 65535(상한)/1000 (60초)
-    expect(decodeServerBinary(buf([0x05, 0x01, 0x03, 0x01, 0xff, 0xff, 0xe8, 0x03, 0x3c, 0x00]))).toEqual({
+    // 미국관 · 3단계 달성 · 65535(상한)/1000 (180초)
+    expect(decodeServerBinary(buf([0x05, 0x01, 0x03, 0x01, 0xff, 0xff, 0xe8, 0x03, 0xb4, 0x00]))).toEqual({
       type: 'prayer',
       room: 'us',
       level: 3,
       maxed: true,
       count: 65535,
       goal: 1000,
-      windowS: 60,
+      windowS: 180,
       celebrate: 0,
     });
     // 길이가 틀리거나 단계가 1~3 밖이거나 모르는 방이면 버림
-    expect(decodeServerBinary(buf([0x05, 0x00, 0x02, 0x00, 0x25, 0x00, 0x64, 0x00, 0x1e]))).toBeNull();
-    expect(decodeServerBinary(buf([0x05, 0x00, 0x02, 0x00, 0x25, 0x00, 0x64, 0x00, 0x1e, 0x01, 0x00]))).toBeNull();
+    expect(decodeServerBinary(buf([0x05, 0x00, 0x02, 0x00, 0x25, 0x00, 0x64, 0x00, 0x3c]))).toBeNull();
+    expect(decodeServerBinary(buf([0x05, 0x00, 0x02, 0x00, 0x25, 0x00, 0x64, 0x00, 0x3c, 0x01, 0x00]))).toBeNull();
     expect(decodeServerBinary(buf([0x05, 0x00, 0x00, 0x00, 0x00, 0x00, 0x0a, 0x00, 0x0a, 0x00]))).toBeNull();
     expect(decodeServerBinary(buf([0x05, 0x00, 0x04, 0x00, 0x00, 0x00, 0x0a, 0x00, 0x0a, 0x00]))).toBeNull();
-    expect(decodeServerBinary(buf([0x05, 0x02, 0x02, 0x00, 0x25, 0x00, 0x64, 0x00, 0x1e, 0x01]))).toBeNull();
+    expect(decodeServerBinary(buf([0x05, 0x02, 0x02, 0x00, 0x25, 0x00, 0x64, 0x00, 0x3c, 0x01]))).toBeNull();
   });
 
   it('롱·숏 전체 합계 (TODO 115): rules.rs long_short_encoding 과 같은 예시', () => {
@@ -503,35 +503,35 @@ describe('기도원 서버 시계', () => {
 describe('기도원 HUD·주소', () => {
   it('기도 단계 게이지 (TODO 080)', () => {
     const p = (level: number, count: number, goal: number, windowS: number, maxed = false) => ({ level, maxed, count, goal, windowS, celebrate: 0 });
-    expect(prayerLabel(p(2, 37, 100, 30))).toBe('2단계 · 영차 37/100 (30초)');
+    expect(prayerLabel(p(2, 37, 100, 60))).toBe('2단계 · 영차 37/100 (60초)');
     expect(prayerLabel(p(1, 0, 10, 10))).toBe('1단계 · 영차 0/10 (10초)');
-    expect(prayerLabel(p(3, 700, 1000, 60, true))).toBe('3단계 달성! 영차 폭발');
-    expect(prayerFill(p(2, 37, 100, 30))).toBe(0.37);
+    expect(prayerLabel(p(3, 700, 1000, 180, true))).toBe('3단계 달성! 영차 폭발');
+    expect(prayerFill(p(2, 37, 100, 60))).toBe(0.37);
     expect(prayerFill(p(1, 0, 10, 10))).toBe(0);
     expect(prayerFill(p(1, 15, 10, 10))).toBe(1);
-    expect(prayerFill(p(3, 700, 1000, 60, true))).toBe(1); // 달성 뒤 가득 유지
+    expect(prayerFill(p(3, 700, 1000, 180, true))).toBe(1); // 달성 뒤 가득 유지
     expect(prayerFill(p(1, 5, 0, 10))).toBe(0);
     // 단계를 아직 모름: 10초 영차를 1단계로
     expect(prayerFromGauge(4)).toEqual(p(1, 4, 10, 10));
     expect(prayerFill(prayerFromGauge(5))).toBe(0.5);
     // 축포 알림
-    expect(prayerBanner(1)).toBe('🎆 2단계! 30초에 영차 100번');
-    expect(prayerBanner(2)).toBe('🎆 3단계! 60초에 영차 1000번');
+    expect(prayerBanner(1)).toBe('🎆 2단계! 60초에 영차 100번');
+    expect(prayerBanner(2)).toBe('🎆 3단계! 180초에 영차 1000번');
     expect(prayerBanner(3)).toBe('🎆 3단계 달성! 영차 폭발');
     expect(prayerBanner(0)).toBeNull();
   });
 
   it('통 새기 (TODO 085)', () => {
-    const p2 = { level: 2, maxed: false, count: 37, goal: 100, windowS: 30, celebrate: 0 };
+    const p2 = { level: 2, maxed: false, count: 37, goal: 100, windowS: 60, celebrate: 0 };
     expect(leakedCount(p2, 0)).toBe(37);
-    expect(leakedCount(p2, 3000)).toBeCloseTo(37 - (100 / 30) * 3, 9); // 초당 100/30
-    expect(leakedCount(p2, 60_000)).toBe(0); // 0 아래로는 가지 않음
+    expect(leakedCount(p2, 3000)).toBeCloseTo(37 - (100 / 60) * 3, 9); // 초당 100/60
+    expect(leakedCount(p2, 120_000)).toBe(0); // 0 아래로는 가지 않음
     expect(leakedCount(p2, -500)).toBe(37); // 시계가 거꾸로 가도 늘지 않음
     const p1 = { level: 1, maxed: false, count: 10, goal: 10, windowS: 10, celebrate: 0 };
     expect(leakedCount(p1, 2000)).toBeCloseTo(8, 9);
     const over = { level: 1, maxed: false, count: 12, goal: 10, windowS: 10, celebrate: 0 };
     expect(leakedCount(over, 0)).toBe(10); // 목표를 넘지 않음
-    expect(prayerLabel({ ...p2, count: 36.7 })).toBe('2단계 · 영차 36/100 (30초)');
+    expect(prayerLabel({ ...p2, count: 36.7 })).toBe('2단계 · 영차 36/100 (60초)');
   });
 
   it('롱·숏 막대: 입장 인원 × 10 대비 너비, 합은 100 이하', () => {
