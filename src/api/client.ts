@@ -706,6 +706,12 @@ export const funGetRanking = async (limit = 20, signal?: AbortSignal): Promise<V
   return data;
 };
 
+// 공개 기능 스위치 (TEMPLE·TEMPLE_CHAT). 행이 없으면 켜짐
+export const getPublicFunFeature = async (code: 'TEMPLE' | 'TEMPLE_CHAT', signal?: AbortSignal): Promise<FunFeatureFlag> => {
+  const { data } = await api.get<FunFeatureFlag>(`/fun/features/${code}`, { signal });
+  return data;
+};
+
 // ---------- 관리자: 오늘의 투표 (TODO 057) ----------
 export const adminGetFunFeatures = async (): Promise<FunFeatureFlags> => {
   const { data } = await api.get<FunFeatureFlags>('/admin/fun/features', adminConfig());
@@ -723,7 +729,7 @@ export const adminSetTempleFeature = async (isEnabled: boolean): Promise<FunFeat
   return data;
 };
 
-// 기도원 채팅 켜기/끄기 (TODO 093). 메뉴는 그대로. 실시간 서버가 30초 안에 채팅을 막고 화면에 '꺼짐'을 알림
+// 기도원 채팅 켜기/끄기 (TODO 093). 메뉴는 그대로. 실시간 서버가 30초 안에 채팅을 막고, 화면에서 채팅 창·버튼·안내가 모두 사라짐
 export const adminSetTempleChatFeature = async (isEnabled: boolean): Promise<FunFeatureFlag> => {
   const { data } = await api.put<FunFeatureFlag>('/admin/fun/features/TEMPLE_CHAT', { is_enabled: isEnabled }, adminConfig());
   return data;

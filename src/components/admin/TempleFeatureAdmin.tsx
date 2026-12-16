@@ -1,6 +1,6 @@
 // 관리자 '투표' 화면 위: 주식 기도원 켜기/끄기 (TODO 065·066), 기도원 채팅 켜기/끄기 (TODO 093)
 // 기도원을 끄면 메뉴가 숨겨지고, 실시간 서버가 30초 안에 새 입장을 막는다 (이미 들어온 사람은 그대로)
-// 채팅을 끄면 30초 안에 채팅만 막히고 화면에 '채팅이 잠시 꺼져 있어요'가 보인다 (입장·외치기는 그대로)
+// 채팅을 끄면 30초 안에 채팅이 막히고, 화면에서 채팅 창·채팅 버튼·Enter 안내·로비 채팅 안내가 모두 사라진다 (입장·외치기는 그대로)
 import React, { useCallback, useState } from 'react';
 import { adminGetFunFeatures, adminSetTempleChatFeature, adminSetTempleFeature } from '../../api/client';
 import { FeedbackLine, SectionCard, Toggle, useAdminAction, useAdminList } from './adminUi';
@@ -33,7 +33,7 @@ export const TempleFeatureAdmin: React.FC<{ onUnauthorized: () => void }> = ({ o
     const res = await run(
       'temple_chat',
       () => adminSetTempleChatFeature(next),
-      next ? '기도원 채팅을 켰습니다. 30초 안에 다시 채팅할 수 있습니다.' : '기도원 채팅을 껐습니다. 30초 안에 채팅이 막힙니다.',
+      next ? '기도원 채팅을 켰습니다. 30초 안에 채팅 창이 다시 보입니다.' : '기도원 채팅을 껐습니다. 30초 안에 채팅 창과 버튼이 화면에서 사라집니다.',
       '채팅 켜기/끄기를 바꾸지 못했습니다.'
     );
     if (res.ok) reload();
@@ -74,7 +74,7 @@ export const TempleFeatureAdmin: React.FC<{ onUnauthorized: () => void }> = ({ o
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
               <p className="text-sm font-medium">채팅</p>
-              <p className="text-[11px] text-muted">같은 관 사람끼리 자유 채팅 (저장 없음, 줄마다 말한 사람의 구역 표시). 끄면 30초 안에 채팅만 막히고 입장·외치기는 그대로입니다.</p>
+              <p className="text-[11px] text-muted">같은 관 사람끼리 자유 채팅 (저장 없음, 줄마다 말한 사람의 구역 표시). 끄면 30초 안에 채팅 창·버튼·안내가 화면에서 모두 사라지고, 입장·외치기는 그대로입니다.</p>
             </div>
             <div className="flex items-center">
               <span className="text-sm">{data.chat ? '켜짐' : '꺼짐'}</span>
