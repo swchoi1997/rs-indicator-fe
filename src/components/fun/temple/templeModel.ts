@@ -237,6 +237,7 @@ export interface PrayerState {
   maxed: boolean;
   count: number;
   goal: number;
+  /** 새는 중이면 가득 찬 통이 다 새는 시간 (초), 0 = 안 샘 (누가 외치는 중이거나 쉰 지 3초 안) */
   windowS: number;
   celebrate: number;
 }
@@ -856,14 +857,15 @@ export class InterpBuffer {
 
 // ---------- HUD ----------
 /**
- * 기도 단계를 아직 받지 못했을 때 (입장 직후, 단계를 모르는 옛 서버): 10초 영차 수를 1단계(10번/10초)로 본다
+ * 기도 단계를 아직 받지 못했을 때 (입장 직후, 단계를 모르는 옛 서버): 10초 영차 수를 1단계(10번)로 본다
  */
 export function prayerFromGauge(yeongcha10s: number): PrayerState {
-  return { level: 1, maxed: false, count: yeongcha10s, goal: 10, windowS: 10, celebrate: 0 };
+  return { level: 1, maxed: false, count: yeongcha10s, goal: 10, windowS: 0, celebrate: 0 };
 }
 
 /**
- * 마지막 서버 장면(p) 뒤 dtMs 가 지난 지금의 통 값 (TODO 085). 서버와 같은 속도(목표/창 초)로 계속 샌다.
+ * 마지막 서버 장면(p) 뒤 dtMs 가 지난 지금의 통 값 (TODO 085). 새는 중이면(windowS > 0) 서버와 같은 속도(목표/초)로 줄인다.
+ * 외치는 동안은 windowS 가 0 이라 그대로.
  * 0 아래로는 가지 않고, 목표를 넘지 않는다. 다음 서버 장면이 오면 그 값으로 덮어쓴다.
  */
 export function leakedCount(p: PrayerState, dtMs: number): number {
@@ -878,19 +880,20 @@ export function prayerFill(p: PrayerState): number {
   return p.goal > 0 ? clamp(p.count / p.goal, 0, 1) : 0;
 }
 
-/** HUD 글: `2단계 · 영차 37/100 (60초)`, 달성 뒤 `3단계 달성! 영차 폭발` */
+/** HUD 글: `2단계 · 영차 37/100`, 3초 쉬어 새는 중이면 `2단계 · 37/100 줄어드는 중`, 달성 뒤 `3단계 달성! 영차 폭발` */
 export function prayerLabel(p: PrayerState): string {
   if (p.maxed) return '3단계 달성! 영차 폭발';
-  return `${p.level}단계 · 영차 ${Math.floor(p.count)}/${p.goal} (${p.windowS}초)`;
+  const n = `${Math.floor(p.count)}/${p.goal}`;
+  return p.windowS > 0 && p.count > 0 ? `${p.level}단계 · ${n} 줄어드는 중` : `${p.level}단계 · 영차 ${n}`;
 }
 
 /** 축포와 함께 잠깐 띄우는 알림. tier 1 = 2단계로, 2 = 3단계로, 3 = 3단계 달성 */
 export function prayerBanner(tier: number): string | null {
   switch (tier) {
     case 1:
-      return '🎆 2단계! 60초에 영차 100번';
+      return '🎆 2단계! 다음은 영차 100번';
     case 2:
-      return '🎆 3단계! 180초에 영차 1000번';
+      return '🎆 3단계! 다음은 영차 1000번';
     case 3:
       return '🎆 3단계 달성! 영차 폭발';
     default:

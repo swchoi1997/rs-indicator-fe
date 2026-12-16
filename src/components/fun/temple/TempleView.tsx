@@ -370,7 +370,7 @@ const TempleView: React.FC<Props> = ({ theme, onNavigate }) => {
     if (f && code <= 1 && base && !base.p.maxed) {
       const now = performance.now();
       const count = Math.min(base.p.goal, leakedCount(base.p, now - base.at) + 1);
-      f.base = { p: { ...base.p, count }, at: now };
+      f.base = { p: { ...base.p, count, windowS: 0 }, at: now }; // 외치면 바로 안 샘
     }
   }, []);
 
@@ -608,7 +608,7 @@ const TempleView: React.FC<Props> = ({ theme, onNavigate }) => {
         if (room !== hudRoomRef.current) continue;
         setFillPct(Math.round(fill * 1000) / 10);
         // 글자는 정수가 바뀔 때만 다시 그림
-        setPrayer((cur) => (cur && Math.floor(cur.count) === Math.floor(shown.count) && cur.level === shown.level && cur.maxed === shown.maxed ? cur : shown));
+        setPrayer((cur) => (cur && Math.floor(cur.count) === Math.floor(shown.count) && cur.level === shown.level && cur.maxed === shown.maxed && cur.windowS === shown.windowS ? cur : shown));
       }
     }, 80);
 

@@ -503,8 +503,9 @@ describe('기도원 서버 시계', () => {
 describe('기도원 HUD·주소', () => {
   it('기도 단계 게이지 (TODO 080)', () => {
     const p = (level: number, count: number, goal: number, windowS: number, maxed = false) => ({ level, maxed, count, goal, windowS, celebrate: 0 });
-    expect(prayerLabel(p(2, 37, 100, 60))).toBe('2단계 · 영차 37/100 (60초)');
-    expect(prayerLabel(p(1, 0, 10, 10))).toBe('1단계 · 영차 0/10 (10초)');
+    expect(prayerLabel(p(2, 37, 100, 60))).toBe('2단계 · 37/100 줄어드는 중');
+    expect(prayerLabel(p(2, 37, 100, 0))).toBe('2단계 · 영차 37/100');
+    expect(prayerLabel(p(1, 0, 10, 10))).toBe('1단계 · 영차 0/10');
     expect(prayerLabel(p(3, 700, 1000, 180, true))).toBe('3단계 달성! 영차 폭발');
     expect(prayerFill(p(2, 37, 100, 60))).toBe(0.37);
     expect(prayerFill(p(1, 0, 10, 10))).toBe(0);
@@ -512,11 +513,11 @@ describe('기도원 HUD·주소', () => {
     expect(prayerFill(p(3, 700, 1000, 180, true))).toBe(1); // 달성 뒤 가득 유지
     expect(prayerFill(p(1, 5, 0, 10))).toBe(0);
     // 단계를 아직 모름: 10초 영차를 1단계로
-    expect(prayerFromGauge(4)).toEqual(p(1, 4, 10, 10));
+    expect(prayerFromGauge(4)).toEqual(p(1, 4, 10, 0));
     expect(prayerFill(prayerFromGauge(5))).toBe(0.5);
     // 축포 알림
-    expect(prayerBanner(1)).toBe('🎆 2단계! 60초에 영차 100번');
-    expect(prayerBanner(2)).toBe('🎆 3단계! 180초에 영차 1000번');
+    expect(prayerBanner(1)).toBe('🎆 2단계! 다음은 영차 100번');
+    expect(prayerBanner(2)).toBe('🎆 3단계! 다음은 영차 1000번');
     expect(prayerBanner(3)).toBe('🎆 3단계 달성! 영차 폭발');
     expect(prayerBanner(0)).toBeNull();
   });
@@ -526,12 +527,13 @@ describe('기도원 HUD·주소', () => {
     expect(leakedCount(p2, 0)).toBe(37);
     expect(leakedCount(p2, 3000)).toBeCloseTo(37 - (100 / 60) * 3, 9); // 초당 100/60
     expect(leakedCount(p2, 120_000)).toBe(0); // 0 아래로는 가지 않음
+    expect(leakedCount({ ...p2, windowS: 0 }, 60_000)).toBe(37); // 외치는 동안은 안 샘
     expect(leakedCount(p2, -500)).toBe(37); // 시계가 거꾸로 가도 늘지 않음
     const p1 = { level: 1, maxed: false, count: 10, goal: 10, windowS: 10, celebrate: 0 };
     expect(leakedCount(p1, 2000)).toBeCloseTo(8, 9);
     const over = { level: 1, maxed: false, count: 12, goal: 10, windowS: 10, celebrate: 0 };
     expect(leakedCount(over, 0)).toBe(10); // 목표를 넘지 않음
-    expect(prayerLabel({ ...p2, count: 36.7 })).toBe('2단계 · 영차 36/100 (60초)');
+    expect(prayerLabel({ ...p2, count: 36.7 })).toBe('2단계 · 36/100 줄어드는 중');
   });
 
   it('롱·숏 막대: 입장 인원 × 10 대비 너비, 합은 100 이하', () => {
