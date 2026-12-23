@@ -1,6 +1,6 @@
 // 관리자 화면 주소(#) 해석 (순수 함수, tests/admin-collection-screen.test.ts)
 // 예전 '수집 대상'(#targets/...)과 '배치 관리'(#batch/...) 링크는 합친 '데이터 수집'(#collect/...)으로 이어 줌
-export type AdminSection = 'custom' | 'menu' | 'collect' | 'notice' | 'vote';
+export type AdminSection = 'stats' | 'custom' | 'menu' | 'collect' | 'notice' | 'vote';
 export type CollectionTab = 'status' | 'runs';
 
 export interface AdminLocation {
@@ -24,6 +24,8 @@ export function resolveAdminHash(rawHash: string): AdminLocation {
   const at = (section: AdminSection, focus: string | null = null, tab: CollectionTab = 'status'): AdminLocation => ({ section, focus, tab });
 
   switch (head) {
+    case 'stats':
+      return at('stats');
     case 'menu':
       return at('menu', rest);
     case 'notice':

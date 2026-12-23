@@ -43,6 +43,7 @@ import type {
   AdminRunAccepted,
   ActiveNotice,
   AdminNotice,
+  AdminLiveStats,
   AdminNoticeInput,
   FunFeatureFlag,
   FunFeatureFlags,
@@ -639,6 +640,12 @@ export const getActiveNotice = async (signal?: AbortSignal): Promise<ActiveNotic
   return data ?? null;
 };
 
+// 방문 통계 (TODO 118)
+export const adminGetLiveStats = async (): Promise<AdminLiveStats> => {
+  const { data } = await api.get<AdminLiveStats>('/admin/analytics/live', adminConfig());
+  return data;
+};
+
 export const adminListNotices = async (): Promise<AdminNotice[]> => {
   const { data } = await api.get<AdminNotice[]>('/admin/notices', adminConfig());
   return data;
@@ -732,6 +739,12 @@ export const adminSetTempleFeature = async (isEnabled: boolean): Promise<FunFeat
 // 기도원 채팅 켜기/끄기 (TODO 093). 메뉴는 그대로. 실시간 서버가 30초 안에 채팅을 막고, 화면에서 채팅 창·버튼·안내가 모두 사라짐
 export const adminSetTempleChatFeature = async (isEnabled: boolean): Promise<FunFeatureFlag> => {
   const { data } = await api.put<FunFeatureFlag>('/admin/fun/features/TEMPLE_CHAT', { is_enabled: isEnabled }, adminConfig());
+  return data;
+};
+
+// 기도원 봇 켜기/끄기 (TODO 119). 메뉴는 그대로. 실시간 서버가 30초 안에 1관에 봇 15~20명을 넣거나 모두 내보냄
+export const adminSetTempleBotsFeature = async (isEnabled: boolean): Promise<FunFeatureFlag> => {
+  const { data } = await api.put<FunFeatureFlag>('/admin/fun/features/TEMPLE_BOTS', { is_enabled: isEnabled }, adminConfig());
   return data;
 };
 
