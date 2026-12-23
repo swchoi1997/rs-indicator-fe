@@ -729,6 +729,12 @@ export const adminSetTempleChatFeature = async (isEnabled: boolean): Promise<Fun
   return data;
 };
 
+// 기도원 봇 켜기/끄기 (TODO 119). 메뉴는 그대로. 실시간 서버가 30초 안에 1관에 봇 15~20명을 넣거나 모두 내보냄
+export const adminSetTempleBotsFeature = async (isEnabled: boolean): Promise<FunFeatureFlag> => {
+  const { data } = await api.put<FunFeatureFlag>('/admin/fun/features/TEMPLE_BOTS', { is_enabled: isEnabled }, adminConfig());
+  return data;
+};
+
 // 주식 기도원 인원 (TODO 066, 101 세계 하나: total·waiting·instances·zones). 실시간 서버(Rust)의 절대 주소라 baseURL 을 쓰지 않음
 export const getTempleStatus = async (url: string, signal?: AbortSignal): Promise<TempleStatus> => {
   const { data } = await api.get<TempleStatus>(url, { signal, timeout: 5000 });
