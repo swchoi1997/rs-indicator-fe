@@ -810,3 +810,37 @@ export interface TempleStatus {
   zones: { kr_room: number; us_room: number; corridor: number; yard: number };
   enabled: boolean;
 }
+
+/** 관리자 방문 통계 (GET /admin/analytics/live, TODO 118) */
+export interface VisitorDayStats {
+  visitors: number;
+  page_views: number | null; // 어제 같은 시각 비교에서는 null (PV는 하루 누적이라 시각으로 못 자름)
+  new_users: number;
+  mobile: number;
+  pc: number;
+}
+
+export interface VisitorHourly {
+  hour: number; // 0~23
+  today: number;
+  yesterday: number;
+}
+
+export interface VisitorDaily {
+  dt: string; // YYYYMMDD
+  visitors: number;
+  page_views: number;
+  new_users: number;
+}
+
+export interface AdminLiveStats {
+  generated_at: string; // 'YYYY-MM-DD HH:MM:SS' (서버 시간)
+  today: string; // YYYYMMDD
+  today_stats: VisitorDayStats;
+  yesterday_until_now: VisitorDayStats;
+  yesterday_total: VisitorDayStats;
+  hourly: VisitorHourly[];
+  daily: VisitorDaily[];
+  wau: number;
+  mau: number;
+}

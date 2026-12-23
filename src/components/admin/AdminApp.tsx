@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, Database, LayoutList, LogOut, Megaphone, Moon, Settings2, Sparkles, Sun, Vote } from 'lucide-react';
+import { ArrowLeft, BarChart3, Database, LayoutList, LogOut, Megaphone, Moon, Settings2, Sparkles, Sun, Vote } from 'lucide-react';
 import { adminMe, isUnauthorizedError, setAdminToken } from '../../api/client';
 import { useTheme } from '../../hooks/useTheme';
 import { LoadingSpinner } from '../common/LoadingSpinner';
@@ -10,6 +10,7 @@ import { NoticeAdmin } from './NoticeAdmin';
 import { VoteScheduleAdmin } from './VoteScheduleAdmin';
 import { TempleFeatureAdmin } from './TempleFeatureAdmin';
 import { CollectionAdmin } from './collection/CollectionAdmin';
+import { VisitorStatsAdmin } from './stats/VisitorStatsAdmin';
 import { resolveAdminHash, type CollectionTab } from './adminHash';
 
 const TOKEN_KEY = 'rs_admin_token';
@@ -35,6 +36,7 @@ const writeStoredToken = (token: string | null) => {
 type AuthStatus = 'checking' | 'signedOut' | 'signedIn';
 
 const NAV_ITEMS = [
+  { key: 'stats', label: '방문 통계', icon: BarChart3 },
   { key: 'custom', label: '사용자 지표', icon: Sparkles },
   { key: 'menu', label: '메뉴 편집', icon: LayoutList },
   { key: 'collect', label: '데이터 수집', icon: Database },
@@ -202,6 +204,7 @@ export default function AdminApp() {
         </nav>
 
         <main className="flex-1 min-w-0 p-3 sm:p-5 lg:p-6">
+          {section === 'stats' && <VisitorStatsAdmin theme={theme} onUnauthorized={handleUnauthorized} />}
           {section === 'custom' && <CustomIndicatorAdmin theme={theme} onUnauthorized={handleUnauthorized} />}
           {section === 'menu' && <MenuAdmin onUnauthorized={handleUnauthorized} focusKey={focusKey} />}
           {section === 'collect' && <CollectionAdmin onUnauthorized={handleUnauthorized} focusKey={focusKey} tab={collectTab} onTabChange={setCollectTab} />}

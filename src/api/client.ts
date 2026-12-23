@@ -43,6 +43,7 @@ import type {
   AdminRunAccepted,
   ActiveNotice,
   AdminNotice,
+  AdminLiveStats,
   AdminNoticeInput,
   FunFeatureFlag,
   FunFeatureFlags,
@@ -637,6 +638,12 @@ export default api;
 export const getActiveNotice = async (signal?: AbortSignal): Promise<ActiveNotice | null> => {
   const { data } = await api.get<ActiveNotice | null>('/notices/active', { signal });
   return data ?? null;
+};
+
+// 방문 통계 (TODO 118)
+export const adminGetLiveStats = async (): Promise<AdminLiveStats> => {
+  const { data } = await api.get<AdminLiveStats>('/admin/analytics/live', adminConfig());
+  return data;
 };
 
 export const adminListNotices = async (): Promise<AdminNotice[]> => {
