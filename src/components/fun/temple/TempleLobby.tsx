@@ -26,6 +26,8 @@ export interface LobbyResult {
 
 interface Props {
   statusUrl: string;
+  /** 관리자 채팅 스위치가 켜져 있는지 (꺼져 있거나 모르면 채팅 안내를 숨김) */
+  chatEnabled: boolean;
   onEnter: (r: LobbyResult) => void;
 }
 
@@ -212,7 +214,7 @@ const ShirtEditor: React.FC<{ canvasRef: React.RefObject<HTMLCanvasElement | nul
   );
 };
 
-export const TempleLobby: React.FC<Props> = ({ statusUrl, onEnter }) => {
+export const TempleLobby: React.FC<Props> = ({ statusUrl, chatEnabled, onEnter }) => {
   const [nick, setNick] = useState(() => readLocal(NICK_KEY) ?? '');
   const [nickError, setNickError] = useState<string | null>(null);
   const [status, setStatus] = useState<TempleStatus | null>(null);
@@ -341,7 +343,9 @@ export const TempleLobby: React.FC<Props> = ({ statusUrl, onEnter }) => {
             <LogIn className="w-4 h-4" />
             기도원 입장
           </button>
-          <p className="text-[11px] text-subtle">채팅은 같은 관 사람들과만 하고, 어디에도 저장되지 않아요. 투자 권유가 아닌 놀이 공간입니다.</p>
+          <p className="text-[11px] text-subtle">
+            {chatEnabled && '채팅은 같은 관 사람들과만 하고, 어디에도 저장되지 않아요. '}투자 권유가 아닌 놀이 공간입니다.
+          </p>
         </section>
 
         <section className="@container bg-surface border border-hairline rounded-panel p-4 space-y-3 min-w-0" aria-label="셔츠 그리기">

@@ -51,7 +51,8 @@ function Key({ label }: { label: string }) {
   );
 }
 
-export function TempleControlsGuide({ className = '' }: { className?: string }) {
+/** chat: 채팅이 켜져 있을 때만 'Enter 채팅' 줄을 보임 */
+export function TempleControlsGuide({ chat, className = '' }: { chat: boolean; className?: string }) {
   const [open, setOpen] = useState(readOpen);
 
   const toggle = (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -95,7 +96,7 @@ export function TempleControlsGuide({ className = '' }: { className?: string }) 
         </button>
       </div>
       <dl className="grid grid-cols-[auto_1fr] items-center gap-x-2.5 gap-y-0.5">
-        {CONTROLS.map((c) => (
+        {CONTROLS.filter((c) => chat || c.action !== '채팅').map((c) => (
           <React.Fragment key={c.action}>
             <dt className="flex gap-0.5">{c.keys ? c.keys.map((k) => <Key key={k} label={k} />) : <span className="text-[10px] font-medium text-ink">{c.mouse}</span>}</dt>
             <dd className="text-[11px] text-muted">{c.action}</dd>

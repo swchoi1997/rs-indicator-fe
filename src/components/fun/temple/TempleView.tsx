@@ -22,6 +22,7 @@ import { TempleLobby, type LobbyResult } from './TempleLobby';
 import { TempleScene } from './TempleScene';
 import { TempleMinimap } from './TempleMinimap';
 import { TempleSheet, TempleSignPicker, writeStoredSign } from './TempleSignPicker';
+import { getPublicFunFeature } from '../../../api/client';
 import { TempleSocket, type SocketState } from './templeSocket';
 import { TempleTouch } from './TempleTouch';
 import { drawTicker, type TickerPicture } from './templeTicker';
@@ -233,7 +234,8 @@ const TempleView: React.FC<Props> = ({ theme, onNavigate }) => {
   const [fs, setFs] = useState<FullscreenMode>('off');
   // 채팅 (TODO 093): 최근 100줄 (ChatRing 의 사본), 관리자 스위치, 휴대폰 창 열림, PC 전체화면 창 펼침(메모리에만 기억), 잠깐 보기
   const [chat, setChat] = useState<ChatEntry[]>([]);
-  const [chatOn, setChatOn] = useState(true);
+  // null = 아직 모름 (채팅 UI 를 그리지 않음). 꺼지면 채팅 창·버튼·Enter·안내가 모두 없어짐 (애드핏 심사: 채팅 매체 불가)
+  const [chatOn, setChatOn] = useState<boolean | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
   const [fsChatOpen, setFsChatOpen] = useState(true);
   const [peek, setPeek] = useState<Peek[]>([]);
@@ -279,6 +281,19 @@ const TempleView: React.FC<Props> = ({ theme, onNavigate }) => {
   const indicators = useTempleIndicators(entry !== null);
   const [detailKey, setDetailKey] = useState<string | null>(null);
   const corridorRef = useRef<CorridorPanelInput[]>([]);
+  // 채팅 스위치: 입장 전(로비)에도 알도록 공개 스위치를 먼저 읽음. 입장 뒤에는 실시간 서버(welcome·chat_on/off)가 정함
+  useEffect(() => {
+    const ctrl = new AbortController();
+    getPublicFunFeature('TEMPLE_CHAT', ctrl.signal)
+      .then((f) => setChatOn((cur) => cur ?? f.is_enabled))
+      .catch((err: unknown) => {
+        if (ctrl.signal.aborted) return;
+        // 못 읽으면 채팅을 숨긴 채로 두고, 입장하면 실시간 서버가 알려 줌
+        console.error('기도원 채팅 스위치를 불러오지 못했습니다:', err);
+      });
+    return () => ctrl.abort();
+  }, []);
+
   useEffect(() => {
     const list = indicators.panels.map((spec) => ({ spec, state: indicators.states[spec.key] ?? PANEL_LOADING }));
     corridorRef.current = list;
@@ -645,7 +660,8 @@ const TempleView: React.FC<Props> = ({ theme, onNavigate }) => {
   const onChatFocus = useCallback(() => sceneRef.current?.clearInput(), []);
 
   // 채팅 창이 보이는지: 휴대폰은 창을 열었을 때, PC 는 전체화면에서 접었을 때만 안 보임
-  const chatHidden = touch ? !chatOpen : fs !== 'off' && !fsChatOpen;
+  // 채팅이 꺼져 있으면 늘 안 보임 (108배 알림만 잠깐 보기로 뜸)
+  const chatHidden = chatOn !== true || (touch ? !chatOpen : fs !== 'off' && !fsChatOpen);
   useEffect(() => {
     chatHiddenRef.current = chatHidden;
     if (!chatHidden) setPeek([]);
@@ -852,7 +868,7 @@ const TempleView: React.FC<Props> = ({ theme, onNavigate }) => {
       } else if (e.code === 'Escape' && fs === 'fixed') {
         e.preventDefault();
         setFs('off');
-      } else if ((e.code === 'Enter' || e.code === 'NumpadEnter') && !touch && connOpen && !e.repeat) {
+      } else if ((e.code === 'Enter' || e.code === 'NumpadEnter') && !touch && connOpen && chatOn === true && !e.repeat) {
         e.preventDefault();
         sceneRef.current?.clearInput();
         if (fs !== 'off' && !fsChatOpen) {
@@ -873,7 +889,7 @@ const TempleView: React.FC<Props> = ({ theme, onNavigate }) => {
       window.removeEventListener('keyup', up);
       window.removeEventListener('blur', blur);
     };
-  }, [entry, shout, jump, toggleBow, toggleFullscreen, fs, closed, touch, connOpen, fsChatOpen, overlay]);
+  }, [entry, shout, jump, toggleBow, toggleFullscreen, fs, closed, touch, connOpen, fsChatOpen, overlay, chatOn]);
 
   const detailSpec = detailKey ? (indicators.panels.find((p) => p.key === detailKey) ?? null) : null;
 
@@ -881,6 +897,7 @@ const TempleView: React.FC<Props> = ({ theme, onNavigate }) => {
     return (
       <TempleLobby
         statusUrl={statusUrl(wsUrl)}
+        chatEnabled={chatOn === true}
         onEnter={(r) => {
           setConn({ state: 'connecting' });
           setEntry({ ...r, key: Date.now() });
@@ -898,12 +915,13 @@ const TempleView: React.FC<Props> = ({ theme, onNavigate }) => {
   const full = fs !== 'off';
   const ICON_BTN = 'w-11 h-11 inline-flex items-center justify-center rounded-full bg-canvas/85 text-ink cursor-pointer hover:bg-canvas';
   // 채팅 버튼: 휴대폰은 늘, PC 는 전체화면에서 창을 접고 펼 때만 (평소 PC 는 오른쪽에 늘 보임)
-  const chatBtn = touch || full;
+  const chatVisible = chatOn === true;
+  const chatBtn = chatVisible && (touch || full);
   const chatStatus: ChatStatus = !chatOn ? 'off' : open ? 'ready' : 'waiting';
   const chatWaitHint = conn.state === 'queued' ? '입장하면 채팅할 수 있어요' : closed ? '연결이 끊겨 보낼 수 없어요' : '연결되면 채팅할 수 있어요';
   // PC 평소 = 스테이지 옆 칸, PC 전체화면 = 장면 위 오른쪽에 뜨는 투명 창 (TODO 101 D4, 접을 수 있음)
-  const sideChat = !touch && !full;
-  const floatChat = !touch && full && fsChatOpen;
+  const sideChat = chatVisible && !touch && !full;
+  const floatChat = chatVisible && !touch && full && fsChatOpen;
   // 휴대폰 조작 여백 (TODO 095): 전체화면이면 홈 바·노치(안전 영역)만큼 더 띄움
   const thumbSide = hand === 'right' ? 'right' : 'left'; // 행동 버튼 쪽
   const stickSide = hand === 'right' ? 'left' : 'right'; // 조이스틱 쪽
@@ -957,7 +975,7 @@ const TempleView: React.FC<Props> = ({ theme, onNavigate }) => {
     // 전체화면: 3D 화면이 화면 전체를 채움 (브라우저 전체화면, 안 되면 페이지를 덮는 고정 층)
     // PC 평소: 넓힌 틀에서 스테이지 | 채팅 (1024px 아래는 채팅이 스테이지 밑). 스테이지 요소는 늘 같은 자리라 장면이 다시 만들어지지 않는다
     <div ref={rootRef} className={full ? 'fixed inset-0 z-[80] m-0 bg-canvas' : `w-full ${touch ? 'max-w-5xl' : 'max-w-[1536px]'} mx-auto space-y-3`}>
-      <div className={full ? 'flex h-full' : touch ? '' : 'grid gap-3 lg:grid-cols-[minmax(0,1fr)_20rem]'}>
+      <div className={full ? 'flex h-full' : touch ? '' : sideChat ? 'grid gap-3 lg:grid-cols-[minmax(0,1fr)_20rem]' : 'grid'}>
       <div
         ref={stageRef}
         className={`@container relative overflow-hidden bg-surface select-none touch-none ${
@@ -1114,7 +1132,7 @@ const TempleView: React.FC<Props> = ({ theme, onNavigate }) => {
         )}
 
         {/* 휴대폰 채팅 창: 오른쪽 위, 장면 위에 (조이스틱·외치기 버튼은 아래라 가리지 않음) */}
-        {touch && chatOpen && (
+        {touch && chatVisible && chatOpen && (
           // 행동 버튼(영차·점프·롱·숏)과 겹치지 않게 (TODO 095): 세로는 버튼 위에서 끝나고,
           // 낮은 가로 화면(높이 500px 이하)은 버튼 왼쪽 옆에 세움 (왼쪽 절반 조이스틱 자리는 비움)
           <div
@@ -1243,7 +1261,7 @@ const TempleView: React.FC<Props> = ({ theme, onNavigate }) => {
         )}
 
         {!touch && open && (
-          <TempleControlsGuide className="absolute left-3 bottom-3 z-20 hidden @3xl:block" />
+          <TempleControlsGuide chat={chatVisible} className="absolute left-3 bottom-3 z-20 hidden @3xl:block" />
         )}
         {conn.state === 'queued' && (
           <div className="absolute inset-0 z-50 flex items-center justify-center bg-canvas/80">
@@ -1336,7 +1354,10 @@ const TempleView: React.FC<Props> = ({ theme, onNavigate }) => {
       <TempleChartScreens theme={theme} variant="us" onScreen={onScreenUs} onBoard={onBoardUs} />
       {!full && (
         <p className="text-xs text-muted">
-          {entry.nick} 님으로 입장 · 채팅은 같은 관 사람에게만 보이고, 채팅을 포함해 아무것도 저장되지 않아요. 10분 동안 움직이거나 외치거나 채팅하지 않으면 자동으로 나가요.
+          {entry.nick} 님으로 입장 ·{' '}
+          {chatVisible
+            ? '채팅은 같은 관 사람에게만 보이고, 채팅을 포함해 아무것도 저장되지 않아요. 10분 동안 움직이거나 외치거나 채팅하지 않으면 자동으로 나가요.'
+            : '아무것도 저장되지 않아요. 10분 동안 움직이거나 외치지 않으면 자동으로 나가요.'}
         </p>
       )}
     </div>
