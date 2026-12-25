@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Opaque-Box E2E Test Suite Runner for rs-indicator-fe
- * Executes Tiers 1-4 and Visual Design Rules.
+ * Executes every suite imported below (Tiers 1-5, visual design rules, feature suites).
  * Exits with code 0 on all passed, or code 1 on failure.
  */
 
@@ -14,6 +14,7 @@ import '../tests/tier1-feature-coverage.test.ts';
 import '../tests/tier2-boundary-corner.test.ts';
 import '../tests/tier3-cross-feature.test.ts';
 import '../tests/tier4-application-scenarios.test.ts';
+import '../tests/tier5-adversarial-functional.test.ts';
 import '../tests/visual-design-rules.test.ts';
 import '../tests/admin-collection.test.ts';
 import '../tests/stock-trends.test.ts';
@@ -64,7 +65,7 @@ const jsonOutput = args.includes('--json');
 
 async function main() {
   console.log('===============================================================');
-  console.log('  rs-indicator-fe Opaque-Box E2E Test Suite (Tiers 1-4 & Visual)');
+  console.log('  rs-indicator-fe Opaque-Box E2E Test Suite (Tiers 1-5 & Visual)');
   console.log('===============================================================\n');
 
   const summary = await runAllSuites();
