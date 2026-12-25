@@ -18,9 +18,10 @@ You are refactoring, which means the user should not be able to tell from the ou
 
 - **Code smells** (≤3 lines): e.g. god component, deep nesting, mixed responsibilities, effects doing derivation, duplicated fetch logic.
 - **Callers and side effects**: Grep every import/usage of the target. Note effects, `localStorage` reads/writes, analytics pings, and API calls the code performs.
-- **Safety net**: This repo has **no test runner**. The baseline safety net is `npm run build` (includes `tsc -b`) + `npm run lint`, both of which must be green *before* you start so you know any later failure is yours.
-  - If you are extracting pure logic (calculations, formatters, indicator math like SMA/Bollinger/Ichimoku), propose adding `vitest` to write characterization tests first — this is a new dependency, so get approval with the exact version.
-  - If the user declines, record before/after evidence instead: for pure functions, run a throwaway script in the scratchpad (not the repo) on fixed inputs and diff outputs; for UI, describe the manual check (screen, theme, mobile width) the user should do.
+- **Safety net**: `npm test`, `npm run lint` and `npm run build` (includes `tsc -b`) must be green *before* you start, so you know any later failure is yours. The runner is the repo's own (`scripts/run-e2e.mjs` + `tests/harness.ts`); do not add another test library.
+  - The tests cover pure logic and source rules. They do not render React. Check whether the code you will touch is covered.
+  - Extracting uncovered pure logic (calculations, formatters, indicator math): write characterization tests against the unchanged code first, and import the new file in `scripts/run-e2e.mjs`.
+  - UI: compare the screen in a browser before and after (theme, mobile and desktop width), or list the exact manual check for the user.
 - **Working tree**: run `git status`. If there are uncommitted changes you didn't make, tell the user — you must not discard them during rollback.
 
 ## Phase 2 — Plan, then wait for approval
@@ -37,7 +38,7 @@ Keep each step small enough that a failure points at one change.
 
 ## Phase 3 — Incremental execution
 
-- After each step: `npm run build && npm run lint`, plus any characterization tests/diff script. Report green/red per step.
+- After each step: `npm test && npm run lint && npm run build`. Report green/red per step.
 - If a step goes red, don't bend the tests or add type escapes to get green. Revert only that step's edits (only files you changed; never `git checkout .` over the user's work), then analyze why.
 - Moving code and changing code are separate steps: first move verbatim, verify, then improve.
 - Don't commit unless the user asks.

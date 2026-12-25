@@ -8,10 +8,10 @@ Vite + React 19 SPA (TypeScript, Tailwind v4, recharts / lightweight-charts) for
 
 ## Workflow (CRITICAL)
 
-1. Visual work (colors, typography, spacing, components, responsive): MUST Read `DESIGN.md` first.
+1. Visual work (colors, typography, spacing, components, responsive): MUST Read `DESIGN.md` and the tokens in `src/index.css` first (see Styling).
 2. Fact-check (below) any API you are unsure of. Follow existing idioms; UI text and comments stay in Korean.
 3. If `src/api/types.ts` or `src/api/client.ts` changed, run the API contract checklist and report the result.
-4. Verify with `npm run build && npm run lint`. NEVER report an unrun check as passing.
+4. Verify with `npm test && npm run lint && npm run build`. For a visual change, also look at the screen in a browser (mobile and desktop width, dark and light): the tests do not render anything. NEVER report an unrun check as passing.
 
 ## Commands
 
@@ -20,6 +20,7 @@ npm install
 npm run dev     # :5173, proxies /api → http://localhost:8000
 npm run build   # includes tsc -b; fails on unused locals/params
 npm run lint    # oxlint
+npm test        # ~1s; own runner (scripts/run-e2e.mjs + tests/harness.ts), no browser, no vitest
 ```
 
 Deploy: Vercel. `vercel.json` rewrites `/api/*` to `https://api.rsindicatortracker.xyz`.
@@ -27,7 +28,11 @@ Deploy: Vercel. `vercel.json` rewrites `/api/*` to `https://api.rsindicatortrack
 ## Architecture
 
 - No router library. Views are driven by the backend menu tree (`/api/v1/menu/tree`, `src/api/menu.ts`): `target_type` / `target_symbol` decide what renders. The current view is restored from the URL path first (`/stock/005930`, `/market/kospi`; mapping in `src/utils/routePath.ts`, legacy `?category=` links are redirected), then `localStorage` for the bare `/`.
-- Most logic lives in `src/App.tsx` (~4k lines), including the custom SVG `MacroCandleChart` (MA / Bollinger / Ichimoku). Other screens: `src/components/`.
+- `src/App.tsx` only composes the shell and picks the view. Logic lives in: `src/hooks/` (`useNavigation` = current view and period), `src/components/views/` (one file per indicator screen), `src/components/charts/` (custom SVG `MacroCandleChart`: MA / Bollinger / Ichimoku), `src/components/admin/`, `src/components/fun/` (votes, what-if, the three.js `temple`), `src/utils/` (pure functions).
+- Heavy screens (admin, `temple`, `runner`) are `lazy()` chunks. NEVER import three.js or admin code from the main bundle.
+- `src/components/fun/temple/templeModel.ts` mirrors the realtime server's protocol constants (`rs-indicator/realtime/src/rules.rs`). Change both together.
+- Tests: a new `tests/*.test.ts` runs only after it is imported in `scripts/run-e2e.mjs`. Test pure functions from `src/utils/` and model files; some suites check source text (e.g. `visual-design-rules`).
+- `PROJECT.md`, `TEST_INFRA.md`, `TEST_READY.md` record a refactoring finished on 2026-11-29. They are history: NEVER take rules, test counts or structure from them.
 - SEO (TODO 050): `vite build` ends with the `seo-pages` plugin (`vite.config.ts`), which fetches the prod menu tree + tracked stocks (falls back to `ORDERED_MENU_ITEMS`) and writes `dist/<route>.html` (per-route Korean title/description/canonical/OG from `src/seo/routeMeta.ts`), `sitemap.xml`, `robots.txt`; `vercel.json` `cleanUrls` serves them at `/<route>`. `src/seo/*` is loaded via `runnerImport`, so keep its value imports with explicit `.ts`. Head tags the build rewrites must stay in `index.html`. `useDocumentMeta` updates them on in-app navigation; unknown paths get `noindex` (`src/main.tsx`).
 - `src/utils/analytics.ts` pings `/api/v1/analytics/ping` (feeds DAU/WAU/MAU and a Telegram report batch; the admin `방문 통계` section `#stats`, `src/components/admin/stats/`, reads `GET /admin/analytics/live` every 30 s while visible).
 
@@ -41,8 +46,8 @@ Deploy: Vercel. `vercel.json` rewrites `/api/*` to `https://api.rsindicatortrack
   - NEVER design or verify a feature for only one viewport size.
 
 - MUST call the API only through the axios instance and typed functions in `src/api/client.ts` (`baseURL: '/api/v1'`). NEVER call `axios`/`fetch` directly in components.
-- MUST define response types in `src/api/types.ts` and import them with `import type` (`verbatimModuleSynta,x`).
-- MUST put new screens/charts in `src/components/`. NEVER grow `App.tsx` further. Keep moves of existing code separate from behavior changes.
+- MUST define response types in `src/api/types.ts` and import them with `import type` (`verbatimModuleSyntax`).
+- MUST put new screens/charts in `src/components/`. NEVER put view logic in `App.tsx`. Keep moves of existing code separate from behavior changes.
 - Imports: match existing relative imports (`@/` alias is configured but unused).
 
 ### Fetching / state
@@ -56,10 +61,11 @@ Deploy: Vercel. `vercel.json` rewrites `/api/*` to `https://api.rsindicatortrack
 
 ### Styling / charts
 
-- MUST follow `DESIGN.md` for colors, typography, spacing, radius, and responsive behavior. On conflict with existing component styles, **`DESIGN.md` takes precedence**. New or modified code MUST match `DESIGN.md`.
-- NEVER copy existing hardcoded colors (e.g. `#C4C7C5`, `#E0E2EC`) into new code. Use `DESIGN.md` tokens.
+- Two sources, different jobs. `DESIGN.md` (an analysis of Notion's look) sets the direction: tone, typography, spacing, radius. `src/index.css` holds the real tokens. New code MUST use those tokens or their Tailwind classes (`bg-canvas`, `text-ink`, `border-hairline`, ...), NEVER new hardcoded hex values.
+- `DESIGN.md` does not cover these, so the code decides: dark theme (`html.dark` in `src/index.css`), dense dashboard and chart layouts, and market colors: **red = up, blue = down** (Korean convention). Notion blue is for actions and links, never for "up".
+- The pastel `block-*` tokens are left over from the earlier design. NEVER add new uses.
 - NEVER redesign screens outside the requested scope. Align only what the task touches.
-- Use Tailwind v4 utilities. `clsx` + `tailwind-merge` are installed for conditional classes.
+- Use Tailwind v4 utilities. For conditional classes use template strings like the existing code (`clsx` and `tailwind-merge` are installed but unused).
 - MUST handle both dark and light themes (`theme` prop, default `dark`), including chart colors.
 - MUST NOT break mobile (≤640px) or touch behavior (pinch-zoom, pan).
 - MUST use `lucide-react` for icons and `dayjs` for dates. NEVER add libraries with the same role.
@@ -78,9 +84,9 @@ Deploy: Vercel. `vercel.json` rewrites `/api/*` to `https://api.rsindicatortrack
 
 ## API contract checklist (MUST when `types.ts` / `client.ts` change)
 
-- [ ] Types match the backend Pydantic models (in `../rs-indicator/app/api/endpoints/` if available, else the live `/docs`): exact snake_case names
+- [ ] Types match the backend Pydantic models (`../rs-indicator/app/domains/<domain>/schemas.py` if available, else the live `/docs`): exact snake_case names
 - [ ] `Optional[X]` → `X | null` (`?` only if the field can be absent); dates → ISO `string`; `Decimal` → `string`
 - [ ] Query param names/defaults in `client.ts` match the endpoint signature
-- [ ] Dev proxy (`vite.config.ts`) and `vercel.json` rewrites cover any new path
+- [ ] Dev proxy (`vite.config.ts`: `/api`, `/ws`) and `vercel.json` rewrites cover any new path
 - [ ] New env vars use the `VITE_` prefix and are listed in `.env.example`. `VITE_*` is bundled publicly, so NEVER put secrets there
-- [ ] `npm run build` passes
+- [ ] `npm test` and `npm run build` pass
