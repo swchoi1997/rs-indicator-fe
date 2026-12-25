@@ -21,6 +21,7 @@ import {
   formatChange,
   formatPointDiff,
   formatSeriesValue,
+  gapNote,
   inflationPairs,
   latestRef,
   monthLabel,
@@ -173,7 +174,6 @@ export const MacroSeriesGroupView: React.FC<Props> = ({ group, theme, refreshKey
           {diff && (
             <span className={`text-[11px] sm:text-xs num whitespace-nowrap shrink-0 ${toneOf(diff.diff)}`}>{formatPointDiff(diff.diff)}</span>
           )}
-          {diff?.gap && <span className="text-[10px] text-muted whitespace-nowrap shrink-0">{monthLabel(diff.prevDate)} 대비</span>}
         </>
       ),
     };
@@ -182,6 +182,7 @@ export const MacroSeriesGroupView: React.FC<Props> = ({ group, theme, refreshKey
   const inflation = () => {
     const rows = chartRows(series, 'change');
     const pairs = inflationPairs(series);
+    const gap = gapNote(series);
     const shownPairs = pairs.filter((p) => !hidden.includes(p.key));
     const hiddenSymbols = pairs.filter((p) => hidden.includes(p.key)).flatMap(pairSymbols);
     const visible = series.filter((s) => !hiddenSymbols.includes(s.symbol));
@@ -220,10 +221,10 @@ export const MacroSeriesGroupView: React.FC<Props> = ({ group, theme, refreshKey
             );
           })}
         </div>
-        <div className="flex items-center gap-3 text-[11px] text-muted" aria-hidden>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted">
           <span className="inline-flex items-center gap-1.5"><Swatch color={muted} dashed={false} />일반</span>
           <span className="inline-flex items-center gap-1.5"><Swatch color={muted} dashed />근원</span>
-          <span>▲▼ 이전 달 상승률과의 차이</span>
+          <span>▲▼ 이전 달 상승률과의 차이{gap && ` (${gap})`}</span>
         </div>
         <div className="h-[300px] sm:h-[420px]">
           <ResponsiveContainer width="100%" height="100%">

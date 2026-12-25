@@ -159,3 +159,12 @@ export function inflationPairs(series: MacroSeries[]): InflationPair[] {
 
 /** 묶음에 든 계열 심볼들 */
 export const pairSymbols = (p: InflationPair): string[] => [p.main, p.core].filter((s): s is MacroSeries => s !== null).map((s) => s.symbol);
+
+/** 바로 앞 달 값이 없어 더 앞 달과 비교한 묶음 안내: 'CPI는 9월과 비교' (없으면 null, TODO 127) */
+export function gapNote(series: MacroSeries[]): string | null {
+  const notes = inflationPairs(series).flatMap((p) => {
+    const gap = [p.main, p.core].map((s) => s && diffFromPrevious(s)).find((d) => d?.gap);
+    return gap ? [`${p.key}는 ${monthLabel(gap.prevDate)}과 비교`] : [];
+  });
+  return notes.length ? notes.join(', ') : null;
+}

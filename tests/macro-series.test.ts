@@ -2,7 +2,7 @@
  * 거시 경제 묶음 화면 (물가·고용, TODO 022): 기간 → 시작일, 값·변화 표기, 그래프 행 합치기
  */
 import { describe, it, expect } from './harness.ts';
-import { chartRows, formatChange, formatSeriesValue, periodStart, refLabel, changeNote, displayPoint, monthLabel, latestRef, inflationPairs, pairSymbols, diffFromPrevious, formatPointDiff, formatCardChange } from '../src/components/views/macroSeriesModel.ts';
+import { chartRows, formatChange, formatSeriesValue, periodStart, refLabel, changeNote, displayPoint, monthLabel, latestRef, inflationPairs, pairSymbols, diffFromPrevious, formatPointDiff, formatCardChange, gapNote } from '../src/components/views/macroSeriesModel.ts';
 import type { MacroSeries } from '../src/api/types.ts';
 
 const s = (over: Partial<MacroSeries> = {}): MacroSeries => ({
@@ -164,6 +164,16 @@ describe('물가 지표: 이전 값과의 차이 (TODO 127)', () => {
   it('비교할 값이 없으면 null', () => {
     expect(diffFromPrevious(withPoints([p('20261101', 3.73)]))).toBe(null);
     expect(diffFromPrevious(s())).toBe(null);
+  });
+  it('앞 달이 비어 더 앞 달과 비교한 묶음만 안내', () => {
+    const gapped = [p('20260901', 3.72), p('20261001', null), p('20261101', 3.73)];
+    const full = [p('20261001', 3.9), p('20261101', 3.75)];
+    const cpi = withPoints(gapped);
+    const coreCpi = { ...withPoints(gapped), symbol: 'US_CORE_CPI', core: true };
+    const pce = { ...withPoints(full), symbol: 'US_PCE' };
+    expect(gapNote([cpi, coreCpi, pce])).toBe('CPI는 9월과 비교');
+    expect(gapNote([coreCpi, pce])).toBe('CPI는 9월과 비교');
+    expect(gapNote([pce])).toBe(null);
   });
   it('차이 표기', () => {
     expect(formatPointDiff(0.01)).toBe('▲0.01%p');
