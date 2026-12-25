@@ -320,8 +320,6 @@ export interface AdminMenuCategory {
   items: AdminMenuItem[];
 }
 
-export type StockMarket = 'KOSPI' | 'KOSDAQ' | 'KONEX' | 'NASDAQ' | 'NYSE' | 'AMEX';
-
 export interface AdminTrackedStock {
   id: number;
   stock_code: string;

@@ -17,6 +17,7 @@ import {
   DEFAULT_SELECTED_RATE_COUNTRIES,
 } from '../../constants/policyRates';
 import { getSyncBadgeText } from '../../constants/menu';
+import { calcPolicyRateSpreads, selectQuarterTicks } from '../../utils/policyRates';
 import { SyncInfoButton } from '../common/SyncInfoButton';
 import { LoadingSpinner } from '../common/LoadingSpinner';
 import { useIsMobile } from '../../hooks/useIsMobile';
@@ -142,26 +143,16 @@ export const PolicyRatesView: React.FC<PolicyRatesViewProps> = ({
   const jpRate = latestRates['RATE_JP']?.value;
   const euRate = latestRates['RATE_EU']?.value;
 
-  const spreadKrUs =
-    krRate !== undefined && usRate !== undefined ? krRate - usRate : null;
-  const spreadUsJp =
-    usRate !== undefined && jpRate !== undefined ? usRate - jpRate : null;
-  const spreadUsEu =
-    usRate !== undefined && euRate !== undefined ? usRate - euRate : null;
+  const { spreadKrUs, spreadUsJp, spreadUsEu } = calcPolicyRateSpreads(
+    usRate,
+    krRate,
+    jpRate,
+    euRate
+  );
 
-  const allQuarterTicks: string[] = [];
-  for (const item of timeline) {
-    const dt = item.date;
-    if (!dt || dt.length !== 8) continue;
-    const md = dt.slice(4, 8);
-    if (['0101', '0401', '0701', '1001'].includes(md)) {
-      allQuarterTicks.push(dt);
-    }
-  }
   // 기간이 길면 분기 눈금을 건너뛰어 라벨 겹침 방지 (모바일 최대 4개, PC 최대 10개)
   const maxTicks = isMobile ? 4 : 10;
-  const tickStep = Math.max(1, Math.ceil(allQuarterTicks.length / maxTicks));
-  const quarterTicks = allQuarterTicks.filter((_, i) => i % tickStep === 0);
+  const quarterTicks = selectQuarterTicks(timeline, maxTicks);
 
   const latestSpreads: Record<SpreadKey, number | null> = {
     spread_kr_us: spreadKrUs,

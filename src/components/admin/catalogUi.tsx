@@ -1,10 +1,10 @@
 import React, { useEffect } from 'react';
-import type { CatalogDataset, CatalogJob, CatalogWarning } from '../../types';
+import type { CatalogDataset, CatalogWarning } from '../../types';
 import { WARNING_META, worstTone, type Tone } from './catalogWarnings.ts';
 
 export { WARNING_META, worstTone };
 
-// 데이터 카탈로그 공통 표시: 출처 짧은 이름, 경고 배지, 날짜·스케줄 요약, 화면 간 이동 링크
+// 데이터 카탈로그 공통 표시: 출처 짧은 이름, 경고 배지, 날짜 표시, 화면 간 이동 링크
 
 export const PROVIDER_SHORT: Record<string, string> = {
   TOSS: '토스',
@@ -48,12 +48,6 @@ export const WarningBadges: React.FC<{ warnings: CatalogWarning[]; hideInfo?: bo
 // YYYYMMDD → YYYY-MM-DD
 export const formatYmd = (v: string | null | undefined): string =>
   v && v.length === 8 ? `${v.slice(0, 4)}-${v.slice(4, 6)}-${v.slice(6, 8)}` : '-';
-
-export const scheduleText = (job: CatalogJob): string => {
-  if (!job.has_schedule) return '스케줄 없음';
-  if (!job.is_enabled) return '스케줄 꺼짐';
-  return `${job.day_of_week} · ${job.hour}시 · ${job.minute}분`;
-};
 
 export const datasetProviders = (d: CatalogDataset): string =>
   isExternalView(d) ? 'TradingView' : Array.from(new Set(d.sources.map((s) => PROVIDER_SHORT[s.provider] ?? s.provider))).join(' + ') || '수집 배치 없음';
