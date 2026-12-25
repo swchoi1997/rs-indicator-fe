@@ -1,5 +1,5 @@
 // 거시 경제 묶음 화면 (TODO 022, 024에서 다듬음)
-// - 물가 지표: 전년 대비 % 선 6개. 버튼은 일반·근원 묶음 3개(CPI·PCE·PPI)로, 누르면 두 선을 함께 켜고 끔 (TODO 034)
+// - 물가 지표: 전년 대비 % 선 6개. 카드 버튼은 일반·근원 묶음 3개(CPI·PCE·PPI)로, 누르면 두 선을 함께 켜고 끔 (TODO 034). 값 옆에 이전 대비 %p (TODO 127)
 // - 고용 지표: 숫자 카드 3개(누르면 그래프 전환) + 큰 그래프 1개 (비농업 고용 증감 막대 / 실업률 선 / 신규 실업수당 청구 선)
 // 데이터: GET /market/macro-series-group (변화량은 백엔드 계산). 기간은 이 화면의 버튼으로 고름 (기본 5년)
 import React, { useEffect, useMemo, useState } from 'react';
@@ -171,7 +171,7 @@ export const MacroSeriesGroupView: React.FC<Props> = ({ group, theme, refreshKey
           <span className="font-semibold num text-ink shrink-0">{d.point ? formatChange(s, d.point.change) : '-'}</span>
           {d.fallback && d.point && <span className="text-[10px] text-muted shrink-0">{monthLabel(d.point.date)}</span>}
           {diff && (
-            <span className={`text-[11px] num whitespace-nowrap shrink-0 ${toneOf(diff.diff)}`}>
+            <span className={`text-[11px] sm:text-xs num whitespace-nowrap shrink-0 ${toneOf(diff.diff)}`}>
               {formatPointDiff(diff.diff)}
               {diff.gap && <span className="text-[10px] text-muted"> {monthLabel(diff.prevDate)} 대비</span>}
             </span>
@@ -190,7 +190,7 @@ export const MacroSeriesGroupView: React.FC<Props> = ({ group, theme, refreshKey
     const muted = theme === 'light' ? '#737373' : '#a3a3a3';
     return (
       <div className="space-y-3">
-        <div className="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap" aria-label="지표 (눌러서 일반·근원 선 함께 켜고 끄기)">
+        <div className="grid grid-cols-3 gap-1.5 sm:gap-3" aria-label="지표 (눌러서 일반·근원 선 함께 켜고 끄기)">
           {pairs.map((p) => {
             const off = hidden.includes(p.key);
             const main = p.main ? pairValue(p.main) : null;
@@ -204,9 +204,9 @@ export const MacroSeriesGroupView: React.FC<Props> = ({ group, theme, refreshKey
                 aria-pressed={!off}
                 title={why}
                 onClick={() => setHidden(off ? hidden.filter((h) => h !== p.key) : shownPairs.length > 1 ? [...hidden, p.key] : hidden)}
-                className={`min-h-11 sm:min-h-0 sm:h-8 px-2 sm:px-2.5 py-1.5 sm:py-0 rounded-input sm:rounded-pill border border-hairline text-xs flex flex-col items-start justify-start gap-0.5 sm:justify-center sm:flex-row sm:items-center sm:gap-1.5 cursor-pointer transition-opacity min-w-0 ${off ? 'opacity-40' : 'hover:border-ink'}`}
+                className={`min-h-11 px-2 sm:px-3.5 py-1.5 sm:py-2.5 rounded-input border border-hairline text-xs sm:text-sm flex flex-col items-start justify-start gap-0.5 sm:gap-1 cursor-pointer transition-opacity min-w-0 ${off ? 'opacity-40' : 'hover:border-ink'}`}
               >
-                {/* 모바일: 이름 / 값 / 근원 값 세 줄, PC: 'CPI +3.72% (근원 +2.57%)' 한 줄 */}
+                {/* 이름 / 값과 이전 대비 / 근원 값과 이전 대비 (모바일은 이전 대비가 다음 줄로 내려감) */}
                 <span className="flex items-center gap-1.5">
                   <Swatch color={color} dashed={!p.main} />
                   <span className="text-ink font-medium">{p.key}</span>
@@ -214,11 +214,8 @@ export const MacroSeriesGroupView: React.FC<Props> = ({ group, theme, refreshKey
                 {main && <span className="flex flex-wrap items-center gap-x-1">{main.node}</span>}
                 {core && (
                   <span className="flex flex-wrap items-center gap-x-1 text-muted">
-                    <span className="whitespace-nowrap shrink-0">
-                      <span className="hidden sm:inline">(</span>근원
-                    </span>
+                    <span className="whitespace-nowrap shrink-0">근원</span>
                     {core.node}
-                    <span className="hidden sm:inline -ml-1">)</span>
                   </span>
                 )}
               </button>
