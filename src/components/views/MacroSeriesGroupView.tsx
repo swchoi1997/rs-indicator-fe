@@ -15,8 +15,11 @@ import {
   GROUP_PERIODS,
   changeNote,
   chartRows,
+  diffFromPrevious,
   displayPoint,
+  formatCardChange,
   formatChange,
+  formatPointDiff,
   formatSeriesValue,
   inflationPairs,
   latestRef,
@@ -147,7 +150,8 @@ export const MacroSeriesGroupView: React.FC<Props> = ({ group, theme, refreshKey
     <div className="flex flex-wrap items-center justify-between gap-2">
       <p className="text-xs text-muted">
         미국 · {group === 'INFLATION' ? '전년 같은 달 대비 상승률(%)' : '월간 발표 (신규 실업수당 청구는 주간)'}
-        {ref && <span className="num"> · {ref} 발표 기준</span>}
+        {/* 고용은 월간·주간이 섞여 카드마다 날짜를 적음 */}
+        {group === 'INFLATION' && ref && <span className="num"> · 최근 값 {ref}월분</span>}
         {loading && <span className="ml-2">불러오는 중...</span>}
       </p>
       {periodButtons}
@@ -158,6 +162,7 @@ export const MacroSeriesGroupView: React.FC<Props> = ({ group, theme, refreshKey
   // 값 하나: '+3.72%' 와, 최근 달 대신 이전 달 값이면 '9월' 표시 + 이유(title)
   const pairValue = (s: MacroSeries) => {
     const d = displayPoint(s);
+    const diff = diffFromPrevious(s);
     const why = d.fallback && d.skipped && d.point ? `${s.name}: ${refLabel(d.skipped.date, 'M')} 발표 ${formatSeriesValue(s, d.skipped.value)} · 1년 전 같은 달 값이 없어 ${monthLabel(d.point.date)} 값` : null;
     return {
       why,
@@ -165,6 +170,12 @@ export const MacroSeriesGroupView: React.FC<Props> = ({ group, theme, refreshKey
         <>
           <span className="font-semibold num text-ink shrink-0">{d.point ? formatChange(s, d.point.change) : '-'}</span>
           {d.fallback && d.point && <span className="text-[10px] text-muted shrink-0">{monthLabel(d.point.date)}</span>}
+          {diff && (
+            <span className={`text-[11px] num whitespace-nowrap shrink-0 ${toneOf(diff.diff)}`}>
+              {formatPointDiff(diff.diff)}
+              {diff.gap && <span className="text-[10px] text-muted"> {monthLabel(diff.prevDate)} 대비</span>}
+            </span>
+          )}
         </>
       ),
     };
@@ -217,6 +228,7 @@ export const MacroSeriesGroupView: React.FC<Props> = ({ group, theme, refreshKey
         <div className="flex items-center gap-3 text-[11px] text-muted" aria-hidden>
           <span className="inline-flex items-center gap-1.5"><Swatch color={muted} dashed={false} />일반</span>
           <span className="inline-flex items-center gap-1.5"><Swatch color={muted} dashed />근원</span>
+          <span>▲▼ 이전 달 상승률과의 차이</span>
         </div>
         <div className="h-[300px] sm:h-[420px]">
           <ResponsiveContainer width="100%" height="100%">
@@ -281,7 +293,7 @@ export const MacroSeriesGroupView: React.FC<Props> = ({ group, theme, refreshKey
                 <span className="block text-[11px] sm:text-xs text-muted truncate">{s.name}</span>
                 <span className={`block mt-0.5 text-base sm:text-2xl font-bold num truncate ${isNfp ? toneOf(l?.change) : 'text-ink'}`}>{big}</span>
                 <span className="block mt-0.5 text-[10px] sm:text-xs text-muted num truncate">
-                  {l && !isNfp && <span className={toneOf(l.change)}>{formatChange(s, l.change)} </span>}
+                  {l && !isNfp && <span className={toneOf(l.change)}>{formatCardChange(s, l.change)} </span>}
                   {/* 주간(신규 청구)은 카드가 좁아 'MM.DD' 로 */}
                   {l ? (isNfp ? '전월 대비 · ' : '') + (cadenceOf(s) === 'W' ? `${l.date.slice(4, 6)}.${l.date.slice(6, 8)}` : refLabel(l.date, 'M')) : ''}
                   {l && isNfp && <span className="hidden sm:inline"> · 전체 {formatSeriesValue(s, l.value)}</span>}

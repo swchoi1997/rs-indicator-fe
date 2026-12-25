@@ -84,6 +84,28 @@ export function displayPoint(s: MacroSeries): { point: MacroSeriesPoint | null; 
   return prev ? { point: prev, fallback: true, skipped: latest } : { point: latest, fallback: false, skipped: null };
 }
 
+/**
+ * 크게 보여 준 값(displayPoint)과 그 앞 값의 차이 (%p, TODO 127).
+ * gap: 바로 앞 달 값이 없어 더 앞 달과 비교함 (2025년 10월 CPI 미발표 등). 비교할 값이 없으면 null
+ */
+export function diffFromPrevious(s: MacroSeries): { diff: number; prevDate: string; gap: boolean } | null {
+  const { point } = displayPoint(s);
+  if (!point || point.change === null) return null;
+  const prev = [...s.points].reverse().find((p) => p.date < point.date && p.change !== null);
+  if (!prev || prev.change === null) return null;
+  const monthNo = (d: string) => Number(d.slice(0, 4)) * 12 + Number(d.slice(4, 6));
+  return {
+    diff: Math.round((point.change - prev.change) * 100) / 100,
+    prevDate: prev.date,
+    gap: monthNo(point.date) - monthNo(prev.date) > 1,
+  };
+}
+
+export const formatPointDiff = (diff: number): string => `${arrow(diff)}${Math.abs(diff).toFixed(2)}%p`;
+
+/** 고용 카드의 직전 대비: 변화가 0이면 숫자 대신 글로 */
+export const formatCardChange = (s: MacroSeries, change: number | null): string => (change === 0 ? '변동 없음' : formatChange(s, change));
+
 /** 묶음의 가장 최근 기준월 'YYYY.MM' (없으면 null) */
 export function latestRef(series: MacroSeries[]): string | null {
   const dates = series.map((s) => s.latest?.date).filter((d): d is string => !!d);

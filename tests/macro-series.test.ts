@@ -2,7 +2,7 @@
  * 거시 경제 묶음 화면 (물가·고용, TODO 022): 기간 → 시작일, 값·변화 표기, 그래프 행 합치기
  */
 import { describe, it, expect } from './harness.ts';
-import { chartRows, formatChange, formatSeriesValue, periodStart, refLabel, changeNote, displayPoint, monthLabel, latestRef, inflationPairs, pairSymbols } from '../src/components/views/macroSeriesModel.ts';
+import { chartRows, formatChange, formatSeriesValue, periodStart, refLabel, changeNote, displayPoint, monthLabel, latestRef, inflationPairs, pairSymbols, diffFromPrevious, formatPointDiff, formatCardChange } from '../src/components/views/macroSeriesModel.ts';
 import type { MacroSeries } from '../src/api/types.ts';
 
 const s = (over: Partial<MacroSeries> = {}): MacroSeries => ({
@@ -142,5 +142,44 @@ describe('물가 지표: 일반·근원 묶음 (034)', () => {
   });
   it('계열이 없으면 빈 목록', () => {
     expect(inflationPairs([]).length).toBe(0);
+  });
+});
+
+describe('물가 지표: 이전 값과의 차이 (TODO 127)', () => {
+  const withPoints = (points: MacroSeries['points']) => s({ points, latest: points.at(-1) ?? null });
+  const p = (date: string, change: number | null) => ({ date, value: 1, change });
+
+  it('바로 앞 달과의 차이 (%p, 소수 둘째 자리)', () => {
+    expect(diffFromPrevious(withPoints([p('20261001', 3.9), p('20261101', 3.75)]))).toEqual({ diff: -0.15, prevDate: '20261001', gap: false });
+  });
+  it('해가 바뀌어도 바로 앞 달', () => {
+    expect(diffFromPrevious(withPoints([p('20261201', 3.0), p('20270101', 3.2)]))).toEqual({ diff: 0.2, prevDate: '20261201', gap: false });
+  });
+  it('앞 달 값이 없으면 그 전 달과 비교하고 gap 표시', () => {
+    expect(diffFromPrevious(withPoints([p('20260901', 3.72), p('20261001', null), p('20261101', 3.73)]))).toEqual({ diff: 0.01, prevDate: '20260901', gap: true });
+  });
+  it('최근 달에 값이 없으면 화면에 보이는 달을 기준으로 비교', () => {
+    expect(diffFromPrevious(withPoints([p('20260801', 3.35), p('20260901', 3.72), p('20261001', null)]))).toEqual({ diff: 0.37, prevDate: '20260801', gap: false });
+  });
+  it('비교할 값이 없으면 null', () => {
+    expect(diffFromPrevious(withPoints([p('20261101', 3.73)]))).toBe(null);
+    expect(diffFromPrevious(s())).toBe(null);
+  });
+  it('차이 표기', () => {
+    expect(formatPointDiff(0.01)).toBe('▲0.01%p');
+    expect(formatPointDiff(-0.15)).toBe('▼0.15%p');
+    expect(formatPointDiff(0)).toBe('0.00%p');
+  });
+});
+
+describe('고용 지표: 카드의 직전 대비 (TODO 127)', () => {
+  const ic = s({ symbol: 'US_ICSA', unit: '건', transform: 'level' });
+  it('변화가 없으면 변동 없음', () => {
+    expect(formatCardChange(ic, 0)).toBe('변동 없음');
+    expect(formatCardChange(s({ symbol: 'US_UNRATE', unit: '%', transform: 'level' }), 0)).toBe('변동 없음');
+  });
+  it('변화가 있으면 기존 표기', () => {
+    expect(formatCardChange(ic, -14000)).toBe('▼1.4만');
+    expect(formatCardChange(ic, null)).toBe('-');
   });
 });
