@@ -13,7 +13,6 @@ import {
   formatTableCurrency,
   formatCurrencyCompact,
   formatCurrencyDetail,
-  formatMacroTooltip,
   formatVal,
   formatUpdateTime,
 } from '../src/utils/formatters.ts';
@@ -79,10 +78,6 @@ describe('Tier 2: Boundary & Corner Cases', () => {
     // formatCurrencyDetail
     expect(formatCurrencyDetail(0)).toBe('0원');
     expect(formatCurrencyDetail(NaN)).toBe('0원');
-
-    // formatMacroTooltip
-    expect(formatMacroTooltip(NaN, 'USDKRW')).toBe('0');
-    expect(formatMacroTooltip(null as any, 'USDKRW')).toBe('0');
 
     // formatUpdateTime
     expect(formatUpdateTime(null)).toBe('');

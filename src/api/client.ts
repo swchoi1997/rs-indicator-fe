@@ -212,12 +212,6 @@ export const getPolicyRates = async (
   return data;
 };
 
-export const getBatchSchedules = async (): Promise<any[]> => {
-
-  const { data } = await api.get<any[]>('/market/batch-schedules');
-  return data;
-};
-
 // ==========================================
 // 사용자 정의 지표 (공개)
 // ==========================================

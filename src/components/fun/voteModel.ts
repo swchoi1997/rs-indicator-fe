@@ -88,10 +88,6 @@ export function approxPreviewTimes(ymd: string, market: string): { now: Date; cl
   return { now: day.hour(16).minute(50).toDate(), closesAt: next.format('YYYY-MM-DD 09:00:00') };
 }
 
-export function marketLabel(market: string): string {
-  return market === 'US' ? '미국장' : '국내장';
-}
-
 /** 상승·하락 비율 (%) — 표가 없으면 null */
 export function splitPct(counts: VoteCounts | null): { up: number; down: number; total: number } | null {
   if (!counts) return null;

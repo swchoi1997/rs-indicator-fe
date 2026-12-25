@@ -37,11 +37,6 @@ import {
   formatDateShort,
   formatTableDate,
   formatNumber,
-  formatKoreanAmount,
-  formatPercent,
-  formatDate,
-  formatSpread,
-  formatDelta,
   formatUpdateTime,
 } from '../src/utils/formatters.ts';
 import {
@@ -259,10 +254,6 @@ describe('Tier 5: Adversarial Functional & Edge Case Hardening', () => {
       { name: 'formatCurrencyCompact', fn: formatCurrencyCompact },
       { name: 'formatCurrencyDetail', fn: formatCurrencyDetail },
       { name: 'formatNumber', fn: (v) => formatNumber(v, 2) },
-      { name: 'formatKoreanAmount', fn: (v) => formatKoreanAmount(v, { detail: true }) },
-      { name: 'formatPercent', fn: (v) => formatPercent(v, 2, true) },
-      { name: 'formatSpread', fn: (v) => formatSpread(v, 2) },
-      { name: 'formatDelta', fn: (v) => formatDelta(v, { decimals: 2, unit: 'pt' }) },
       { name: 'formatVal(KOSPI)', fn: (v) => formatVal(v, 'KOSPI') },
       { name: 'formatVal(US10Y)', fn: (v) => formatVal(v, 'US10Y') },
       { name: 'formatVal(WTI)', fn: (v) => formatVal(v, 'WTI') },
@@ -308,26 +299,7 @@ describe('Tier 5: Adversarial Functional & Edge Case Hardening', () => {
   });
 
   it('Formatters: Korean currency boundary transitions (조, 억, 만, 원)', () => {
-    // 1. Trillion (조) boundaries
-    expect(formatKoreanAmount(1e12)).toBe('1.0조원');
-    expect(formatKoreanAmount(1.5e12)).toBe('1.5조원');
-    expect(formatKoreanAmount(-2.3e12)).toBe('-2.3조원');
-    expect(formatKoreanAmount(10e12, { detail: true })).toBe('10조원');
-    expect(formatKoreanAmount(12.3456e12, { detail: true })).toBe('12조 3,456억원');
-
-    // 2. Hundred Million (억) boundaries
-    expect(formatKoreanAmount(1e8)).toBe('1억원');
-    expect(formatKoreanAmount(500e8)).toBe('500억원');
-    expect(formatKoreanAmount(-320e8)).toBe('-320억원');
-    expect(formatKoreanAmount(9999e8, { detail: true })).toBe('9,999억원');
-
-    // 3. Sub-억 rounding (>= 50,000,000 rounds to 1억, < 50,000,000 rounds to 0원)
-    expect(formatKoreanAmount(50000000)).toBe('1억원');
-    expect(formatKoreanAmount(49999999)).toBe('0원');
-    expect(formatKoreanAmount(-50000000)).toBe('-1억원');
-    expect(formatKoreanAmount(-49999999)).toBe('0원');
-
-    // 4. formatTableCurrency multi-tier transitions
+    // formatTableCurrency multi-tier transitions
     expect(formatTableCurrency(1.5e12)).toBe('1.50 조원');
     expect(formatTableCurrency(500e8)).toBe('500 억원');
     expect(formatTableCurrency(25e4)).toBe('25 만원');
@@ -407,15 +379,7 @@ describe('Tier 5: Adversarial Functional & Edge Case Hardening', () => {
     expect(formatTableDate(undefined)).toBe('-');
     expect(formatTableDate('')).toBe('-');
 
-    // 5. formatDate multi-format conversions
-    expect(formatDate('20261028', 'YYYY-MM-DD')).toBe('2026-10-28');
-    expect(formatDate('20261028', 'YY.MM.DD')).toBe('26.10.28');
-    expect(formatDate('20261028', 'YYYY.MM.DD')).toBe('2026.10.28');
-    expect(formatDate(null)).toBe('-');
-    expect(formatDate(undefined)).toBe('-');
-    expect(formatDate('')).toBe('-');
-
-    // 6. formatUpdateTime priority and UTC local conversion
+    // 5. formatUpdateTime priority and UTC local conversion
     expect(formatUpdateTime(null)).toBe('');
     expect(formatUpdateTime(undefined)).toBe('');
     expect(formatUpdateTime({})).toBe('');

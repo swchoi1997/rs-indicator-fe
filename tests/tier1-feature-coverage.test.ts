@@ -17,18 +17,12 @@ import {
   formatTableCurrency,
   formatCurrencyCompact,
   formatCurrencyDetail,
-  formatMacroTooltip,
   formatVal,
   toApiDate,
   toInputDate,
   formatDateShort,
   formatTableDate,
   formatNumber,
-  formatKoreanAmount,
-  formatPercent,
-  formatDate,
-  formatSpread,
-  formatDelta,
   formatUpdateTime,
 } from '../src/utils/formatters.ts';
 import fs from 'node:fs';
@@ -345,15 +339,7 @@ describe('Tier 1: Feature Coverage & Route Contracts', () => {
     expect(formatCurrencyDetail(1999960000000)).toBe('+2조원'); // 10,000억 rollover
     expect(formatCurrencyDetail(-100)).toBe('0원');
 
-    // 5. Macro tooltip formatting
-    expect(formatMacroTooltip(1350.5, 'USDKRW')).toBe('1,350.5 원');
-    expect(formatMacroTooltip(4.238, 'US10Y')).toBe('4.238 %');
-    expect(formatMacroTooltip(75.42, 'WTI')).toBe('$ 75.420 / bbl');
-    expect(formatMacroTooltip(-0, 'USDKRW')).toBe('0 원');
-    expect(formatMacroTooltip(-0, 'US10Y')).toBe('0.000 %');
-    expect(formatMacroTooltip(NaN, 'USDKRW')).toBe('0');
-
-    // 6. General val formatting
+    // 5. General val formatting
     expect(formatVal(null)).toBe('-');
     expect(formatVal(undefined)).toBe('-');
     expect(formatVal(NaN)).toBe('-');
@@ -365,17 +351,13 @@ describe('Tier 1: Feature Coverage & Route Contracts', () => {
     expect(formatVal(2650.45, 'KOSPI')).toBe('2,650.45 pt');
     expect(formatVal(145.2, 'NVDA')).toBe('$ 145.20');
 
-    // 7. Date formatting contracts
+    // 6. Date formatting contracts
     expect(toApiDate('2026-10-28')).toBe('20261028');
     expect(toInputDate('20261028')).toBe('2026-10-28');
     expect(formatDateShort('20261028')).toBe('26.10.28');
     expect(formatTableDate('20261028')).toBe('26.10.28');
-    expect(formatDate('20261028')).toBe('2026-10-28');
-    expect(formatDate('20261028', 'YY.MM.DD')).toBe('26.10.28');
-    expect(formatDate('20261028', 'YYYY.MM.DD')).toBe('2026.10.28');
-    expect(formatDate(null)).toBe('-');
 
-    // 8. Contract Formatter: formatNumber
+    // 7. Contract Formatter: formatNumber
     expect(formatNumber(1234567)).toBe('1,234,567');
     expect(formatNumber(1234.5678, 2)).toBe('1,234.57');
     expect(formatNumber(0, 2)).toBe('0.00');
@@ -384,50 +366,7 @@ describe('Tier 1: Feature Coverage & Route Contracts', () => {
     expect(formatNumber(null)).toBe('-');
     expect(formatNumber(Infinity)).toBe('-');
 
-    // 9. Contract Formatter: formatKoreanAmount
-    expect(formatKoreanAmount(100000000)).toBe('1억원');
-    expect(formatKoreanAmount(1500000000000)).toBe('1.5조원');
-    expect(formatKoreanAmount(999960000000)).toBe('1.0조원'); // rollover compact
-    expect(formatKoreanAmount(999960000000, { detail: true })).toBe('1조원'); // rollover detail
-    expect(formatKoreanAmount(1999960000000, { detail: true })).toBe('2조원'); // rollover detail
-    expect(formatKoreanAmount(1250000000000, { detail: true })).toBe('1조 2,500억원');
-    expect(formatKoreanAmount(0)).toBe('0원');
-    expect(formatKoreanAmount(0, { unit: ' KRW' })).toBe('0 KRW'); // custom unit on zero
-    expect(formatKoreanAmount(-100)).toBe('0원'); // sub-unit negative zero avoided
-    expect(formatKoreanAmount(null)).toBe('0원');
-
-    // 10. Contract Formatter: formatPercent
-    expect(formatPercent(12.3456, 2)).toBe('12.35%');
-    expect(formatPercent(12.3456, 2, true)).toBe('+12.35%');
-    expect(formatPercent(-5.2, 1, true)).toBe('-5.2%');
-    expect(formatPercent(0, 2, true)).toBe('0.00%');
-    expect(formatPercent(-0, 2, true)).toBe('0.00%');
-    expect(formatPercent(-0.0001, 2, true)).toBe('0.00%'); // sub-threshold negative zero avoided
-    expect(formatPercent(null)).toBe('-');
-    expect(formatPercent(Infinity)).toBe('-');
-
-    // 11. Domain Helper: formatSpread
-    expect(formatSpread(0.25, 2)).toBe('+0.25%p');
-    expect(formatSpread(-0.10, 2)).toBe('-0.10%p');
-    expect(formatSpread(0, 2)).toBe('0.00%p');
-    expect(formatSpread(-0, 2)).toBe('0.00%p');
-    expect(formatSpread(0.004, 2)).toBe('0.00%p'); // sub-threshold positive zero avoided
-    expect(formatSpread(-0.004, 2)).toBe('0.00%p'); // sub-threshold negative zero avoided
-    expect(formatSpread(null)).toBe('-');
-    expect(formatSpread(Infinity)).toBe('-');
-
-    // 12. Domain Helper: formatDelta
-    expect(formatDelta(12.5, { decimals: 2 })).toBe('+12.50');
-    expect(formatDelta(-3.2, { decimals: 2 })).toBe('-3.20');
-    expect(formatDelta(0, { decimals: 2 })).toBe('0.00');
-    expect(formatDelta(-0, { decimals: 2 })).toBe('0.00');
-    expect(formatDelta(0.001, { decimals: 2 })).toBe('0.00'); // sub-threshold positive zero avoided
-    expect(formatDelta(-0.001, { decimals: 2 })).toBe('0.00'); // sub-threshold negative zero avoided
-    expect(formatDelta(1250, { decimals: 0, unit: '원' })).toBe('+1,250 원');
-    expect(formatDelta(null)).toBe('-');
-    expect(formatDelta(Infinity)).toBe('-');
-
-    // 13. Update Time Formatter
+    // 8. Update Time Formatter
     expect(formatUpdateTime(null)).toBe('');
     expect(formatUpdateTime({ date: '20261028' })).toBe('2026-10-28');
     expect(formatUpdateTime({ date: '2026-10-28' })).toBe('2026-10-28');

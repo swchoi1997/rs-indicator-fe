@@ -1,4 +1,4 @@
-// HOME·전체 요약 새 화면 공용 조각: 등락 색, 자리 표시, 영역 오류, 새로고침, 영역 제목
+// HOME·전체 요약 새 화면 공용 조각: 등락 색, 자리 표시, 영역 오류, 새로고침
 import React from 'react';
 import { RefreshCw } from 'lucide-react';
 
@@ -45,16 +45,6 @@ export const RefreshButton: React.FC<{ refreshing: boolean; lastRefreshedAt: str
     >
       <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin motion-reduce:animate-none' : ''}`} />
     </button>
-  </div>
-);
-
-export const SectionHeader: React.FC<{ id: string; title: string; note?: string; children?: React.ReactNode }> = ({ id, title, note, children }) => (
-  <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 px-1">
-    <h2 id={id} className="text-lg sm:text-xl font-bold tracking-tight text-ink">
-      {title}
-      {note && <span className="ml-2 text-sm font-normal text-muted">{note}</span>}
-    </h2>
-    {children}
   </div>
 );
 
