@@ -1,5 +1,5 @@
 // 거시 경제 묶음 화면 (TODO 022, 024에서 다듬음)
-// - 물가 지표: 전년 대비 % 선 6개. 버튼은 일반·근원 묶음 3개(CPI·PCE·PPI)로, 누르면 두 선을 함께 켜고 끔 (TODO 034)
+// - 물가 지표: 전년 대비 % 선 6개. 카드 버튼은 일반·근원 묶음 3개(CPI·PCE·PPI)로, 누르면 두 선을 함께 켜고 끔 (TODO 034). 값 옆에 이전 대비 %p (TODO 127)
 // - 고용 지표: 숫자 카드 3개(누르면 그래프 전환) + 큰 그래프 1개 (비농업 고용 증감 막대 / 실업률 선 / 신규 실업수당 청구 선)
 // 데이터: GET /market/macro-series-group (변화량은 백엔드 계산). 기간은 이 화면의 버튼으로 고름 (기본 5년)
 import React, { useEffect, useMemo, useState } from 'react';
@@ -15,9 +15,13 @@ import {
   GROUP_PERIODS,
   changeNote,
   chartRows,
+  diffFromPrevious,
   displayPoint,
+  formatCardChange,
   formatChange,
+  formatPointDiff,
   formatSeriesValue,
+  gapNote,
   inflationPairs,
   latestRef,
   monthLabel,
@@ -147,7 +151,8 @@ export const MacroSeriesGroupView: React.FC<Props> = ({ group, theme, refreshKey
     <div className="flex flex-wrap items-center justify-between gap-2">
       <p className="text-xs text-muted">
         미국 · {group === 'INFLATION' ? '전년 같은 달 대비 상승률(%)' : '월간 발표 (신규 실업수당 청구는 주간)'}
-        {ref && <span className="num"> · {ref} 발표 기준</span>}
+        {/* 고용은 월간·주간이 섞여 카드마다 날짜를 적음 */}
+        {group === 'INFLATION' && ref && <span className="num"> · 최근 값 {ref}월분</span>}
         {loading && <span className="ml-2">불러오는 중...</span>}
       </p>
       {periodButtons}
@@ -158,6 +163,7 @@ export const MacroSeriesGroupView: React.FC<Props> = ({ group, theme, refreshKey
   // 값 하나: '+3.72%' 와, 최근 달 대신 이전 달 값이면 '9월' 표시 + 이유(title)
   const pairValue = (s: MacroSeries) => {
     const d = displayPoint(s);
+    const diff = diffFromPrevious(s);
     const why = d.fallback && d.skipped && d.point ? `${s.name}: ${refLabel(d.skipped.date, 'M')} 발표 ${formatSeriesValue(s, d.skipped.value)} · 1년 전 같은 달 값이 없어 ${monthLabel(d.point.date)} 값` : null;
     return {
       why,
@@ -165,6 +171,9 @@ export const MacroSeriesGroupView: React.FC<Props> = ({ group, theme, refreshKey
         <>
           <span className="font-semibold num text-ink shrink-0">{d.point ? formatChange(s, d.point.change) : '-'}</span>
           {d.fallback && d.point && <span className="text-[10px] text-muted shrink-0">{monthLabel(d.point.date)}</span>}
+          {diff && (
+            <span className={`text-[11px] sm:text-xs num whitespace-nowrap shrink-0 ${toneOf(diff.diff)}`}>{formatPointDiff(diff.diff)}</span>
+          )}
         </>
       ),
     };
@@ -173,13 +182,14 @@ export const MacroSeriesGroupView: React.FC<Props> = ({ group, theme, refreshKey
   const inflation = () => {
     const rows = chartRows(series, 'change');
     const pairs = inflationPairs(series);
+    const gap = gapNote(series);
     const shownPairs = pairs.filter((p) => !hidden.includes(p.key));
     const hiddenSymbols = pairs.filter((p) => hidden.includes(p.key)).flatMap(pairSymbols);
     const visible = series.filter((s) => !hiddenSymbols.includes(s.symbol));
     const muted = theme === 'light' ? '#737373' : '#a3a3a3';
     return (
       <div className="space-y-3">
-        <div className="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap" aria-label="지표 (눌러서 일반·근원 선 함께 켜고 끄기)">
+        <div className="grid grid-cols-3 gap-1.5 sm:gap-3" aria-label="지표 (눌러서 일반·근원 선 함께 켜고 끄기)">
           {pairs.map((p) => {
             const off = hidden.includes(p.key);
             const main = p.main ? pairValue(p.main) : null;
@@ -193,9 +203,9 @@ export const MacroSeriesGroupView: React.FC<Props> = ({ group, theme, refreshKey
                 aria-pressed={!off}
                 title={why}
                 onClick={() => setHidden(off ? hidden.filter((h) => h !== p.key) : shownPairs.length > 1 ? [...hidden, p.key] : hidden)}
-                className={`min-h-11 sm:min-h-0 sm:h-8 px-2 sm:px-2.5 py-1.5 sm:py-0 rounded-input sm:rounded-pill border border-hairline text-xs flex flex-col items-start justify-start gap-0.5 sm:justify-center sm:flex-row sm:items-center sm:gap-1.5 cursor-pointer transition-opacity min-w-0 ${off ? 'opacity-40' : 'hover:border-ink'}`}
+                className={`min-h-11 px-2 sm:px-3.5 py-1.5 sm:py-2.5 rounded-input border border-hairline text-xs sm:text-sm flex flex-col items-start justify-start gap-0.5 sm:gap-1 cursor-pointer transition-opacity min-w-0 ${off ? 'opacity-40' : 'hover:border-ink'}`}
               >
-                {/* 모바일: 이름 / 값 / 근원 값 세 줄, PC: 'CPI +3.72% (근원 +2.57%)' 한 줄 */}
+                {/* 이름 / 값과 이전 대비 / 근원 값과 이전 대비 (모바일은 이전 대비가 다음 줄로 내려감) */}
                 <span className="flex items-center gap-1.5">
                   <Swatch color={color} dashed={!p.main} />
                   <span className="text-ink font-medium">{p.key}</span>
@@ -203,20 +213,18 @@ export const MacroSeriesGroupView: React.FC<Props> = ({ group, theme, refreshKey
                 {main && <span className="flex flex-wrap items-center gap-x-1">{main.node}</span>}
                 {core && (
                   <span className="flex flex-wrap items-center gap-x-1 text-muted">
-                    <span className="whitespace-nowrap shrink-0">
-                      <span className="hidden sm:inline">(</span>근원
-                    </span>
+                    <span className="whitespace-nowrap shrink-0">근원</span>
                     {core.node}
-                    <span className="hidden sm:inline -ml-1">)</span>
                   </span>
                 )}
               </button>
             );
           })}
         </div>
-        <div className="flex items-center gap-3 text-[11px] text-muted" aria-hidden>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted">
           <span className="inline-flex items-center gap-1.5"><Swatch color={muted} dashed={false} />일반</span>
           <span className="inline-flex items-center gap-1.5"><Swatch color={muted} dashed />근원</span>
+          <span>▲▼ 이전 달 상승률과의 차이{gap && ` (${gap})`}</span>
         </div>
         <div className="h-[300px] sm:h-[420px]">
           <ResponsiveContainer width="100%" height="100%">
@@ -281,7 +289,7 @@ export const MacroSeriesGroupView: React.FC<Props> = ({ group, theme, refreshKey
                 <span className="block text-[11px] sm:text-xs text-muted truncate">{s.name}</span>
                 <span className={`block mt-0.5 text-base sm:text-2xl font-bold num truncate ${isNfp ? toneOf(l?.change) : 'text-ink'}`}>{big}</span>
                 <span className="block mt-0.5 text-[10px] sm:text-xs text-muted num truncate">
-                  {l && !isNfp && <span className={toneOf(l.change)}>{formatChange(s, l.change)} </span>}
+                  {l && !isNfp && <span className={toneOf(l.change)}>{formatCardChange(s, l.change)} </span>}
                   {/* 주간(신규 청구)은 카드가 좁아 'MM.DD' 로 */}
                   {l ? (isNfp ? '전월 대비 · ' : '') + (cadenceOf(s) === 'W' ? `${l.date.slice(4, 6)}.${l.date.slice(6, 8)}` : refLabel(l.date, 'M')) : ''}
                   {l && isNfp && <span className="hidden sm:inline"> · 전체 {formatSeriesValue(s, l.value)}</span>}
