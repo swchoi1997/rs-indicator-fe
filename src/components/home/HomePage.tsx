@@ -3,7 +3,6 @@
 import React from 'react';
 import { HomeDashboard } from '../HomeDashboard';
 import { HomeSummary } from './HomeSummary';
-import { useHomeData } from './useHomeData';
 
 type Nav = (categoryCode: string, itemCode: string, symbol?: string) => void;
 
@@ -13,15 +12,9 @@ interface HomePageProps {
   initialView?: 'CHOICE' | 'SUMMARY';
 }
 
-// 전체 요약은 들어왔을 때만 데이터를 불러옴 (첫 페이지는 HomeDashboard 가 자체 조회)
-const Summary: React.FC<{ onNavigate: Nav }> = ({ onNavigate }) => {
-  const { data, refreshing, lastRefreshedAt, reload } = useHomeData();
-  return <HomeSummary data={data} refreshing={refreshing} lastRefreshedAt={lastRefreshedAt} onRefresh={reload} onNavigate={onNavigate} />;
-};
-
 export const HomePage: React.FC<HomePageProps> = ({ onNavigate, theme, initialView = 'CHOICE' }) =>
   initialView === 'SUMMARY' ? (
-    <Summary onNavigate={onNavigate} />
+    <HomeSummary onNavigate={onNavigate} />
   ) : (
     <HomeDashboard onNavigate={onNavigate} theme={theme} />
   );

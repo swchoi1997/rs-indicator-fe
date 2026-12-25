@@ -1,6 +1,8 @@
 // 전체 요약(HomeSummary) 계산·표기
 // 표기·등락 계산은 기존 HomeDashboard.tsx 와 같은 결과를 내도록 그대로 옮겨 적음 (첫 페이지는 HomeDashboard 그대로)
 
+import type { InvestorDailyNetResponse } from '../../api/types';
+
 // ---- 금액·값 표기 (기존과 같음) ----
 /** -219.8조원 / +1.6조원 / +2,580억원 */
 export function formatCurrencyCompact(val: number): string {
@@ -78,33 +80,6 @@ export function summarizeSeries(
   };
 }
 
-export interface ForeignCum {
-  latestCum: number;
-  weeklyDiff: number;
-  diff30: number;
-  latestDate: string;
-  sparkline: number[];
-}
-
-/** 외국인 2년 누적 주봉: 최근 값, 전주 대비, 최근 30주 첫 값 대비 */
-export function summarizeForeignCum(items: { dt: string; foreigner_cum_net: number | null | undefined }[]): ForeignCum | null {
-  if (items.length === 0) return null;
-  const sorted = [...items].sort((a, b) => a.dt.localeCompare(b.dt));
-  const latest = sorted[sorted.length - 1];
-  const prev = sorted.length > 1 ? sorted[sorted.length - 2] : latest;
-  const latestCum = latest.foreigner_cum_net ?? 0;
-  const prevCum = prev.foreigner_cum_net ?? latestCum;
-  const recent = sorted.slice(-RECENT);
-  const first = recent.length > 0 ? recent[0].foreigner_cum_net ?? latestCum : latestCum;
-  return {
-    latestCum,
-    weeklyDiff: latestCum - prevCum,
-    diff30: latestCum - first,
-    latestDate: latest.dt,
-    sparkline: recent.map((c) => c.foreigner_cum_net ?? 0),
-  };
-}
-
 // ---- 금리 ----
 export function policySpreads(rates: Record<string, number | undefined>): { krUs: number | null; usJp: number | null; usEu: number | null } {
   const { RATE_US: us, RATE_KR: kr, RATE_JP: jp, RATE_EU: eu } = rates;
@@ -112,44 +87,137 @@ export function policySpreads(rates: Record<string, number | undefined>): { krUs
   return { krUs: diff(kr, us), usJp: diff(us, jp), usEu: diff(us, eu) };
 }
 
-/** 기준금리 표 한 줄 (높은 금리 순, ratio = 최고 금리 대비 0~1, 막대 길이) */
-export interface RateRow<T> {
-  item: T;
-  value: number;
-  ratio: number;
-}
+// ---- 누가 사고 팔았나 (TODO 125) ----
+export type FlowKey = 'foreigner' | 'institution' | 'individual';
+export const FLOW_ROWS: { key: FlowKey; label: string }[] = [
+  { key: 'foreigner', label: '외국인' },
+  { key: 'institution', label: '기관' },
+  { key: 'individual', label: '개인' },
+];
 
-export function rateRows<T>(items: { item: T; value: number | null | undefined }[]): RateRow<T>[] {
-  const valid = items.filter((i): i is { item: T; value: number } => typeof i.value === 'number' && Number.isFinite(i.value));
-  const max = Math.max(0, ...valid.map((i) => i.value));
-  return valid
-    .map((i) => ({ item: i.item, value: i.value, ratio: max > 0 ? Math.max(0, i.value) / max : 0 }))
-    .sort((a, b) => b.value - a.value);
-}
+const SESSION_OPEN = '09:00';
+const SESSION_CLOSE = '15:40';
+const minutes = (time: string): number => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
 
-// ---- 수급 막대 ----
-export interface FlowBar {
-  key: string;
+/** 정규장(09:00~15:40) 안에서의 위치 0~1. 장중에는 지난 시간만큼만 그려짐 */
+export const sessionRatio = (time: string): number =>
+  (minutes(time) - minutes(SESSION_OPEN)) / (minutes(SESSION_CLOSE) - minutes(SESSION_OPEN));
+
+export interface DayFlowRow {
+  key: FlowKey;
   label: string;
+  values: number[];
+  /** 마지막 집계 (장 마감 뒤 시간외까지 포함) */
+  total: number;
+}
+
+export interface DayFlow {
+  date: string;
+  lastSync: string;
+  /** HH:mm, 정규장 구간만 */
+  times: string[];
+  index: (number | null)[];
+  prevClose: number | null;
+  rows: DayFlowRow[];
+  /** 기관에 포함된 연기금 합계 */
+  pension: number;
+}
+
+export function buildDayFlow(res: InvestorDailyNetResponse): DayFlow | null {
+  const last = res.items[res.items.length - 1];
+  if (!last) return null;
+  const slots = res.items
+    .map((item) => ({ item, time: item.sync_at.slice(11, 16) }))
+    .filter(({ time }) => time >= SESSION_OPEN && time <= SESSION_CLOSE);
+  return {
+    date: res.dt,
+    lastSync: res.last_sync_at || last.sync_at,
+    times: slots.map((s) => s.time),
+    index: slots.map((s) => s.item.index_close ?? null),
+    prevClose: res.index_prev_close ?? null,
+    rows: FLOW_ROWS.map(({ key, label }) => ({
+      key,
+      label,
+      values: slots.map((s) => s.item[`${key}_net`] || 0),
+      total: last[`${key}_net`] || 0,
+    })),
+    pension: last.pension_fund_net || 0,
+  };
+}
+
+/** 세 줄이 함께 쓰는 눈금 (0 포함) */
+export function sharedFlowScale(rows: number[][]): { min: number; max: number } {
+  const all = rows.flat();
+  return { min: Math.min(0, ...all), max: Math.max(0, ...all) };
+}
+
+/** '기관이 사고 외국인과 개인이 팔았습니다' (주체 이름은 모두 받침으로 끝남) */
+export function flowSentence(rows: { label: string; total: number }[]): string {
+  const names = (pick: (v: number) => boolean) => rows.filter((r) => pick(r.total)).map((r) => r.label).join('과 ');
+  const buyers = names((v) => v > 0);
+  const sellers = names((v) => v < 0);
+  if (buyers && sellers) return `${buyers}이 사고 ${sellers}이 팔았습니다`;
+  if (buyers) return `${buyers}이 샀습니다`;
+  if (sellers) return `${sellers}이 팔았습니다`;
+  return '아직 거래가 없습니다';
+}
+
+/** +1.81조 / -3,110억 */
+export function formatFlow(val: number): string {
+  const eok = Math.round(Math.abs(val) / 1e8);
+  const sign = eok === 0 ? '' : val > 0 ? '+' : '-';
+  return eok >= 10000 ? `${sign}${(eok / 10000).toFixed(2)}조` : `${sign}${eok.toLocaleString()}억`;
+}
+
+export interface DatedValue {
+  date: string;
   value: number;
-  /** -1 ~ 1 (가장 큰 절댓값이 1) */
-  ratio: number;
 }
 
-export function flowBars(items: { key: string; label: string; value: number }[]): FlowBar[] {
-  const maxAbs = Math.max(0, ...items.map((i) => Math.abs(i.value || 0)));
-  return items.map((i) => ({ ...i, ratio: maxAbs > 0 ? (i.value || 0) / maxAbs : 0 }));
+const RECENT_DAYS = 20;
+
+/** 외국인 하루 순매수 최근 20일과 합계 */
+export function recentForeignNets(items: { dt: string; foreigner_net?: number }[]): { items: DatedValue[]; total: number } | null {
+  if (items.length === 0) return null;
+  const recent = [...items]
+    .sort((a, b) => a.dt.localeCompare(b.dt))
+    .slice(-RECENT_DAYS)
+    .map((i) => ({ date: i.dt, value: i.foreigner_net ?? 0 }));
+  return { items: recent, total: recent.reduce((sum, i) => sum + i.value, 0) };
 }
 
-/** 등락 진하기: |%| < 0.5 → 0, < 1.5 → 1, 그 이상 → 2 */
-export function changeIntensity(pct: number): 0 | 1 | 2 {
-  const a = Math.abs(pct);
-  if (!Number.isFinite(a) || a < 0.5) return 0;
-  return a < 1.5 ? 1 : 2;
+// ---- 전체 요약 값 표기 (TODO 125) ----
+const RATE_CODES = ['US10Y', 'KR_BOND_3Y'];
+
+export function formatSummaryValue(val: number, code: string): string {
+  if (RATE_CODES.includes(code)) return `${val.toFixed(2)}%`;
+  if (code === 'USDKRW') return `${val.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}원`;
+  if (code === 'USDJPY' || code === 'WTI' || code === 'GOLD') return formatQuoteValue(val, code);
+  return val.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-// ---- 지수 순서·이동 (기존과 같음) ----
-export type IndexPriority = 'AUTO' | 'KR' | 'US';
+/** 직전 대비: 금리는 %p, 나머지는 %. 표기했을 때 0.00 이면 변동 없음 */
+export function formatQuoteChange({ code, change, changePct }: { code: string; change: number; changePct: number }): string {
+  const isRate = RATE_CODES.includes(code);
+  const text = Math.abs(isRate ? change : changePct).toFixed(2);
+  if (text === '0.00') return '변동 없음';
+  return `${change > 0 ? '▲' : '▼'} ${text}${isRate ? '%p' : '%'}`;
+}
+
+/** 최저~최고 사이 마지막 값의 위치 (0~1, 폭이 없으면 가운데) */
+export function rangePosition(values: number[]): { min: number; max: number; ratio: number } | null {
+  if (values.length === 0) return null;
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  return { min, max, ratio: max > min ? (values[values.length - 1] - min) / (max - min) : 0.5 };
+}
+
+/** 20261224 → 12월 24일 */
+export const koreanDate = (date: string): string => `${Number(date.slice(4, 6))}월 ${Number(date.slice(6, 8))}일`;
+
+// ---- 시장·지수 이동 ----
+export type Market = 'KR' | 'US';
+export type KrIndex = 'KOSPI' | 'KOSDAQ';
 export const INDEX_CODES = [
   { code: 'KOSPI', name: '코스피' },
   { code: 'KOSDAQ', name: '코스닥' },
@@ -159,11 +227,6 @@ export const INDEX_CODES = [
 
 /** KST 21~08시는 미국장 시간 */
 export const isUsTime = (hour: number): boolean => hour >= 21 || hour < 8;
-
-export function indexOrder(mode: IndexPriority, hour: number): string[] {
-  const usFirst = mode === 'US' ? true : mode === 'KR' ? false : isUsTime(hour);
-  return usFirst ? ['NASDAQ', 'SNP500', 'KOSPI', 'KOSDAQ'] : ['KOSPI', 'KOSDAQ', 'NASDAQ', 'SNP500'];
-}
 
 export function indexNav(code: string): { item: string; symbol: string } {
   if (code === 'SNP500') return { item: 'S&P500', symbol: '^GSPC' };
@@ -179,6 +242,9 @@ export const MACRO_SYMBOLS = [
   { symbol: 'USDKRW', name: '원/달러', unit: '원' },
   { symbol: 'USDJPY', name: '달러/엔', unit: '엔' },
 ];
+
+// 전체 요약에서만 쓰는 지수 (INDEX_CODES 는 기도원 전광판도 씀)
+export const SUMMARY_INDEX_CODES = [...INDEX_CODES, { code: 'SOX', name: '필라델피아 반도체' }, { code: 'VIX', name: '변동성 지수(VIX)' }];
 
 export const US_MARKETS = ['NASDAQ', 'NYSE', 'AMEX'];
 // 관심 종목이 없을 때 보여 주던 예시 (기존과 같음)

@@ -1,21 +1,25 @@
 /**
- * 전체 요약(HomeSummary): 계산·표기는 기존 HomeDashboard 와 같은 결과, 그림용 비율, 기준금리 표 정렬
+ * 전체 요약(HomeSummary, 한국장·미국장 TODO 125): 계산·표기
  */
 
 import { describe, it, expect } from './harness.ts';
 import {
-  changeIntensity,
-  flowBars,
+  buildDayFlow,
+  flowSentence,
+  formatFlow,
+  formatQuoteChange,
+  formatSummaryValue,
   formatCurrencyCompact,
   formatCurrencyDetail,
   formatQuoteValue,
   indexNav,
-  indexOrder,
   isTempleMenuActive,
   isUsTime,
   policySpreads,
-  rateRows,
-  summarizeForeignCum,
+  rangePosition,
+  recentForeignNets,
+  sessionRatio,
+  sharedFlowScale,
   summarizeSeries,
   templeCountText,
 } from '../src/components/home/homeModel.ts';
@@ -75,21 +79,6 @@ describe('지수·거시 요약 (전일·30일 등락, 기존 계산과 같음)'
   });
 });
 
-describe('외국인 2년 누적', () => {
-  it('날짜 순으로 정렬해 최근·전주 차이·30주 차이', () => {
-    const items = [3, 1, 2].map((k) => ({ dt: `2026110${k}`, foreigner_cum_net: k * 100 }));
-    const f = summarizeForeignCum(items)!;
-    expect(f.latestCum).toBe(300);
-    expect(f.weeklyDiff).toBe(100);
-    expect(f.diff30).toBe(200);
-    expect(f.latestDate).toBe('20261103');
-    expect(f.sparkline).toEqual([100, 200, 300]);
-  });
-  it('없으면 null', () => {
-    expect(summarizeForeignCum([])).toBeNull();
-  });
-});
-
 describe('금리차', () => {
   it('세 가지, 값이 없으면 null', () => {
     const s = policySpreads({ RATE_KR: 2.5, RATE_US: 4.25, RATE_JP: 0.25 });
@@ -99,66 +88,108 @@ describe('금리차', () => {
   });
 });
 
-describe('수급 막대 비율', () => {
-  it('가장 큰 절댓값을 1로', () => {
-    const bars = flowBars([
-      { key: 'f', label: '외국인', value: 3200 },
-      { key: 'i', label: '개인', value: -6400 },
-    ]);
-    expect(bars.map((b) => b.ratio)).toEqual([0.5, -1]);
+const slot = (time: string, f: number, o: number, p: number, index: number | null = 100, pension = 0) => ({
+  sync_at: `2026-12-24 ${time}:00`,
+  foreigner_net: f,
+  institution_net: o,
+  individual_net: p,
+  financial_investment_net: 0,
+  pension_fund_net: pension,
+  index_close: index,
+});
+
+describe('누가 사고 팔았나 (TODO 125)', () => {
+  it('정규장(09:00~15:40)만 그리고 합계는 마지막 집계', () => {
+    const d = buildDayFlow({
+      market_type: 'KOSPI',
+      dt: '20261224',
+      last_sync_at: '2026-12-24 20:06:03',
+      index_prev_close: 99,
+      items: [slot('08:00', 0, 0, 0, null), slot('09:00', 1, 2, -3), slot('15:40', 4, 5, -9, 101), slot('20:00', 6, 7, -13, 101, 2)],
+    })!;
+    expect(d.times).toEqual(['09:00', '15:40']);
+    expect(d.index).toEqual([100, 101]);
+    expect(d.rows.map((r) => r.values)).toEqual([[1, 4], [2, 5], [-3, -9]]);
+    expect(d.rows.map((r) => r.total)).toEqual([6, 7, -13]);
+    expect(d.pension).toBe(2);
+    expect(d.prevClose).toBe(99);
+    expect(d.lastSync).toBe('2026-12-24 20:06:03');
   });
-  it('모두 0이면 0', () => {
-    expect(flowBars([{ key: 'f', label: '외국인', value: 0 }])[0].ratio).toBe(0);
+  it('집계가 없으면 null, 장 시작 전이면 그릴 점 없음, 지수가 없는 칸은 null', () => {
+    expect(buildDayFlow({ market_type: 'KOSPI', dt: '20261224', items: [] })).toBeNull();
+    const before = buildDayFlow({ market_type: 'KOSPI', dt: '20261224', items: [slot('08:30', 1, 1, 1, null)] })!;
+    expect(before.times).toEqual([]);
+    expect(before.prevClose).toBeNull();
+    expect(buildDayFlow({ market_type: 'KOSPI', dt: '20261224', items: [slot('09:05', 1, 1, 1, null)] })!.index).toEqual([null]);
+  });
+  it('장중에는 지난 시간만큼만 그림', () => {
+    expect(sessionRatio('09:00')).toBe(0);
+    expect(sessionRatio('12:20')).toBe(0.5);
+    expect(sessionRatio('15:40')).toBe(1);
+  });
+  it('세 줄이 같은 눈금을 쓰고 0을 포함', () => {
+    expect(sharedFlowScale([[1, 4], [2, 5], [-3, -9]])).toEqual({ min: -9, max: 5 });
+    expect(sharedFlowScale([[3, 4]])).toEqual({ min: 0, max: 4 });
+    expect(sharedFlowScale([])).toEqual({ min: 0, max: 0 });
+  });
+  it('한 줄 요약', () => {
+    const row = (label: string, total: number) => ({ label, total });
+    expect(flowSentence([row('외국인', -1), row('기관', 2), row('개인', -1)])).toBe('기관이 사고 외국인과 개인이 팔았습니다');
+    expect(flowSentence([row('외국인', 1), row('기관', 2)])).toBe('외국인과 기관이 샀습니다');
+    expect(flowSentence([row('외국인', -1), row('기관', 0)])).toBe('외국인이 팔았습니다');
+    expect(flowSentence([row('외국인', 0)])).toBe('아직 거래가 없습니다');
+  });
+  it('금액 표기: 1조 이상은 조, 아니면 억', () => {
+    expect(formatFlow(1807799842558)).toBe('+1.81조');
+    expect(formatFlow(-311042800856)).toBe('-3,110억');
+    expect(formatFlow(999999999999)).toBe('+1.00조');
+    expect(formatFlow(0)).toBe('0억');
   });
 });
 
-describe('등락 진하기 3단계', () => {
-  it('|%| < 0.5 / < 1.5 / 그 이상', () => {
-    expect(changeIntensity(0.2)).toBe(0);
-    expect(changeIntensity(-0.8)).toBe(1);
-    expect(changeIntensity(1.5)).toBe(2);
-    expect(changeIntensity(NaN)).toBe(0);
+describe('외국인 최근 20일', () => {
+  it('날짜순 마지막 20개와 합계', () => {
+    const items = Array.from({ length: 25 }, (_, i) => ({ dt: String(20261201 + i), foreigner_net: i + 1 })).reverse();
+    const r = recentForeignNets(items)!;
+    expect(r.items.length).toBe(20);
+    expect(r.items[0]).toEqual({ date: '20261206', value: 6 });
+    expect(r.total).toBe(310);
+    expect(recentForeignNets([])).toBeNull();
   });
 });
 
-describe('기준금리 표', () => {
-  it('높은 금리 순, 막대는 최고 금리 대비 비율', () => {
-    const rows = rateRows([
-      { item: 'JP', value: 1.25 },
-      { item: 'US', value: 4 },
-      { item: 'KR', value: 3 },
-    ]);
-    expect(rows.map((r) => r.item)).toEqual(['US', 'KR', 'JP']);
-    expect(rows.map((r) => r.ratio)).toEqual([1, 0.75, 0.3125]);
+describe('전체 요약 값 표기', () => {
+  it('환율은 소수 한 자리, 금리는 두 자리', () => {
+    expect(formatSummaryValue(1334.24, 'USDKRW')).toBe('1,334.2원');
+    expect(formatSummaryValue(5.028, 'US10Y')).toBe('5.03%');
+    expect(formatSummaryValue(3646.7, 'GOLD')).toBe('$3,646.70');
+    expect(formatSummaryValue(7430.9, 'SNP500')).toBe('7,430.90');
   });
-  it('값이 없는 나라는 빼고, 음수 금리는 막대 0', () => {
-    const rows = rateRows([
-      { item: 'A', value: undefined },
-      { item: 'B', value: -0.1 },
-      { item: 'C', value: 2 },
-    ]);
-    expect(rows.map((r) => [r.item, r.ratio])).toEqual([['C', 1], ['B', 0]]);
+  it('금리는 %p, 나머지는 %, 표기상 0이면 변동 없음', () => {
+    expect(formatQuoteChange({ code: 'US10Y', change: -0.05, changePct: -1 })).toBe('▼ 0.05%p');
+    expect(formatQuoteChange({ code: 'US10Y', change: 0.001, changePct: 0.02 })).toBe('변동 없음');
+    expect(formatQuoteChange({ code: 'KOSPI', change: 22.99, changePct: 0.44 })).toBe('▲ 0.44%');
+    expect(formatQuoteChange({ code: 'KOSPI', change: 0, changePct: 0 })).toBe('변동 없음');
   });
-  it('모두 0이거나 비면 비율 0', () => {
-    expect(rateRows([{ item: 'A', value: 0 }])[0].ratio).toBe(0);
-    expect(rateRows([])).toEqual([]);
+  it('최저·최고 사이 위치 (0~1)', () => {
+    expect(rangePosition([10, 30, 15])).toEqual({ min: 10, max: 30, ratio: 0.25 });
+    expect(rangePosition([5, 5])).toEqual({ min: 5, max: 5, ratio: 0.5 });
+    expect(rangePosition([])).toBeNull();
   });
 });
 
 describe('지수 순서·이동', () => {
-  it('자동은 21~08시 미국 먼저', () => {
+  it('21~08시는 미국장 시간', () => {
     expect(isUsTime(22)).toBe(true);
     expect(isUsTime(7)).toBe(true);
     expect(isUsTime(8)).toBe(false);
-    expect(indexOrder('AUTO', 10)).toEqual(['KOSPI', 'KOSDAQ', 'NASDAQ', 'SNP500']);
-    expect(indexOrder('AUTO', 23)).toEqual(['NASDAQ', 'SNP500', 'KOSPI', 'KOSDAQ']);
-    expect(indexOrder('KR', 23)).toEqual(['KOSPI', 'KOSDAQ', 'NASDAQ', 'SNP500']);
-    expect(indexOrder('US', 10)).toEqual(['NASDAQ', 'SNP500', 'KOSPI', 'KOSDAQ']);
+    expect(isUsTime(20)).toBe(false);
   });
   it('이동 목적지 (기존과 같음)', () => {
     expect(indexNav('SNP500')).toEqual({ item: 'S&P500', symbol: '^GSPC' });
     expect(indexNav('NASDAQ')).toEqual({ item: 'NASDAQ', symbol: '^IXIC' });
     expect(indexNav('KOSPI')).toEqual({ item: 'KOSPI', symbol: 'KOSPI' });
+    expect(indexNav('SOX')).toEqual({ item: 'SOX', symbol: 'SOX' });
   });
 });
 
