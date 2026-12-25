@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Vite + React 19 SPA (TypeScript, Tailwind v4, recharts / lightweight-charts) for the Indicator Tracker. Backend lives in a separate repo (`rs-indicator`). Keywords: **MUST** · **NEVER** · **CRITICAL**.
+Vite + React 19 SPA (TypeScript, Tailwind v4, recharts) for the Indicator Tracker. Backend lives in a separate repo (`rs-indicator`). Keywords: **MUST** · **NEVER** · **CRITICAL**.
 
 > CRITICAL: This is NOT Next.js. NEVER use App Router, Server Components, `'use client'`, or `next/*`.
 
@@ -32,7 +32,6 @@ Deploy: Vercel. `vercel.json` rewrites `/api/*` to `https://api.rsindicatortrack
 - Heavy screens (admin, `temple`, `runner`) are `lazy()` chunks. NEVER import three.js or admin code from the main bundle.
 - `src/components/fun/temple/templeModel.ts` mirrors the realtime server's protocol constants (`rs-indicator/realtime/src/rules.rs`). Change both together.
 - Tests: a new `tests/*.test.ts` runs only after it is imported in `scripts/run-e2e.mjs`. Test pure functions from `src/utils/` and model files; some suites check source text (e.g. `visual-design-rules`).
-- Deliberately not registered: `tests/tier5-adversarial-design.test.ts` (checks the previous design; `visual-design-rules` is the current one), `tests/m*-challenger-*.ts` and `tests/stress-test-formatters.ts`.
 - `PROJECT.md`, `TEST_INFRA.md`, `TEST_READY.md` record a refactoring finished on 2026-11-29. They are history: NEVER take rules, test counts or structure from them.
 - SEO (TODO 050): `vite build` ends with the `seo-pages` plugin (`vite.config.ts`), which fetches the prod menu tree + tracked stocks (falls back to `ORDERED_MENU_ITEMS`) and writes `dist/<route>.html` (per-route Korean title/description/canonical/OG from `src/seo/routeMeta.ts`), `sitemap.xml`, `robots.txt`; `vercel.json` `cleanUrls` serves them at `/<route>`. `src/seo/*` is loaded via `runnerImport`, so keep its value imports with explicit `.ts`. Head tags the build rewrites must stay in `index.html`. `useDocumentMeta` updates them on in-app navigation; unknown paths get `noindex` (`src/main.tsx`).
 - `src/utils/analytics.ts` pings `/api/v1/analytics/ping` (feeds DAU/WAU/MAU and a Telegram report batch; the admin `방문 통계` section `#stats`, `src/components/admin/stats/`, reads `GET /admin/analytics/live` every 30 s while visible).
@@ -66,7 +65,7 @@ Deploy: Vercel. `vercel.json` rewrites `/api/*` to `https://api.rsindicatortrack
 - `DESIGN.md` does not cover these, so the code decides: dark theme (`html.dark` in `src/index.css`), dense dashboard and chart layouts, and market colors: **red = up, blue = down** (Korean convention). Notion blue is for actions and links, never for "up".
 - The pastel `block-*` tokens are left over from the earlier design. NEVER add new uses.
 - NEVER redesign screens outside the requested scope. Align only what the task touches.
-- Use Tailwind v4 utilities. For conditional classes use template strings like the existing code (`clsx` and `tailwind-merge` are installed but unused).
+- Use Tailwind v4 utilities. For conditional classes use template strings like the existing code. When a class must override one in a shared constant (`INPUT`, `BTN_*`, `CHIP`), use `twMerge` from `tailwind-merge`, as the admin screens do.
 - MUST handle both dark and light themes (`theme` prop, default `dark`), including chart colors.
 - MUST NOT break mobile (≤640px) or touch behavior (pinch-zoom, pan).
 - MUST use `lucide-react` for icons and `dayjs` for dates. NEVER add libraries with the same role.
