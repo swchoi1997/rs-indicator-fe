@@ -100,24 +100,24 @@ const FlowRow: React.FC<{ row: DayFlowRow; xs: number[]; plot: number; unit: num
   return (
     <div className="flex items-center gap-2.5 py-1.5">
       <div className="shrink-0" style={{ width: plot + DOT, height }}>
-          <svg width={plot + DOT} height={height} role="img" aria-label={`${row.label} 순매수 흐름`} className="block overflow-visible">
-            {halves.map((h) => (
-              <g key={h.id} className={h.tone}>
-                <clipPath id={h.id}>
-                  <rect x={-DOT} y={h.top} width={plot + DOT * 2} height={h.h} />
-                </clipPath>
-                <g clipPath={`url(#${h.id})`}>
-                  <path d={`${path}L${xs[last]},${zero}L${xs[0]},${zero}Z`} fill="currentColor" opacity={0.16} />
-                  <path d={path} fill="none" stroke="currentColor" strokeWidth={2} strokeLinejoin="round" />
-                </g>
+        <svg width={plot + DOT} height={height} role="img" aria-label={`${row.label} 순매수 흐름`} className="block overflow-visible">
+          {halves.map((h) => (
+            <g key={h.id} className={h.tone}>
+              <clipPath id={h.id}>
+                <rect x={-DOT} y={h.top} width={plot + DOT * 2} height={h.h} />
+              </clipPath>
+              <g clipPath={`url(#${h.id})`}>
+                <path d={`${path}L${xs[last]},${zero}L${xs[0]},${zero}Z`} fill="currentColor" opacity={0.16} />
+                <path d={path} fill="none" stroke="currentColor" strokeWidth={2} strokeLinejoin="round" />
               </g>
-            ))}
-            <line x1={0} x2={plot} y1={zero} y2={zero} className="stroke-subtle" strokeDasharray="2 4" />
-            {active !== null && <line x1={xs[active]} x2={xs[active]} y1={0} y2={height} className="stroke-subtle" />}
-            <g className={TONE[toneOf(values[dot])]}>
-              <circle cx={xs[dot]} cy={y(values[dot])} r={4} fill="currentColor" className="stroke-surface" strokeWidth={2} />
             </g>
-          </svg>
+          ))}
+          <line x1={0} x2={plot} y1={zero} y2={zero} className="stroke-subtle" strokeDasharray="2 4" />
+          {active !== null && <line x1={xs[active]} x2={xs[active]} y1={0} y2={height} className="stroke-subtle" />}
+          <g className={TONE[toneOf(values[dot])]}>
+            <circle cx={xs[dot]} cy={y(values[dot])} r={4} fill="currentColor" className="stroke-surface" strokeWidth={2} />
+          </g>
+        </svg>
       </div>
       <FlowAmount label={row.label} value={shown} pension={pension} />
     </div>
