@@ -171,11 +171,9 @@ export const MacroSeriesGroupView: React.FC<Props> = ({ group, theme, refreshKey
           <span className="font-semibold num text-ink shrink-0">{d.point ? formatChange(s, d.point.change) : '-'}</span>
           {d.fallback && d.point && <span className="text-[10px] text-muted shrink-0">{monthLabel(d.point.date)}</span>}
           {diff && (
-            <span className={`text-[11px] sm:text-xs num whitespace-nowrap shrink-0 ${toneOf(diff.diff)}`}>
-              {formatPointDiff(diff.diff)}
-              {diff.gap && <span className="text-[10px] text-muted"> {monthLabel(diff.prevDate)} 대비</span>}
-            </span>
+            <span className={`text-[11px] sm:text-xs num whitespace-nowrap shrink-0 ${toneOf(diff.diff)}`}>{formatPointDiff(diff.diff)}</span>
           )}
+          {diff?.gap && <span className="text-[10px] text-muted whitespace-nowrap shrink-0">{monthLabel(diff.prevDate)} 대비</span>}
         </>
       ),
     };
