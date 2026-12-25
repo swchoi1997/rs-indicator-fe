@@ -431,8 +431,8 @@ describe('Tier 5: Adversarial Functional & Edge Case Hardening', () => {
     // 1. INVESTOR
     expect(getSyncBadgeText('INVESTOR', 'INVESTOR_DAILY_NET')).toBe('평일 5분 간격 (08:00~20:00)');
     expect(getSyncBadgeText('INVESTOR', 'INVESTOR_NET')).toBe('평일 10분 간격 (마감 확정 16시·18시·20시)');
-    expect(getSyncBadgeText('INVESTOR', 'FOREIGNER_2Y_CUM')).toBe('평일 장마감 후 2년 누적 집계');
-    expect(getSyncBadgeText('INVESTOR', 'MAIN_3SUB_CUM')).toBe('평일 장마감 후 2년 누적 집계');
+    expect(getSyncBadgeText('INVESTOR', 'FOREIGNER_2Y_CUM')).toBe('평일 장마감 후 주봉 누적 집계');
+    expect(getSyncBadgeText('INVESTOR', 'MAIN_3SUB_CUM')).toBe('평일 장마감 후 주봉 누적 집계');
 
     // 2. MARKET
     expect(getSyncBadgeText('MARKET', 'NASDAQ')).toBe('미국 장중 10분 간격 (한국 22:00~06:00)');
@@ -455,7 +455,7 @@ describe('Tier 5: Adversarial Functional & Edge Case Hardening', () => {
     // 4. STOCK & STOCK_US
     expect(getSyncBadgeText('STOCK', '005930', '005930', 'KRX')).toBe('평일 15분 간격 (09:00~15:30)');
     expect(getSyncBadgeText('STOCK', '005930', '005930', 'ALL')).toBe('평일 15분 간격 (08:00~20:00)');
-    expect(getSyncBadgeText('STOCK_US', 'NVDA')).toBe('미국 장중 10분 간격 (한국 22:00~06:00)');
+    expect(getSyncBadgeText('STOCK_US', 'NVDA')).toBe('TradingView 제공 (지연 시세)');
 
     // 5. Unknown / fallback category
     expect(getSyncBadgeText('UNKNOWN', 'ITEM')).toBe('실시간 갱신');
@@ -465,9 +465,9 @@ describe('Tier 5: Adversarial Functional & Edge Case Hardening', () => {
   // Suite 4: Navigation State Machine & URL Deep-Linking Robustness
   // =========================================================================
   it('Navigation: Bidirectional menu traversal invariants & boundary chevrons', () => {
-    expect(ORDERED_MENU_ITEMS.length).toBe(21);
+    expect(ORDERED_MENU_ITEMS.length).toBe(24);
 
-    // 1. Boundary check on first item (FOREIGNER_2Y_CUM)
+    // 1. Boundary check on first item (INVESTOR_CUM)
     const firstItem = ORDERED_MENU_ITEMS[0];
     const simFirst = new NavigationSimulator(
       `?category=${firstItem.categoryCode}&item=${firstItem.itemCode}&symbol=${firstItem.symbol}`
@@ -477,7 +477,7 @@ describe('Tier 5: Adversarial Functional & Edge Case Hardening', () => {
     expect(simFirst.hasNext).toBe(true);
     expect(simFirst.nextItem).toEqual(ORDERED_MENU_ITEMS[1]);
 
-    // 2. Boundary check on last item (US_OTHER, TODO 029)
+    // 2. Boundary check on last item (TEMPLE, TODO 066)
     const lastItem = ORDERED_MENU_ITEMS[ORDERED_MENU_ITEMS.length - 1];
     const simLast = new NavigationSimulator(
       `?category=${lastItem.categoryCode}&item=${lastItem.itemCode}&symbol=${lastItem.symbol}`
@@ -487,7 +487,7 @@ describe('Tier 5: Adversarial Functional & Edge Case Hardening', () => {
     expect(simLast.hasNext).toBe(false);
     expect(simLast.nextItem).toBeNull();
 
-    // 3. Step-by-step traversal from 0 to 20: hasPrev, hasNext, and identity match
+    // 3. Step-by-step traversal from 0 to 23: hasPrev, hasNext, and identity match
     const sim = new NavigationSimulator();
     for (let i = 0; i < ORDERED_MENU_ITEMS.length; i++) {
       const item = ORDERED_MENU_ITEMS[i];
@@ -520,7 +520,7 @@ describe('Tier 5: Adversarial Functional & Edge Case Hardening', () => {
     // 3. Category without item parameter falls back cleanly
     const simMacro = new NavigationSimulator('?category=MACRO');
     expect(simMacro.activeCategory).toBe('MACRO');
-    expect(simMacro.activeItemCode).toBe('FOREIGNER_2Y_CUM');
+    expect(simMacro.activeItemCode).toBe('INVESTOR_CUM');
 
     // 4. Cumulative period invariants across transitions
     simMacro.navigateTo('INVESTOR', 'FOREIGNER_2Y_CUM', 'FOREIGNER');
