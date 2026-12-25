@@ -23,6 +23,8 @@ import {
   calcBollingerBands,
   calcIchimoku,
 } from '../src/utils/indicators.ts';
+import { calculateNiceTicks } from '../src/utils/chartScale.ts';
+import { calcPolicyRateSpreads, selectQuarterTicks } from '../src/utils/policyRates.ts';
 import {
   formatYAxisCurrency,
   formatTooltipCurrency,
@@ -537,49 +539,22 @@ describe('Tier 5: Adversarial Functional & Edge Case Hardening', () => {
   // Suite 5: View Logic & Mathematical Coordinate Transformations
   // =========================================================================
   it('Coordinate Transformation: Nice ticks mathematical oracle under stress', () => {
-    // Isolated oracle matching calculateNiceTicks algorithm in MacroCandleChart
-    const calculateNiceTicksOracle = (minV: number, maxV: number, targetTicks = 6) => {
-      const rangeV = maxV - minV;
-      if (rangeV <= 0) return { ticks: [{ val: minV, y: 22 }], min: minV, max: maxV, range: 1 };
-
-      const rawStep = rangeV / (targetTicks - 1);
-      const exp = Math.floor(Math.log10(rawStep));
-      const frac = rawStep / Math.pow(10, exp);
-
-      let niceFrac = 1;
-      if (frac < 1.5) niceFrac = 1;
-      else if (frac < 3.5) niceFrac = 2;
-      else if (frac < 7.5) niceFrac = 5;
-      else niceFrac = 10;
-
-      const step = niceFrac * Math.pow(10, exp);
-      const niceMin = Math.floor(minV / step) * step;
-      const niceMax = Math.ceil(maxV / step) * step;
-      const niceRange = niceMax - niceMin || 1;
-
-      const ticks: { val: number; y: number }[] = [];
-      for (let val = niceMin; val <= niceMax + step * 0.0001; val += step) {
-        const roundedVal = Number(val.toFixed(4));
-        const y = 22 + 504 * (1 - (roundedVal - niceMin) / niceRange);
-        ticks.push({ val: roundedVal, y });
-      }
-
-      return { ticks, min: niceMin, max: niceMax, range: niceRange };
-    };
+    // PC 차트 배치와 같은 값 (위 여백 22, 그리는 높이 504)
+    const layout = { paddingTop: 22, usableHeight: 504, isInverted: false };
 
     // 1. Identical bounds (min === max)
-    const flatRes = calculateNiceTicksOracle(100, 100);
+    const flatRes = calculateNiceTicks(100, 100, layout);
     expect(flatRes.range).toBe(1);
     expect(flatRes.ticks.length).toBe(1);
     expect(flatRes.ticks[0].val).toBe(100);
 
     // 2. Reversed bounds (min > max)
-    const revRes = calculateNiceTicksOracle(150, 100);
+    const revRes = calculateNiceTicks(150, 100, layout);
     expect(revRes.range).toBe(1);
     expect(revRes.ticks.length).toBe(1);
 
     // 3. Micro scale (yield / fx: 0.0001 to 0.0005)
-    const microRes = calculateNiceTicksOracle(0.0001, 0.0005);
+    const microRes = calculateNiceTicks(0.0001, 0.0005, layout);
     expect(microRes.range).toBeGreaterThan(0);
     for (const t of microRes.ticks) {
       expect(Number.isFinite(t.y)).toBe(true);
@@ -587,33 +562,50 @@ describe('Tier 5: Adversarial Functional & Edge Case Hardening', () => {
     }
 
     // 4. Large scale (KRW stocks: 70,000 to 95,000)
-    const stockRes = calculateNiceTicksOracle(70000, 95000);
+    const stockRes = calculateNiceTicks(70000, 95000, layout);
     expect(stockRes.range).toBeGreaterThanOrEqual(25000);
     expect(stockRes.ticks.length).toBeGreaterThan(3);
     for (let i = 1; i < stockRes.ticks.length; i++) {
       expect(stockRes.ticks[i].val).toBeGreaterThan(stockRes.ticks[i - 1].val);
     }
+    expect(stockRes.ticks.map((t) => t.val)).toEqual([70000, 75000, 80000, 85000, 90000, 95000]);
+    expect(stockRes.ticks[0].y).toBe(526);
+    expect(stockRes.ticks[5].y).toBe(22);
+
+    // 5. Step snaps to 1, 2, 5 or 10 by raw step
+    const stepOf = (maxV: number) => {
+      const { ticks } = calculateNiceTicks(0, maxV, layout);
+      return ticks[1].val - ticks[0].val;
+    };
+    expect(stepOf(5)).toBe(1);
+    expect(stepOf(7)).toBe(1);
+    expect(stepOf(8)).toBe(2);
+    expect(stepOf(17)).toBe(2);
+    expect(stepOf(18)).toBe(5);
+    expect(stepOf(37)).toBe(5);
+    expect(stepOf(38)).toBe(10);
+
+    // 6. Inverted axis: smallest value on top
+    const invRes = calculateNiceTicks(70000, 95000, { ...layout, isInverted: true });
+    expect(invRes.ticks[0].y).toBe(22);
+    expect(invRes.ticks[5].y).toBe(526);
   });
 
   it('View Math: Policy rates spread calculations and quarter date filtering', () => {
-    // 1. Spreads calculation oracle matching PolicyRatesView
-    const calcSpreads = (usRate?: number | null, krRate?: number | null, jpRate?: number | null) => {
-      const spreadKrUs = krRate != null && usRate != null ? krRate - usRate : null;
-      const spreadUsJp = usRate != null && jpRate != null ? usRate - jpRate : null;
-      return { spreadKrUs, spreadUsJp };
-    };
-
+    // 1. Spreads
     // Normal values
-    const s1 = calcSpreads(5.25, 3.50, 0.25);
+    const s1 = calcPolicyRateSpreads(5.25, 3.50, 0.25, 2.00);
     expect(s1.spreadKrUs).toBeCloseTo(-1.75, 2);
     expect(s1.spreadUsJp).toBeCloseTo(5.00, 2);
+    expect(s1.spreadUsEu).toBeCloseTo(3.25, 2);
 
-    // Null and undefined handling
-    const s2 = calcSpreads(undefined, 3.50, null);
+    // Missing rates (undefined) give null
+    const s2 = calcPolicyRateSpreads(undefined, 3.50, undefined, 2.00);
     expect(s2.spreadKrUs).toBeNull();
     expect(s2.spreadUsJp).toBeNull();
+    expect(s2.spreadUsEu).toBeNull();
 
-    // 2. Quarter ticks filter oracle (0101, 0401, 0701, 1001)
+    // 2. Quarter ticks filter (0101, 0401, 0701, 1001)
     const dates = [
       '20251231',
       '20260101', // Q1
@@ -626,14 +618,18 @@ describe('Tier 5: Adversarial Functional & Edge Case Hardening', () => {
       '20261111',
     ];
 
-    const quarterTicks = dates.filter((d) => {
-      if (d.length !== 8) return false;
-      const md = d.slice(4, 8);
-      return ['0101', '0401', '0701', '1001'].includes(md);
-    });
+    const timeline = dates.map((date) => ({ date }));
+    const quarterTicks = selectQuarterTicks(timeline, 10);
 
     expect(quarterTicks.length).toBe(4);
     expect(quarterTicks).toEqual(['20260101', '20260401', '20260701', '20261001']);
+
+    // 3. Thinning: at most maxTicks, evenly skipped
+    expect(selectQuarterTicks(timeline, 2)).toEqual(['20260101', '20260701']);
+    expect(selectQuarterTicks(timeline, 3)).toEqual(['20260101', '20260701']);
+
+    // 4. Malformed dates are skipped
+    expect(selectQuarterTicks([{ date: '' }, { date: '2026-01-01' }], 10)).toEqual([]);
   });
 
   // =========================================================================

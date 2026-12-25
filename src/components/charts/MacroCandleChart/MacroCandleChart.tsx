@@ -17,6 +17,7 @@ import {
   calcBollingerBands,
   calcIchimoku,
 } from '../../../utils/indicators';
+import { calculateNiceTicks } from '../../../utils/chartScale';
 import { formatDateShort, formatVal } from '../../../utils/formatters';
 import { ChartLegend, type LegendIndicator } from './ChartLegend';
 
@@ -429,43 +430,14 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
     });
   }
 
-  const calculateNiceTicks = (minV: number, maxV: number, targetTicks = 6) => {
-    const rangeV = maxV - minV;
-    if (rangeV <= 0) return { ticks: [{ val: minV, y: paddingTop }], min: minV, max: maxV, range: 1 };
-
-    const rawStep = rangeV / (targetTicks - 1);
-    const exp = Math.floor(Math.log10(rawStep));
-    const frac = rawStep / Math.pow(10, exp);
-
-    let niceFrac = 1;
-    if (frac < 1.5) niceFrac = 1;
-    else if (frac < 3.5) niceFrac = 2;
-    else if (frac < 7.5) niceFrac = 5;
-    else niceFrac = 10;
-
-    const step = niceFrac * Math.pow(10, exp);
-    const niceMin = Math.floor(minV / step) * step;
-    const niceMax = Math.ceil(maxV / step) * step;
-    const niceRange = niceMax - niceMin || 1;
-
-    const ticks: { val: number; y: number }[] = [];
-    for (let val = niceMin; val <= niceMax + step * 0.0001; val += step) {
-      const roundedVal = Number(val.toFixed(4));
-      const ratio = (roundedVal - niceMin) / niceRange;
-      const y = paddingTop + usableHeight * (isInverted ? ratio : 1 - ratio);
-      ticks.push({ val: roundedVal, y });
-    }
-
-    return { ticks, min: niceMin, max: niceMax, range: niceRange };
-  };
-
   const margin = (allMax - allMin) * 0.05 || 1;
   // 범례가 캔들과 겹치지 않도록 위쪽만 범례 줄 수에 비례해 더 비워 둠 (접으면 기본 6%)
   const legendRows = legendCollapsed ? 0 : [showMA, showIchimoku, showBollinger].filter(Boolean).length;
   const topHeadroom = (allMax - allMin) * (0.06 + 0.05 * legendRows) || 1;
+  const ticksLayout = { paddingTop, usableHeight, isInverted };
   const { ticks: yTicks, min: minVal, range } = isInverted
-    ? calculateNiceTicks(allMin - topHeadroom, allMax + margin, 6)
-    : calculateNiceTicks(allMin - margin, allMax + topHeadroom, 6);
+    ? calculateNiceTicks(allMin - topHeadroom, allMax + margin, ticksLayout, 6)
+    : calculateNiceTicks(allMin - margin, allMax + topHeadroom, ticksLayout, 6);
 
   // 값 → 화면 y (뒤집기 시 작은 값이 위)
   const getY = (val: number) => {
