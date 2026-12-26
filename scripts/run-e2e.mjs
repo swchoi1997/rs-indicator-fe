@@ -24,6 +24,7 @@ import '../tests/admin-path.test.ts';
 import '../tests/admin-stock-add.test.ts';
 import '../tests/home-model.test.ts';
 import '../tests/investor-cumulative.test.ts';
+import '../tests/candle-chart.test.ts';
 import '../tests/macro-series.test.ts';
 import '../tests/tradingview-model.test.ts';
 import '../tests/us-stock-search.test.ts';
