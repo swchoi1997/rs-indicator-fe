@@ -2,7 +2,7 @@
 // SVG 를 계산된 스타일(CSS 변수 색·글꼴)까지 붙여 글로 옮기고 → 그림으로 읽고 → 캔버스에 제목 줄과 함께 그린다.
 // 3D 장면은 이 캔버스를 텍스처로 쓴다. 바뀔 때만 다시 그린다 (매 프레임 할 일 없음).
 
-/** 차트 SVG 좌표 크기: MacroCandleChart 의 viewBox(1000×560)와 같게. 이 비율로 그려야 글자가 찌그러지지 않는다 */
+/** 차트 SVG 좌표 크기: TempleChartScreens 가 MacroCandleChart 에 fixedSize 로 넘기는 크기(1000×560). 이 비율로 그려야 글자가 찌그러지지 않는다 */
 export const CHART_VIEW_W = 1000;
 export const CHART_VIEW_H = 560;
 /** 캔버스(텍스처) 크기 px. 3D 판 비율이 여기서 나오므로 바꾸지 않는다 (판이 높아지면 현판이 잘림, TODO 079) */
