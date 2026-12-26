@@ -1,20 +1,19 @@
 // 외국인 하루 순매수 최근 20일 막대 (TODO 125): 산 날 빨강, 판 날 파랑
-import React, { useState } from 'react';
+import React from 'react';
 import { formatFlow, koreanDate, type DatedValue } from './homeModel';
 import { toneClass } from './homeUi';
+import { useCrosshair } from './chartUtils';
 
-const HEIGHT = 110;
-
-export const NetBars: React.FC<{ items: DatedValue[]; note: string }> = ({ items, note }) => {
-  const [active, setActive] = useState<number | null>(null);
+export const NetBars: React.FC<{ items: DatedValue[]; note: string; height: number }> = ({ items, note, height }) => {
+  const { active, handlers } = useCrosshair<HTMLDivElement>((x, width) => Math.max(0, Math.min(items.length - 1, Math.floor((x / width) * items.length))));
   const values = items.map((i) => i.value);
   const max = Math.max(0, ...values);
-  const unit = HEIGHT / (max - Math.min(0, ...values) || 1);
+  const unit = height / (max - Math.min(0, ...values) || 1);
   const at = active === null ? undefined : items[active];
 
   return (
     <div>
-      <p className="text-[13px] text-muted num mb-3">
+      <p className="text-[13px] text-muted num mb-2 sm:mb-3">
         {at ? (
           <>
             {koreanDate(at.date)} <span className={`font-semibold ${toneClass(at.value)}`}>{formatFlow(at.value)}</span>
@@ -23,12 +22,7 @@ export const NetBars: React.FC<{ items: DatedValue[]; note: string }> = ({ items
           note
         )}
       </p>
-      <div role="img" aria-label="외국인 최근 20일 하루 순매수" className="flex gap-0.5 touch-pan-y" style={{ height: HEIGHT }} onPointerLeave={() => setActive(null)}
-        onPointerMove={(e) => {
-          const box = e.currentTarget.getBoundingClientRect();
-          setActive(Math.max(0, Math.min(items.length - 1, Math.floor(((e.clientX - box.left) / box.width) * items.length))));
-        }}
-      >
+      <div role="img" aria-label="외국인 최근 20일 하루 순매수" className="flex gap-0.5 touch-pan-y" style={{ height }} {...handlers}>
         {items.map((i, k) => (
           <span key={i.date} className={`relative flex-1 ${at && active !== k ? 'opacity-50' : ''}`}>
             <span

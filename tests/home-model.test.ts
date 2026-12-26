@@ -111,7 +111,7 @@ describe('누가 사고 팔았나 (TODO 125)', () => {
     expect(d.index).toEqual([100, 101]);
     expect(d.rows.map((r) => r.values)).toEqual([[1, 4], [2, 5], [-3, -9]]);
     expect(d.rows.map((r) => r.total)).toEqual([6, 7, -13]);
-    expect(d.pension).toBe(2);
+    expect(d.pension).toEqual({ values: [0, 0], total: 2 });
     expect(d.prevClose).toBe(99);
     expect(d.lastSync).toBe('2026-12-24 20:06:03');
   });
@@ -122,7 +122,15 @@ describe('누가 사고 팔았나 (TODO 125)', () => {
     expect(before.prevClose).toBeNull();
     expect(buildDayFlow({ market_type: 'KOSPI', dt: '20261224', items: [slot('09:05', 1, 1, 1, null)] })!.index).toEqual([null]);
   });
-  it('장중에는 지난 시간만큼만 그림', () => {
+  it('아직 오지 않은 시간의 칸(서버가 마지막 값으로 채움)은 그리지 않고 합계에도 안 씀', () => {
+    const filled = ['08:55', '09:00', '09:05', '09:10', '15:40', '20:00'].map((t) => slot(t, 5, -5, 0, 100, 1));
+    const flow = (lastSync: string) => buildDayFlow({ market_type: 'KOSPI', dt: '20261224', last_sync_at: lastSync, items: filled });
+    expect(flow('2026-12-24 09:06:02')!.times).toEqual(['09:00', '09:05']);
+    expect(flow('2026-12-24 08:56:01')!.times).toEqual([]);
+    expect(flow('2026-12-24 08:56:01')!.rows[0].total).toBe(5);
+    expect(flow('2026-12-24 08:01:00')).toBeNull();
+  });
+  it('시각 → 정규장 안 위치', () => {
     expect(sessionRatio('09:00')).toBe(0);
     expect(sessionRatio('12:20')).toBe(0.5);
     expect(sessionRatio('15:40')).toBe(1);

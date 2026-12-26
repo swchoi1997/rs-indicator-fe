@@ -1,12 +1,16 @@
 // 전체 요약 한국장 (TODO 125)
 import React from 'react';
 import { INVESTOR_CUM_ITEM_CODE, INVESTOR_CUM_SYMBOL } from '../../constants/menu';
+import { useIsMobile } from '../../hooks/useIsMobile';
+import type { PolicyRatesResponse } from '../../api/types';
 import { DayFlowChart } from './DayFlowChart';
 import { NetBars } from './NetBars';
+import { PHONE_MAX } from './chartUtils';
 import { TrendChart } from './TrendChart';
 import { formatCurrencyDetail, formatFlow, formatSummaryValue, policySpreads, type KrIndex } from './homeModel';
-import { Card, CardTitle, HeroValue, NoData, QuoteRows, SectionBody, Segmented, StockCard, TitleLink, ValueRow, type MarketViewProps } from './summaryUi';
-import type { SummaryData } from './useSummaryData';
+import { SectionError, Skeleton } from './homeUi';
+import { Card, CardTitle, HeroValue, NO_VALUE, NoData, QuoteRows, SectionBody, Segmented, StockCard, TitleLink, ValueRow, type MarketViewProps } from './summaryUi';
+import type { Section, SummaryData } from './useSummaryData';
 
 const INDEX_OPTIONS = [
   ['KOSPI', '코스피'],
@@ -15,47 +19,67 @@ const INDEX_OPTIONS = [
 
 const TREND_DAYS = 64;
 
+const KrRateRow: React.FC<{ section: Section<PolicyRatesResponse>; onOpen: () => void; onRetry: () => void }> = ({ section, onOpen, onRetry }) => {
+  if (section.status === 'loading') return <Skeleton className="block w-full h-14" />;
+  const kr = section.data?.latest_rates?.RATE_KR?.value;
+  const us = section.data?.latest_rates?.RATE_US?.value;
+  const { krUs } = policySpreads({ RATE_KR: kr, RATE_US: us });
+  return (
+    <>
+      <ul className="border-t border-hairline">
+        <ValueRow
+          name="한국 기준금리"
+          sub={us === undefined ? undefined : `미국 ${us.toFixed(2)}%`}
+          value={kr === undefined ? NO_VALUE.value : `${kr.toFixed(2)}%`}
+          note={kr === undefined ? NO_VALUE.note : krUs !== null && <span className="text-muted num">미국보다 {krUs > 0 ? '+' : ''}{krUs.toFixed(2)}%p</span>}
+          onClick={onOpen}
+        />
+      </ul>
+      {section.status === 'error' && <SectionError what="기준금리" onRetry={onRetry} />}
+    </>
+  );
+};
+
 export const KrSummary: React.FC<{ data: SummaryData; index: KrIndex; onIndexChange: (v: KrIndex) => void } & MarketViewProps> = ({ data, index, onIndexChange, onNavigate, onRetry }) => {
   const name = index === 'KOSPI' ? '코스피' : '코스닥';
   const series = data.indices.data?.[index];
-  const openRates = () => onNavigate('MACRO', 'POLICY_RATES', 'POLICY_RATES');
+  const isMobile = useIsMobile(PHONE_MAX);
+  const trend = series && (
+    <TrendChart points={series.points.slice(-TREND_DAYS)} height={isMobile ? 130 : 190} tone="neutral" area axis label={`${name} 최근 3개월`} format={(v) => formatSummaryValue(v, index)} />
+  );
 
   return (
-    <div className="grid gap-3.5 lg:grid-cols-12">
+    <div className="grid gap-2.5 sm:gap-3.5 lg:grid-cols-12">
       <Card className="lg:col-span-8">
-        <div className="flex flex-wrap items-start justify-between gap-3 mb-3.5">
+        <div className="flex flex-wrap items-start justify-between gap-3 mb-2 sm:mb-3.5">
           <SectionBody section={data.indices} what="지수" onRetry={onRetry} skeleton="h-16 max-w-48">
             {() => (series ? <HeroValue quote={series.quote} onNavigate={onNavigate} /> : <NoData />)}
           </SectionBody>
           <Segmented small label="지수" options={INDEX_OPTIONS} value={index} onChange={onIndexChange} />
         </div>
-        <SectionBody section={data.day} what="수급" onRetry={onRetry} skeleton="h-[440px]">
+        <SectionBody section={data.day} what="수급" onRetry={onRetry} skeleton="h-80 sm:h-[440px]" empty={<>{trend}<NoData /></>}>
           {(flow) => (
             <DayFlowChart
               key={index}
               flow={flow}
               title={name}
               onOpenFlow={() => onNavigate('INVESTOR', 'INVESTOR_DAILY_NET', index)}
-              indexFallback={
-                series && (
-                  <TrendChart points={series.points.slice(-TREND_DAYS)} height={190} tone="neutral" area axis label={`${name} 최근 3개월`} format={(v) => formatSummaryValue(v, index)} />
-                )
-              }
+              indexFallback={trend}
             />
           )}
         </SectionBody>
       </Card>
 
       <Card className="lg:col-span-4">
-        <SectionBody section={data.foreign} what="외국인 수급" onRetry={onRetry} skeleton="h-[440px]">
+        <SectionBody section={data.foreign} what="외국인 수급" onRetry={onRetry} skeleton="h-44 sm:h-[440px]">
           {({ recent, cumulative }) => (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-1 gap-7">
+            <div className="grid grid-cols-2 lg:grid-cols-1 gap-4 sm:gap-7">
               <div className="min-w-0">
                 <TitleLink onClick={() => onNavigate('INVESTOR', 'INVESTOR_NET', index)}>외국인, 최근 20일</TitleLink>
                 {recent ? (
                   <>
-                    <p className="text-[22px] font-bold tracking-tight text-ink num mt-0.5">{formatCurrencyDetail(recent.total)}</p>
-                    <NetBars key={index} items={recent.items} note={`${name} 하루 순매수`} />
+                    <p className="text-lg sm:text-[22px] font-bold tracking-tight text-ink num mt-0.5">{isMobile ? formatFlow(recent.total) : formatCurrencyDetail(recent.total)}</p>
+                    <NetBars key={index} items={recent.items} note={`${name} 하루 순매수`} height={isMobile ? 72 : 110} />
                   </>
                 ) : (
                   <NoData />
@@ -65,8 +89,8 @@ export const KrSummary: React.FC<{ data: SummaryData; index: KrIndex; onIndexCha
                 <TitleLink onClick={() => onNavigate('INVESTOR', INVESTOR_CUM_ITEM_CODE, INVESTOR_CUM_SYMBOL)}>외국인, 2년 누적</TitleLink>
                 {cumulative.length > 0 ? (
                   <>
-                    <p className="text-[22px] font-bold tracking-tight text-ink num mt-0.5 mb-2.5">{formatCurrencyDetail(cumulative[cumulative.length - 1].value)}</p>
-                    <TrendChart points={cumulative} height={240} tone="foreigner" withYear label={`${name} 외국인 2년 누적 순매수`} format={formatFlow} />
+                    <p className="text-lg sm:text-[22px] font-bold tracking-tight text-ink num mt-0.5 mb-2.5">{isMobile ? formatFlow(cumulative[cumulative.length - 1].value) : formatCurrencyDetail(cumulative[cumulative.length - 1].value)}</p>
+                    <TrendChart points={cumulative} height={isMobile ? 116 : 240} tone="foreigner" withYear label={`${name} 외국인 2년 누적 순매수`} format={formatFlow} />
                   </>
                 ) : (
                   <NoData />
@@ -77,29 +101,11 @@ export const KrSummary: React.FC<{ data: SummaryData; index: KrIndex; onIndexCha
         </SectionBody>
       </Card>
 
-      <div className="lg:col-span-12 grid gap-3.5 md:grid-cols-2 lg:grid-cols-3">
+      <div className="lg:col-span-12 grid gap-2.5 sm:gap-3.5 md:grid-cols-2 lg:grid-cols-3">
         <Card>
           <CardTitle note="30일 흐름">환율과 금리</CardTitle>
           <QuoteRows codes={['USDKRW', 'KR_BOND_3Y']} section={data.macro} kind="MACRO" what="환율과 금리" onNavigate={onNavigate} onRetry={onRetry} />
-          <SectionBody section={data.rates} what="기준금리" onRetry={onRetry} skeleton="h-14">
-            {({ latest_rates: rates }) => {
-              const kr = rates?.RATE_KR?.value;
-              const us = rates?.RATE_US?.value;
-              if (kr === undefined) return null;
-              const { krUs } = policySpreads({ RATE_KR: kr, RATE_US: us });
-              return (
-                <ul className="border-t border-hairline">
-                  <ValueRow
-                    name="한국 기준금리"
-                    sub={us === undefined ? undefined : `미국 ${us.toFixed(2)}%`}
-                    value={`${kr.toFixed(2)}%`}
-                    note={krUs !== null && <span className="text-muted num">미국보다 {krUs > 0 ? '+' : ''}{krUs.toFixed(2)}%p</span>}
-                    onClick={openRates}
-                  />
-                </ul>
-              );
-            }}
-          </SectionBody>
+          <KrRateRow section={data.rates} onOpen={() => onNavigate('MACRO', 'POLICY_RATES', 'POLICY_RATES')} onRetry={onRetry} />
         </Card>
         <StockCard section={data.krStocks} market="KR" onNavigate={onNavigate} onRetry={onRetry} />
         <Card>

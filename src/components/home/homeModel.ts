@@ -119,19 +119,22 @@ export interface DayFlow {
   index: (number | null)[];
   prevClose: number | null;
   rows: DayFlowRow[];
-  /** 기관에 포함된 연기금 합계 */
-  pension: number;
+  /** 기관에 포함된 연기금 */
+  pension: { values: number[]; total: number };
 }
 
 export function buildDayFlow(res: InvestorDailyNetResponse): DayFlow | null {
-  const last = res.items[res.items.length - 1];
+  // 서버는 08:00~20:00 칸을 모두 보내고 아직 오지 않은 칸은 마지막 값으로 채우므로, 실제 집계 시각까지만 씀
+  const lastSync = res.last_sync_at?.trim();
+  const items = lastSync ? res.items.filter((i) => i.sync_at <= lastSync) : res.items;
+  const last = items[items.length - 1];
   if (!last) return null;
-  const slots = res.items
+  const slots = items
     .map((item) => ({ item, time: item.sync_at.slice(11, 16) }))
     .filter(({ time }) => time >= SESSION_OPEN && time <= SESSION_CLOSE);
   return {
     date: res.dt,
-    lastSync: res.last_sync_at || last.sync_at,
+    lastSync: lastSync || last.sync_at,
     times: slots.map((s) => s.time),
     index: slots.map((s) => s.item.index_close ?? null),
     prevClose: res.index_prev_close ?? null,
@@ -141,7 +144,7 @@ export function buildDayFlow(res: InvestorDailyNetResponse): DayFlow | null {
       values: slots.map((s) => s.item[`${key}_net`] || 0),
       total: last[`${key}_net`] || 0,
     })),
-    pension: last.pension_fund_net || 0,
+    pension: { values: slots.map((s) => s.item.pension_fund_net || 0), total: last.pension_fund_net || 0 },
   };
 }
 

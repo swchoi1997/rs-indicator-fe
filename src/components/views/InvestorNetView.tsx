@@ -24,6 +24,8 @@ import { EmptyState } from '../common/EmptyState';
 import { MarketToggle, type MarketCode } from '../common/MarketToggle';
 
 interface InvestorNetViewProps {
+  /** 처음 고를 시장 (주소의 symbol, TODO 125) */
+  initialMarket: MarketCode;
   startDate: string;
   endDate: string;
   theme: ThemeMode;
@@ -57,6 +59,7 @@ const formatIndexClose = (val: number) =>
   val.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export const InvestorNetView: React.FC<InvestorNetViewProps> = ({
+  initialMarket,
   startDate,
   endDate,
   theme,
@@ -68,7 +71,7 @@ export const InvestorNetView: React.FC<InvestorNetViewProps> = ({
   const [indexCandles, setIndexCandles] = useState<MarketIndexCandle[]>([]);
   const [totals, setTotals] = useState<PeriodTotals | null>(null);
   const [partialFailure, setPartialFailure] = useState(false);
-  const [market, setMarket] = useState<MarketCode>('KOSPI');
+  const [market, setMarket] = useState<MarketCode>(initialMarket);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showDetail, setShowDetail] = useState(() => !isMobile);

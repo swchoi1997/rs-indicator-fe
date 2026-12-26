@@ -1,5 +1,8 @@
 // 전체 요약 차트 공용 (TODO 125): 실제 폭 재기, 선 경로
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
+
+/** Tailwind sm 과 같은 경계: 이보다 좁으면 차트를 낮게 그림 */
+export const PHONE_MAX = 640;
 
 /** 차트를 실제 픽셀 폭으로 그려 글자와 점이 늘어나지 않게 함 */
 export function useWidth<T extends HTMLElement>() {
@@ -29,6 +32,37 @@ export function nearestIndex(xs: number[], x: number): number {
     if (Math.abs(v - x) < Math.abs(xs[best] - x)) best = i;
   });
   return best;
+}
+
+const TOUCH_HOLD_MS = 2500;
+
+/** 가리킨 칸 번호. 터치는 손을 떼도 잠시 남겨 값을 읽을 수 있게 하고, 세로로 밀면(스크롤) 바로 지움 */
+export function useCrosshair<T extends HTMLElement>(toIndex: (x: number, width: number) => number | null) {
+  const [active, setActive] = useState<number | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const point = (e: PointerEvent<T>) => {
+    window.clearTimeout(timer.current);
+    const box = e.currentTarget.getBoundingClientRect();
+    setActive(toIndex(e.clientX - box.left, box.width));
+  };
+  const clear = () => {
+    window.clearTimeout(timer.current);
+    setActive(null);
+  };
+  return {
+    active,
+    handlers: {
+      onPointerDown: point,
+      onPointerMove: point,
+      onPointerCancel: clear,
+      onPointerLeave: (e: PointerEvent<T>) => {
+        if (e.pointerType === 'mouse') return clear();
+        window.clearTimeout(timer.current);
+        timer.current = window.setTimeout(() => setActive(null), TOUCH_HOLD_MS);
+      },
+    },
+  };
 }
 
 export const TONE = {

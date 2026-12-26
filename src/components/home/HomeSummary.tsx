@@ -30,8 +30,8 @@ export const HomeSummary: React.FC<{ onNavigate: Nav }> = ({ onNavigate }) => {
   const { data, refreshing, lastRefreshedAt, reload } = useSummaryData(market, krIndex);
 
   return (
-    <div className="w-full max-w-[1200px] mx-auto space-y-3.5 lg:pb-4 animate-fadeIn">
-      <header className="flex flex-wrap items-center gap-3">
+    <div className="w-full max-w-[1200px] mx-auto space-y-2.5 sm:space-y-3.5 pb-2.5 sm:pb-3.5 lg:pb-4 animate-fadeIn">
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-1.5 sm:gap-3">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-1">
             <button

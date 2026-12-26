@@ -24,6 +24,8 @@ import { SubjectToggleChips } from '../common/SubjectToggleChips';
 import { MarketToggle, type MarketCode } from '../common/MarketToggle';
 
 interface InvestorDailyNetViewProps {
+  /** 처음 고를 시장 (주소의 symbol, TODO 125) */
+  initialMarket: MarketCode;
   theme: ThemeMode;
   refreshKey?: number;
   // 조회 날짜 (YYYY-MM-DD) — 상단 제목 줄에서 선택
@@ -48,6 +50,7 @@ const toMeta = (res: InvestorDailyNetResponse): DailyNetMeta => ({
 });
 
 export const InvestorDailyNetView: React.FC<InvestorDailyNetViewProps> = ({
+  initialMarket,
   theme,
   refreshKey,
   intradayDate,
@@ -56,7 +59,7 @@ export const InvestorDailyNetView: React.FC<InvestorDailyNetViewProps> = ({
   const isMobile = useIsMobile();
   const [data, setData] = useState<InvestorDailyNetItem[]>([]);
   const [meta, setMeta] = useState<DailyNetMeta | null>(null);
-  const [market, setMarket] = useState<MarketCode>('KOSPI');
+  const [market, setMarket] = useState<MarketCode>(initialMarket);
   const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

@@ -2,11 +2,12 @@
 import React, { useState } from 'react';
 import type { MacroSeries } from '../../api/types';
 import { displayPoint, diffFromPrevious, formatCardChange, formatChange, formatPointDiff, formatSeriesValue, monthLabel, refLabel } from '../views/macroSeriesModel';
+import { useIsMobile } from '../../hooks/useIsMobile';
 import { TrendChart } from './TrendChart';
-import { toneOf } from './chartUtils';
+import { PHONE_MAX, toneOf } from './chartUtils';
 import { formatSummaryValue, rangePosition } from './homeModel';
-import { toneClass } from './homeUi';
-import { Card, CardTitle, Change, HeroValue, NoData, QuoteRows, SectionBody, Segmented, StockCard, TitleLink, ValueRow, type MarketViewProps } from './summaryUi';
+import { SectionError, Skeleton, toneClass } from './homeUi';
+import { Card, CardTitle, Change, HeroValue, NO_VALUE, NoData, QuoteRows, SectionBody, Segmented, StockCard, TitleLink, ValueRow, type MarketViewProps, type Nav } from './summaryUi';
 import type { Section, Series, SummaryData } from './useSummaryData';
 
 const INDEX_OPTIONS = [
@@ -18,16 +19,20 @@ type UsIndex = (typeof INDEX_OPTIONS)[number][0];
 
 const TREND_DAYS = 64;
 
-const Hero: React.FC<{ series: Series }> = ({ series }) => {
+const Hero: React.FC<{ series: Series; onNavigate: Nav }> = ({ series, onNavigate }) => {
+  const isMobile = useIsMobile(PHONE_MAX);
   const points = series.points.slice(-TREND_DAYS);
   const first = points[0].value;
   const pct = first !== 0 ? ((series.quote.value - first) / first) * 100 : 0;
   return (
     <>
-      <p className="text-[13px] text-muted mb-1.5">
-        최근 3개월 <span className={`font-semibold num ${toneClass(pct)}`}>{pct > 0 ? '+' : ''}{pct.toFixed(2)}%</span>
-      </p>
-      <TrendChart points={points} height={290} tone={toneOf(pct)} area axis label={`${series.quote.title} 최근 3개월`} format={(v) => formatSummaryValue(v, series.quote.code)} />
+      <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1 sm:block mb-1.5">
+        <HeroValue quote={series.quote} onNavigate={onNavigate} />
+        <p className="text-[13px] leading-6 text-muted sm:mt-3.5 sm:leading-normal">
+          최근 3개월 <span className={`font-semibold num ${toneClass(pct)}`}>{pct > 0 ? '+' : ''}{pct.toFixed(2)}%</span>
+        </p>
+      </div>
+      <TrendChart points={points} height={isMobile ? 160 : 290} tone={toneOf(pct)} area axis label={`${series.quote.title} 최근 3개월`} format={(v) => formatSummaryValue(v, series.quote.code)} />
     </>
   );
 };
@@ -37,11 +42,12 @@ const VixRange: React.FC<{ values: number[] }> = ({ values }) => {
   if (!range) return null;
   return (
     <>
-      <div className="relative h-1.5 mt-4 mb-2 mx-1.5 rounded-pill bg-surface-soft">
+      <p className="text-[13px] text-muted mt-0.5">최근 6개월 범위</p>
+      <div className="relative h-1.5 mt-3 mb-2 mx-1.5 rounded-pill bg-surface-soft">
         <span className="absolute top-1/2 w-3.5 h-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink border-2 border-surface" style={{ left: `${range.ratio * 100}%` }} />
       </div>
       <p className="flex justify-between text-[13px] text-muted num">
-        <span>6개월 최저 {range.min.toFixed(1)}</span>
+        <span>최저 {range.min.toFixed(1)}</span>
         <span>최고 {range.max.toFixed(1)}</span>
       </p>
     </>
@@ -135,23 +141,19 @@ const GroupCard: React.FC<{
 
 export const UsSummary: React.FC<{ data: SummaryData } & MarketViewProps> = ({ data, onNavigate, onRetry }) => {
   const [index, setIndex] = useState<UsIndex>('NASDAQ');
+  const isMobile = useIsMobile(PHONE_MAX);
   const usRate = data.rates.data?.latest_rates?.RATE_US;
 
   return (
-    <div className="grid gap-3.5 lg:grid-cols-12">
+    <div className="grid gap-2.5 sm:gap-3.5 lg:grid-cols-12">
       <Card className="lg:col-span-8">
-        <div className="flex justify-end sm:float-right mb-3 sm:mb-0">
-          <Segmented small label="지수" options={INDEX_OPTIONS} value={index} onChange={setIndex} />
+        <div className="sm:float-right mb-2 sm:mb-0">
+          <Segmented small fill label="지수" options={INDEX_OPTIONS} value={index} onChange={setIndex} />
         </div>
-        <SectionBody section={data.indices} what="지수" onRetry={onRetry} skeleton="h-[380px]">
+        <SectionBody section={data.indices} what="지수" onRetry={onRetry} skeleton="h-64 sm:h-[380px]">
           {(map) =>
             map[index] ? (
-              <>
-                <div className="mb-3.5">
-                  <HeroValue quote={map[index].quote} onNavigate={onNavigate} />
-                </div>
-                <Hero key={index} series={map[index]} />
-              </>
+              <Hero key={index} series={map[index]} onNavigate={onNavigate} />
             ) : (
               <NoData />
             )
@@ -160,7 +162,7 @@ export const UsSummary: React.FC<{ data: SummaryData } & MarketViewProps> = ({ d
       </Card>
 
       <Card className="lg:col-span-4">
-        <div className="grid sm:grid-cols-2 lg:grid-cols-1 gap-7">
+        <div className="grid grid-cols-2 lg:grid-cols-1 gap-4 sm:gap-7">
           <div className="min-w-0">
             <TitleLink onClick={() => onNavigate('MARKET', 'VIX', 'VIX')}>변동성 지수(VIX)</TitleLink>
             <SectionBody section={data.indices} what="변동성 지수" onRetry={onRetry} skeleton="h-20">
@@ -184,7 +186,7 @@ export const UsSummary: React.FC<{ data: SummaryData } & MarketViewProps> = ({ d
                   <>
                     <BigQuote series={bond} />
                     <div className="mt-2.5">
-                      <TrendChart points={bond.points.slice(-TREND_DAYS)} height={120} tone="neutral" label="미국채 10년 금리 최근 3개월" format={(v) => formatSummaryValue(v, 'US10Y')} />
+                      <TrendChart points={bond.points.slice(-TREND_DAYS)} height={isMobile ? 72 : 120} tone="neutral" label="미국채 10년 금리 최근 3개월" format={(v) => formatSummaryValue(v, 'US10Y')} />
                     </div>
                   </>
                 ) : (
@@ -192,21 +194,31 @@ export const UsSummary: React.FC<{ data: SummaryData } & MarketViewProps> = ({ d
                 )
               }
             </SectionBody>
-            {usRate && (
-              <ul className="mt-2 border-t border-hairline">
-                <ValueRow name="미국 기준금리" value={`${usRate.value.toFixed(2)}%`} note={<span className="text-muted">주요국 비교</span>} onClick={() => onNavigate('MACRO', 'POLICY_RATES', 'POLICY_RATES')} />
+          </div>
+          <div className="col-span-2 lg:col-span-1 -mt-3 sm:-mt-5">
+            {data.rates.status === 'loading' ? (
+              <Skeleton className="block w-full h-12" />
+            ) : (
+              <ul className="border-t border-hairline">
+                <ValueRow
+                  name="미국 기준금리"
+                  value={usRate ? `${usRate.value.toFixed(2)}%` : NO_VALUE.value}
+                  note={usRate ? <span className="text-muted">주요국 비교</span> : NO_VALUE.note}
+                  onClick={() => onNavigate('MACRO', 'POLICY_RATES', 'POLICY_RATES')}
+                />
               </ul>
             )}
+            {data.rates.status === 'error' && <SectionError what="기준금리" onRetry={onRetry} />}
           </div>
         </div>
       </Card>
 
-      <div className="lg:col-span-12 grid gap-3.5 md:grid-cols-2 lg:grid-cols-3">
+      <div className="lg:col-span-12 grid gap-2.5 sm:gap-3.5 md:grid-cols-2 lg:grid-cols-3">
         <GroupCard title="물가" section={data.inflation} rows={INFLATION_ROWS} Row={InflationRow} onOpen={() => onNavigate('MACRO', 'INFLATION', 'INFLATION')} onRetry={onRetry} />
         <GroupCard title="고용" section={data.employment} rows={JOB_ROWS} Row={JobRow} onOpen={() => onNavigate('MACRO', 'EMPLOYMENT', 'EMPLOYMENT')} onRetry={onRetry} />
         <StockCard section={data.usStocks} market="US" onNavigate={onNavigate} onRetry={onRetry} />
       </div>
-      <div className="lg:col-span-12 grid gap-3.5 md:grid-cols-2">
+      <div className="lg:col-span-12 grid gap-2.5 sm:gap-3.5 md:grid-cols-2">
         <Card>
           <CardTitle note="30일 흐름">원자재와 환율</CardTitle>
           <QuoteRows codes={['WTI', 'GOLD', 'USDJPY']} section={data.macro} kind="MACRO" what="원자재와 환율" onNavigate={onNavigate} onRetry={onRetry} />
@@ -225,7 +237,7 @@ export const UsSummary: React.FC<{ data: SummaryData } & MarketViewProps> = ({ d
 
 const BigQuote: React.FC<{ series: Series }> = ({ series: { quote } }) => (
   <p className="mt-0.5">
-    <span className="text-[22px] font-bold tracking-tight text-ink num">{formatSummaryValue(quote.value, quote.code)}</span>{' '}
+    <span className="text-lg sm:text-[22px] font-bold tracking-tight text-ink num">{formatSummaryValue(quote.value, quote.code)}</span>{' '}
     <Change quote={quote} className="text-sm font-semibold" />
   </p>
 );

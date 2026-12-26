@@ -1,27 +1,28 @@
 // 한국장 하루 (TODO 125): 장중 지수와 주체별 순매수 세 줄이 같은 시간축을 씀.
 // 산 쪽 빨강, 판 쪽 파랑, 세 줄은 눈금이 같아 크기를 비교할 수 있음
-import React, { useId, useState } from 'react';
+import React, { useId } from 'react';
 import { flowSentence, formatFlow, sessionRatio, sharedFlowScale, type DayFlow, type DayFlowRow } from './homeModel';
 import { FOCUS, toneClass } from './homeUi';
-import { TONE, linePath, nearestIndex, toneOf, useWidth } from './chartUtils';
+import { useIsMobile } from '../../hooks/useIsMobile';
+import { PHONE_MAX, TONE, linePath, nearestIndex, toneOf, useCrosshair, useWidth } from './chartUtils';
 import { Tip } from './TrendChart';
 
 const LABEL_W = 108;
 const DOT = 6;
-const INDEX_H = 190;
-const ROWS_H = 118;
 const ROW_PAD = 6;
-const MIN_ROW_H = 34;
+// 휴대폰에서는 한 화면에 더 들어오게 낮춤
+const SIZE = { index: 190, rows: 118, minRow: 34 };
+const SIZE_MOBILE = { index: 120, rows: 78, minRow: 26 };
 
 const formatIndex = (v: number) => v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-const IndexLine: React.FC<{ flow: DayFlow; xs: number[]; plot: number; width: number; active: number | null; title: string }> = ({ flow, xs, plot, width, active, title }) => {
+const IndexLine: React.FC<{ flow: DayFlow; xs: number[]; plot: number; width: number; active: number | null; title: string; height: number }> = ({ flow, xs, plot, width, active, title, height }) => {
   const gradientId = `day${useId().replace(/\W/g, '')}`;
   const values = flow.index.filter((v): v is number => v !== null);
   const scale = flow.prevClose === null ? values : [...values, flow.prevClose];
   const min = Math.min(...scale);
   const range = Math.max(...scale) - min || 1;
-  const bottom = INDEX_H - 6;
+  const bottom = height - 6;
   const y = (v: number) => bottom - ((v - min) / range) * (bottom - 6);
   const points = flow.index.map((v, i): [number, number] | null => (v === null ? null : [xs[i], y(v)]));
   const drawn = points.filter((p): p is [number, number] => p !== null);
@@ -32,11 +33,11 @@ const IndexLine: React.FC<{ flow: DayFlow; xs: number[]; plot: number; width: nu
   const activeValue = active === null ? null : flow.index[active];
   // 전날 종가 글씨가 그림 밖으로 나가지 않게
   const baseY = flow.prevClose === null ? 0 : y(flow.prevClose);
-  const noteY = Math.min(Math.max(baseY, 24), INDEX_H - 4);
+  const noteY = Math.min(Math.max(baseY, 24), height - 4);
 
   return (
-    <div className="relative" style={{ height: INDEX_H }}>
-      <svg width={width} height={INDEX_H} role="img" aria-label={`${title} 장중 흐름`} className={`block overflow-visible ${TONE[tone]}`}>
+    <div className="relative" style={{ height: height }}>
+      <svg width={width} height={height} role="img" aria-label={`${title} 장중 흐름`} className={`block overflow-visible ${TONE[tone]}`}>
         <defs>
           <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
             <stop offset="0" stopColor="currentColor" stopOpacity="0.2" />
@@ -55,7 +56,7 @@ const IndexLine: React.FC<{ flow: DayFlow; xs: number[]; plot: number; width: nu
             </text>
           </>
         )}
-        {active !== null && <line x1={xs[active]} x2={xs[active]} y1={0} y2={INDEX_H} className="stroke-subtle" />}
+        {active !== null && <line x1={xs[active]} x2={xs[active]} y1={0} y2={height} className="stroke-subtle" />}
         <path d={path} fill="none" stroke="currentColor" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
         <circle cx={dot[0]} cy={dot[1]} r={4} fill="currentColor" className="stroke-surface" strokeWidth={2} />
       </svg>
@@ -81,12 +82,12 @@ const FlowAmount: React.FC<{ label: string; value: number; pension?: number }> =
   </div>
 );
 
-const FlowRow: React.FC<{ row: DayFlowRow; xs: number[]; plot: number; unit: number; active: number | null; pension?: number }> = ({ row, xs, plot, unit, active, pension }) => {
+const FlowRow: React.FC<{ row: DayFlowRow; xs: number[]; plot: number; unit: number; minHeight: number; active: number | null; pension?: DayFlow['pension'] }> = ({ row, xs, plot, unit, minHeight, active, pension }) => {
   const clipId = `flow${useId().replace(/\W/g, '')}`;
   const { values } = row;
   const shown = active === null ? row.total : values[active];
   const { min, max } = sharedFlowScale([values]);
-  const height = Math.max(MIN_ROW_H, (max - min) * unit + ROW_PAD * 2);
+  const height = Math.max(minHeight, (max - min) * unit + ROW_PAD * 2);
   const zero = (height - (max - min) * unit) / 2 + max * unit;
   const y = (v: number) => zero - v * unit;
   const path = linePath(values.map((v, i) => [xs[i], y(v)]));
@@ -98,7 +99,7 @@ const FlowRow: React.FC<{ row: DayFlowRow; xs: number[]; plot: number; unit: num
   ];
 
   return (
-    <div className="flex items-center gap-2.5 py-1.5">
+    <div className="flex items-center gap-2.5 py-1 sm:py-1.5">
       <div className="shrink-0" style={{ width: plot + DOT, height }}>
         <svg width={plot + DOT} height={height} role="img" aria-label={`${row.label} 순매수 흐름`} className="block overflow-visible">
           {halves.map((h) => (
@@ -119,7 +120,7 @@ const FlowRow: React.FC<{ row: DayFlowRow; xs: number[]; plot: number; unit: num
           </g>
         </svg>
       </div>
-      <FlowAmount label={row.label} value={shown} pension={pension} />
+      <FlowAmount label={row.label} value={shown} pension={pension && (active === null ? pension.total : pension.values[active])} />
     </div>
   );
 };
@@ -132,12 +133,13 @@ export const DayFlowChart: React.FC<{
   indexFallback: React.ReactNode;
 }> = ({ flow, title, onOpenFlow, indexFallback }) => {
   const { ref, width } = useWidth<HTMLDivElement>();
-  const [activeState, setActive] = useState<number | null>(null);
+  const size = useIsMobile(PHONE_MAX) ? SIZE_MOBILE : SIZE;
   const plot = Math.max(0, width - LABEL_W);
   const xs = flow.times.map((t) => sessionRatio(t) * plot);
+  const { active: activeState, handlers } = useCrosshair<HTMLDivElement>((x) => (xs.length > 0 ? nearestIndex(xs, x) : null));
   const active = activeState !== null && activeState < xs.length ? activeState : null;
   const { min, max } = sharedFlowScale(flow.rows.map((r) => r.values));
-  const unit = max > min ? ROWS_H / (max - min) : 0;
+  const unit = max > min ? size.rows / (max - min) : 0;
   const pensionOf = (row: DayFlowRow) => (row.key === 'institution' ? flow.pension : undefined);
   const hasIndex = flow.index.some((v) => v !== null);
 
@@ -147,13 +149,10 @@ export const DayFlowChart: React.FC<{
       <div
         ref={ref}
         className="touch-pan-y"
-        onPointerMove={(e) => {
-          if (xs.length > 0) setActive(nearestIndex(xs, e.clientX - e.currentTarget.getBoundingClientRect().left));
-        }}
-        onPointerLeave={() => setActive(null)}
+        {...handlers}
       >
-        {width > 0 && hasIndex && <IndexLine flow={flow} xs={xs} plot={plot} width={width} active={active} title={title} />}
-        <div className="flex flex-wrap items-center justify-between gap-x-3 mt-4 mb-1">
+        {width > 0 && hasIndex && <IndexLine flow={flow} xs={xs} plot={plot} width={width} active={active} title={title} height={size.index} />}
+        <div className="flex flex-wrap items-center justify-between gap-x-3 mt-1.5 sm:mt-4 sm:mb-1">
           <h3>
             <button type="button" onClick={onOpenFlow} className={`min-h-11 sm:min-h-8 text-[15px] font-semibold text-ink hover:underline underline-offset-4 cursor-pointer ${FOCUS}`}>
               누가 사고 팔았나
@@ -165,7 +164,7 @@ export const DayFlowChart: React.FC<{
           width > 0 && (
             <>
               {flow.rows.map((row) => (
-                <FlowRow key={row.key} row={row} xs={xs} plot={plot} unit={unit} active={active} pension={pensionOf(row)} />
+                <FlowRow key={row.key} row={row} xs={xs} plot={plot} unit={unit} minHeight={size.minRow} active={active} pension={pensionOf(row)} />
               ))}
               <div className="flex justify-between text-xs text-muted num" style={{ width: plot }}>
                 <span>09:00</span>
@@ -178,7 +177,7 @@ export const DayFlowChart: React.FC<{
           <>
             <div className="grid grid-cols-3 gap-3 py-2">
               {flow.rows.map((row) => (
-                <FlowAmount key={row.key} label={row.label} value={row.total} pension={pensionOf(row)} />
+                <FlowAmount key={row.key} label={row.label} value={row.total} pension={pensionOf(row)?.total} />
               ))}
             </div>
             <p className="text-xs text-muted">장이 열리면(09:00) 흐름을 그립니다.</p>

@@ -125,12 +125,14 @@ export default function App() {
             refreshKey={refreshKey}
             intradayDate={intradayDate}
             onIntradayDateChange={setIntradayDate}
+            initialMarket={targetSymbol === 'KOSDAQ' ? 'KOSDAQ' : 'KOSPI'}
           />
         );
       }
       if (activeItemCode === 'INVESTOR_NET') {
         return (
           <InvestorNetView
+            initialMarket={targetSymbol === 'KOSDAQ' ? 'KOSDAQ' : 'KOSPI'}
             startDate={startDate}
             endDate={endDate}
             periodType={periodType}

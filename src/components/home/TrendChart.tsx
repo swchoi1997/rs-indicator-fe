@@ -1,7 +1,7 @@
 // 날짜별 선 하나 (TODO 125): 마우스를 올리거나 손을 대면 그날 값을 보여 줌
-import React, { useId, useState } from 'react';
+import React, { useId } from 'react';
 import { koreanDate, type DatedValue } from './homeModel';
-import { TONE, linePath, nearestIndex, useWidth, type Tone } from './chartUtils';
+import { TONE, linePath, nearestIndex, useCrosshair, useWidth, type Tone } from './chartUtils';
 
 const TOP = 6;
 const RIGHT = 6;
@@ -19,7 +19,6 @@ export const TrendChart: React.FC<{
 }> = ({ points, height, tone, label, format, area = false, axis = false, withYear = false }) => {
   const { ref, width } = useWidth<HTMLDivElement>();
   const gradientId = `trend${useId().replace(/\W/g, '')}`;
-  const [active, setActive] = useState<number | null>(null);
   const dateText = (d: string) => (withYear ? `${d.slice(0, 4)}년 ${koreanDate(d)}` : koreanDate(d));
 
   const bottom = height - (axis ? 22 : 6);
@@ -27,6 +26,7 @@ export const TrendChart: React.FC<{
   const min = Math.min(...values);
   const range = Math.max(...values) - min || 1;
   const xs = points.map((_, i) => (points.length > 1 ? (i / (points.length - 1)) * (width - RIGHT) : 0));
+  const { active, handlers } = useCrosshair<HTMLDivElement>((x) => (points.length > 0 ? nearestIndex(xs, x) : null));
   const y = (v: number) => bottom - ((v - min) / range) * (bottom - TOP);
   const path = linePath(points.map((p, i) => [xs[i], y(p.value)]));
   const last = points.length - 1;
@@ -38,8 +38,7 @@ export const TrendChart: React.FC<{
       ref={ref}
       style={{ height }}
       className="relative w-full touch-pan-y"
-      onPointerMove={(e) => setActive(nearestIndex(xs, e.clientX - e.currentTarget.getBoundingClientRect().left))}
-      onPointerLeave={() => setActive(null)}
+      {...handlers}
     >
       {width > 0 && points.length > 1 && (
         <svg width={width} height={height} role="img" aria-label={label} className={`block overflow-visible ${TONE[tone]}`}>

@@ -2,7 +2,7 @@
 import React from 'react';
 import { ChevronRight } from 'lucide-react';
 import { Sparkline } from '../Sparkline';
-import { formatQuoteChange, formatSummaryValue, indexNav, type Quote } from './homeModel';
+import { formatQuoteChange, formatSummaryValue, indexNav, MACRO_SYMBOLS, SUMMARY_INDEX_CODES, type Quote } from './homeModel';
 import { CARD, FOCUS, SectionError, Skeleton, toneClass } from './homeUi';
 import type { Section, SeriesMap, StockList, StockRow } from './useSummaryData';
 
@@ -14,7 +14,7 @@ export interface MarketViewProps {
 }
 
 export const Card: React.FC<{ className?: string; children: React.ReactNode }> = ({ className = '', children }) => (
-  <section className={`min-w-0 p-4 sm:p-5 ${CARD} ${className}`}>{children}</section>
+  <section className={`min-w-0 px-4 py-3 sm:p-5 ${CARD} ${className}`}>{children}</section>
 );
 
 export const CardTitle: React.FC<{ children: React.ReactNode; note?: string }> = ({ children, note }) => (
@@ -26,19 +26,19 @@ export const CardTitle: React.FC<{ children: React.ReactNode; note?: string }> =
 
 /** 제목을 누르면 해당 화면으로 */
 export const TitleLink: React.FC<{ onClick: () => void; children: React.ReactNode }> = ({ onClick, children }) => (
-  <button type="button" onClick={onClick} className={`group min-h-11 sm:min-h-0 inline-flex items-center gap-0.5 text-[15px] font-semibold text-ink cursor-pointer ${FOCUS}`}>
+  <button type="button" onClick={onClick} className={`group min-h-11 -mt-2 -mb-2 sm:my-0 sm:min-h-0 inline-flex items-center gap-0.5 text-[15px] font-semibold text-ink cursor-pointer ${FOCUS}`}>
     {children}
     <ChevronRight aria-hidden className="w-4 h-4 text-muted group-hover:text-ink" />
   </button>
 );
 
 /** 불러오는 중 / 오류 / 빈 값 / 내용. 오류여도 전에 받은 값이 있으면 함께 보여 줌 */
-export function SectionBody<T>({ section, what, onRetry, skeleton, children }: { section: Section<T>; what: string; onRetry: () => void; skeleton: string; children: (data: T) => React.ReactNode }) {
+export function SectionBody<T>({ section, what, onRetry, skeleton, empty = <NoData />, children }: { section: Section<T>; what: string; onRetry: () => void; skeleton: string; empty?: React.ReactNode; children: (data: T) => React.ReactNode }) {
   return (
     <>
       {section.status === 'loading' && <Skeleton className={`block w-full ${skeleton}`} />}
       {section.data !== null && children(section.data)}
-      {section.status === 'ok' && section.data === null && <NoData />}
+      {section.status === 'ok' && section.data === null && empty}
       {section.status === 'error' && <SectionError what={what} onRetry={onRetry} />}
     </>
   );
@@ -56,7 +56,7 @@ const NEUTRAL_LINE = 'var(--text-subtle)';
 /** 이름 · (30일 선) · 값과 변화 한 줄 */
 export const ValueRow: React.FC<{ name: React.ReactNode; sub?: string; sparkline?: number[]; value: string; note: React.ReactNode; onClick: () => void }> = ({ name, sub, sparkline, value, note, onClick }) => (
   <li className="border-t border-hairline first:border-t-0">
-    <button type="button" onClick={onClick} className={`w-full min-h-14 py-2 flex items-center gap-3 text-left rounded-sm hover:bg-surface-soft cursor-pointer ${FOCUS}`}>
+    <button type="button" onClick={onClick} className={`w-full min-h-12 sm:min-h-14 py-1.5 sm:py-2 flex items-center gap-3 text-left rounded-sm hover:bg-surface-soft cursor-pointer ${FOCUS}`}>
       <span className="flex-1 min-w-0 text-[15px] text-ink">
         {name}
         {sub && <span className="block text-xs text-muted">{sub}</span>}
@@ -70,33 +70,37 @@ export const ValueRow: React.FC<{ name: React.ReactNode; sub?: string; sparkline
   </li>
 );
 
-/** 지수·거시 여러 줄 (30일 흐름) */
-export const QuoteRows: React.FC<{ codes: string[]; section: Section<SeriesMap>; kind: 'MARKET' | 'MACRO'; what: string; onNavigate: Nav; onRetry: () => void }> = ({ codes, section, kind, what, onNavigate, onRetry }) => (
-  <SectionBody section={section} what={what} onRetry={onRetry} skeleton="h-28">
-    {(map) => {
-      const found = codes.filter((c) => map[c]);
-      if (found.length === 0) return <NoData />;
-      return (
-        <ul>
-          {found.map((code) => {
-            const { quote } = map[code];
-            const nav = kind === 'MARKET' ? indexNav(code) : { item: code, symbol: code };
-            return (
-              <ValueRow
-                key={code}
-                name={quote.title}
-                sparkline={quote.sparkline}
-                value={formatSummaryValue(quote.value, code)}
-                note={<Change quote={quote} />}
-                onClick={() => onNavigate(kind, nav.item, nav.symbol)}
-              />
-            );
-          })}
-        </ul>
-      );
-    }}
-  </SectionBody>
-);
+const titleOf = (code: string): string =>
+  SUMMARY_INDEX_CODES.find((i) => i.code === code)?.name ?? MACRO_SYMBOLS.find((m) => m.symbol === code)?.name ?? code;
+
+/** 값이 없는 줄: 이름과 이동은 그대로 둠 */
+export const NO_VALUE = { value: '-', note: <span className="text-muted">데이터가 없습니다.</span> };
+
+/** 지수·거시 여러 줄 (30일 흐름). 일부만 못 받아도 그 줄은 남아 눌러서 이동할 수 있음 */
+export const QuoteRows: React.FC<{ codes: string[]; section: Section<SeriesMap>; kind: 'MARKET' | 'MACRO'; what: string; onNavigate: Nav; onRetry: () => void }> = ({ codes, section, kind, what, onNavigate, onRetry }) => {
+  if (section.status === 'loading') return <Skeleton className="block w-full h-28" />;
+  return (
+    <>
+      <ul>
+        {codes.map((code) => {
+          const quote = section.data?.[code]?.quote;
+          const nav = kind === 'MARKET' ? indexNav(code) : { item: code, symbol: code };
+          return (
+            <ValueRow
+              key={code}
+              name={quote?.title ?? titleOf(code)}
+              sparkline={quote?.sparkline}
+              value={quote ? formatSummaryValue(quote.value, code) : NO_VALUE.value}
+              note={quote ? <Change quote={quote} /> : NO_VALUE.note}
+              onClick={() => onNavigate(kind, nav.item, nav.symbol)}
+            />
+          );
+        })}
+      </ul>
+      {section.status === 'error' && <SectionError what={what} onRetry={onRetry} />}
+    </>
+  );
+};
 
 const stockNote = (row: StockRow): React.ReactNode => {
   if (row.price === null) return <span className="text-muted">시세 준비 중</span>;
@@ -131,16 +135,16 @@ export const StockCard: React.FC<{ section: Section<StockList>; market: 'KR' | '
 };
 
 /** 둘 중 하나 고르기 (시장, 지수) */
-export function Segmented<T extends string>({ label, options, value, onChange, small = false }: { label: string; options: readonly (readonly [T, string])[]; value: T; onChange: (v: T) => void; small?: boolean }) {
+export function Segmented<T extends string>({ label, options, value, onChange, small = false, fill = !small }: { label: string; options: readonly (readonly [T, string])[]; value: T; onChange: (v: T) => void; small?: boolean; /** 모바일에서 가로를 꽉 채움 */ fill?: boolean }) {
   return (
-    <div role="group" aria-label={label} className={`inline-flex p-[3px] rounded-[12px] bg-surface-soft ${small ? '' : 'w-full sm:w-auto'}`}>
+    <div role="group" aria-label={label} className={`inline-flex p-[3px] rounded-[12px] bg-surface-soft ${fill ? 'w-full sm:w-auto' : ''}`}>
       {options.map(([key, text]) => (
         <button
           key={key}
           type="button"
           aria-pressed={value === key}
           onClick={() => onChange(key)}
-          className={`h-11 rounded-[9px] cursor-pointer whitespace-nowrap ${small ? 'sm:h-9 px-3 text-[13px]' : 'flex-1 sm:flex-none px-4 text-[15px]'} ${FOCUS} ${
+          className={`h-11 rounded-[9px] cursor-pointer whitespace-nowrap ${fill ? 'flex-1 sm:flex-none' : ''} ${small ? 'sm:h-9 px-3 text-[13px]' : 'px-4 text-[15px]'} ${FOCUS} ${
             value === key ? 'bg-surface dark:bg-canvas text-ink font-semibold' : 'text-muted hover:text-ink'
           }`}
         >
