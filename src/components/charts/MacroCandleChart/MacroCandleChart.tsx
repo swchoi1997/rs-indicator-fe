@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useLayoutEffect, useRef, useMemo } from 'react';
+import React, { useState, useCallback, useEffect, useLayoutEffect, useRef, useMemo } from 'react';
 import dayjs from 'dayjs';
 import {
   TrendingUp,
@@ -46,6 +46,8 @@ interface MacroCandleChartProps {
   // 값 표시 형식 (가격축·현재가·최고/최저·십자선·범례). 없으면 심볼별 기본 규칙(formatVal)
   // 예: 관리자가 추가한 거시 지표는 자기 단위로 표시 (formatVal은 짧은 심볼을 미국 주식으로 보고 $를 붙임)
   formatValue?: (v: number) => string;
+  // 고정 크기 (기도원 화면용): 주면 화면 폭을 재지 않고 이 크기 그대로 그림
+  fixedSize?: { width: number; height: number };
 }
 
 export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
@@ -59,6 +61,7 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
   theme = 'dark',
   toolbarStart,
   formatValue,
+  fixedSize,
 }) => {
   const fmtVal = (v: number | null | undefined): string =>
     formatValue && v != null && Number.isFinite(v) ? formatValue(v) : formatVal(v, symbol);
@@ -98,6 +101,14 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
   const [hoverY, setHoverY] = useState<number | null>(null);
   const [isPinned, setIsPinned] = useState(false);
   const [showWheelHint, setShowWheelHint] = useState(false);
+  // 그릴 크기(px): 늘이거나 줄이지 않아야 글자와 캔들이 찌그러지지 않음
+  const [measured, setMeasured] = useState({ width: 0, height: 0 });
+  const plotRef = useCallback((el: HTMLDivElement | null) => {
+    if (!el) return;
+    const observer = new ResizeObserver(() => setMeasured({ width: el.clientWidth, height: el.clientHeight }));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   const svgRef = useRef<SVGSVGElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const wheelHintTimerRef = useRef<number | undefined>(undefined);
@@ -385,13 +396,13 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
   const CHART_FONT =
     '"JetBrains Mono", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace';
 
-  const chartHeight = 560;
+  const { width: chartWidth, height: chartHeight } = fixedSize ?? measured;
   const paddingTop = isMobile ? 26 : 22;
   const paddingBottom = isMobile ? 40 : 34;
   const paddingLeft = isMobile ? 18 : 20;
   const paddingRight = isMobile ? 106 : 76;
   const usableHeight = chartHeight - paddingTop - paddingBottom;
-  const usableWidth = 1000 - paddingLeft - paddingRight;
+  const usableWidth = chartWidth - paddingLeft - paddingRight;
 
   // Y-range calculation
   let allMin = Math.min(...data.map((d) => d.low));
@@ -485,7 +496,7 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
   const getSmartAnchor = (idx: number) => {
     const x = getX(idx);
     if (x < paddingLeft + 140) return 'start';
-    if (x > 1000 - paddingRight - 140) return 'end';
+    if (x > chartWidth - paddingRight - 140) return 'end';
     return 'middle';
   };
 
@@ -551,15 +562,15 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
   };
 
   const getRatioFromClientX = (rect: DOMRect, clientX: number) => {
-    const viewBoxX = ((clientX - rect.left) / rect.width) * 1000;
+    const viewBoxX = ((clientX - rect.left) / rect.width) * chartWidth;
     return Math.max(0, Math.min(1, (viewBoxX - paddingLeft) / usableWidth));
   };
 
   // 화면 좌표 → 봉 인덱스(보이는 구간 기준) / viewBox y
   const getPointer = (rect: DOMRect, clientX: number, clientY: number) => {
-    const viewBoxX = ((clientX - rect.left) / rect.width) * 1000;
+    const viewBoxX = ((clientX - rect.left) / rect.width) * chartWidth;
     const viewBoxY = ((clientY - rect.top) / rect.height) * chartHeight;
-    if (viewBoxX < paddingLeft || viewBoxX > 1000 - paddingRight) return null;
+    if (viewBoxX < paddingLeft || viewBoxX > chartWidth - paddingRight) return null;
     const index = Math.floor((viewBoxX - paddingLeft) / (usableWidth / totalSlots));
     if (index < 0 || index >= data.length) return null;
     const y = Math.max(paddingTop, Math.min(chartHeight - paddingBottom, viewBoxY));
@@ -1042,6 +1053,7 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
         className="relative w-full h-[306px] sm:h-[560px] lg:h-[600px] xl:h-[640px] flex flex-col select-none font-sans bg-surface rounded-panel p-2 border border-hairline overflow-hidden shadow-none"
       >
         <div
+          ref={fixedSize ? undefined : plotRef}
           className="relative flex-1 min-h-0"
           onMouseEnter={() => {
             isPointerInsideRef.current = true;
@@ -1073,8 +1085,7 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
           ref={svgRef}
           className="w-full h-full select-none"
           style={{ cursor: isMouseDown ? 'grabbing' : 'crosshair', touchAction: 'pan-y' }}
-          viewBox={`0 0 1000 ${chartHeight}`}
-          preserveAspectRatio="none"
+          viewBox={`0 0 ${chartWidth} ${chartHeight}`}
           onMouseDown={handleMouseDown}
           onMouseMove={handleMouseMove}
           onMouseUp={handleMouseUp}
@@ -1093,12 +1104,14 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
           onTouchEnd={handleTouchEnd}
           onTouchCancel={handleTouchEnd}
         >
+          {chartWidth > 0 && (
+          <>
           {yTicks.map((tick, i) => (
             <g key={i}>
               <line
                 x1={paddingLeft}
                 y1={tick.y}
-                x2={1000 - paddingRight}
+                x2={chartWidth - paddingRight}
                 y2={tick.y}
                 stroke={theme === 'light' ? '#f0f0f0' : '#2a2a2a'}
                 strokeDasharray="2 2"
@@ -1106,7 +1119,7 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
                 shapeRendering="crispEdges"
               />
               <text
-                x={1000 - paddingRight + 6}
+                x={chartWidth - paddingRight + 6}
                 y={tick.y + (isMobile ? 5 : 3.5)}
                 fill={theme === 'light' ? '#767676' : '#a3a3a3'}
                 fontSize={isMobile ? '14' : '11'}
@@ -1173,7 +1186,7 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
             const isFirst = k === 0;
             const isLast = k === labelIndices.length - 1;
             const anchor = isFirst ? 'start' : isLast ? 'end' : 'middle';
-            const posX = isFirst ? paddingLeft : isLast ? 1000 - paddingRight : x;
+            const posX = isFirst ? paddingLeft : isLast ? chartWidth - paddingRight : x;
 
             return (
               <text
@@ -1244,13 +1257,13 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
             const badgeWidth = isMobile
               ? Math.min(Math.max(strVal.length * 9.2 + 14, 70), paddingRight - 2)
               : Math.min(Math.max(strVal.length * 6.8 + 10, 52), 84);
-            const badgeX = 1000 - paddingRight + 1;
+            const badgeX = chartWidth - paddingRight + 1;
             return (
               <g pointerEvents="none">
                 <line
                   x1={paddingLeft}
                   y1={yCurrent}
-                  x2={1000 - paddingRight}
+                  x2={chartWidth - paddingRight}
                   y2={yCurrent}
                   stroke={badgeColor}
                   strokeDasharray="2 2"
@@ -1380,7 +1393,7 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
             );
             const dateStr = formatDateShort(data[hoverIndex].date);
             const dateW = isMobile ? dateStr.length * 8.8 + 14 : dateStr.length * 7 + 12;
-            const dateX = Math.max(paddingLeft, Math.min(1000 - paddingRight - dateW, centerX - dateW / 2));
+            const dateX = Math.max(paddingLeft, Math.min(chartWidth - paddingRight - dateW, centerX - dateW / 2));
             const dateY = chartHeight - paddingBottom + 2;
 
             return (
@@ -1399,7 +1412,7 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
                   <line
                     x1={paddingLeft}
                     y1={hoverY}
-                    x2={1000 - paddingRight}
+                    x2={chartWidth - paddingRight}
                     y2={hoverY}
                     stroke={lineColor}
                     strokeDasharray="4 3"
@@ -1411,7 +1424,7 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
                 {hoverY != null && (
                   <g>
                     <rect
-                      x={1000 - paddingRight + 1}
+                      x={chartWidth - paddingRight + 1}
                       y={hoverY - badgeH / 2}
                       width={priceW}
                       height={badgeH}
@@ -1419,7 +1432,7 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
                       fill={badgeFill}
                     />
                     <text
-                      x={1000 - paddingRight + 1 + priceW / 2}
+                      x={chartWidth - paddingRight + 1 + priceW / 2}
                       y={hoverY + fontSize * 0.35}
                       fill={badgeText}
                       fontSize={fontSize}
@@ -1448,6 +1461,8 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
               </g>
             );
           })()}
+          </>
+          )}
         </svg>
 
         {/* 휠 안내: 그냥 휠은 페이지 스크롤 */}

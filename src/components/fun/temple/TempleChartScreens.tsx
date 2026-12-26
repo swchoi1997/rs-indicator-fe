@@ -17,6 +17,7 @@ import { marketIndexLabel, sliceToLastSync } from '../../views/InvestorDailyNetC
 import { marketIndexFormat, toIndexCandleRows } from '../../views/marketIndexModel';
 import { isDomesticLiveHours, isLivePollingWindow, isUsLiveHours, LIVE_POLL_INTERVAL_MS } from '../../../utils/intradayPolling';
 import {
+  CHART_VIEW_H,
   CHART_VIEW_W,
   indexBoardCell,
   indexChangeText,
@@ -50,6 +51,7 @@ interface Props {
 
 const SNAP_DEBOUNCE_MS = 400;
 const noop = () => {};
+const CHART_SIZE = { width: CHART_VIEW_W, height: CHART_VIEW_H };
 /** 미국 지수 다시 받기 주기 (배치는 10분마다 수집) */
 const US_INDEX_LIVE_MS = 5 * 60_000;
 // 방마다 두 화면의 지수 (TODO 096, 101 B)
@@ -352,6 +354,7 @@ const TempleChartScreens: React.FC<Props> = ({ theme: appTheme, variant, onScree
           isFetching={isFetching}
           theme={theme}
           formatValue={formatValue}
+          fixedSize={CHART_SIZE}
         />
       ) : null,
     [candles, leftCode, range, isFetching, theme, formatValue]
@@ -370,6 +373,7 @@ const TempleChartScreens: React.FC<Props> = ({ theme: appTheme, variant, onScree
           isFetching={rightFetching}
           theme={theme}
           formatValue={rightFormat}
+          fixedSize={CHART_SIZE}
         />
       ) : null,
     [rightCandles, rightCode, range, rightFetching, rightFormat, theme]
