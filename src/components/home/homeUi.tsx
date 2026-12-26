@@ -11,8 +11,6 @@ export const arrowOf = (v: number): string => (v > 0 ? '▲' : v < 0 ? '▼' : '
 // 포커스 표시는 outline 으로 (카드의 shadow-flat 이 box-shadow 를 !important 로 지워 ring 이 안 보임)
 export const FOCUS = 'outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0075de]';
 export const CARD = 'bg-surface border border-hairline rounded-panel shadow-flat';
-// 눌러서 이동하는 타일 (키보드 포커스 표시 포함)
-export const PRESSABLE = `text-left cursor-pointer transition-colors hover:border-ink/40 ${FOCUS}`;
 
 /** 값이 오기 전 같은 높이의 자리 */
 export const Skeleton: React.FC<{ className?: string }> = ({ className = 'h-6 w-24' }) => (
@@ -47,10 +45,3 @@ export const RefreshButton: React.FC<{ refreshing: boolean; lastRefreshedAt: str
     </button>
   </div>
 );
-
-export const TextLink: React.FC<{ onClick: () => void; children: React.ReactNode }> = ({ onClick, children }) => (
-  <button type="button" onClick={onClick} className={`min-h-11 sm:min-h-0 text-sm text-muted hover:text-ink underline underline-offset-4 decoration-hairline hover:decoration-ink cursor-pointer ${FOCUS}`}>
-    {children}
-  </button>
-);
-
