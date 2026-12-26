@@ -21,15 +21,13 @@ interface ChartLegendProps {
   /** 가리킨 봉 (없으면 보이는 마지막 봉) */
   candle: MacroCandleItem | undefined;
   formatValue: (v: number | null | undefined) => string;
-  /** 상태 표시 (예: 가격축 뒤집힘) */
-  note?: string;
 }
 
 // 차트 바로 위 두 줄: 봉의 시가·고가·저가·종가 / 지표 켜고 끄기 (좁으면 옆으로 밀어서 봄)
-export const ChartLegend: React.FC<ChartLegendProps> = ({ items, showValues, candle, formatValue, note }) => (
+export const ChartLegend: React.FC<ChartLegendProps> = ({ items, showValues, candle, formatValue }) => (
   <div>
     {candle && (
-      <div className="flex items-center gap-x-1.5 sm:gap-x-3.5 min-h-5 text-[11px] sm:text-[13px] tracking-tighter min-[380px]:tracking-normal text-muted num whitespace-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="flex items-center gap-x-1.5 sm:gap-x-3.5 min-h-5 text-[11px] sm:text-[13px] tracking-tighter min-[380px]:tracking-normal text-muted num whitespace-nowrap flex-wrap">
         <span>{formatDateShort(candle.date)}</span>
         {([
           ['시', candle.open],
@@ -42,7 +40,6 @@ export const ChartLegend: React.FC<ChartLegendProps> = ({ items, showValues, can
             <span className="hidden sm:inline">가</span> <span className="font-semibold text-ink">{formatValue(v)}</span>
           </span>
         ))}
-        {note && <span className="px-2 rounded-pill bg-primary text-on-primary text-[11px] leading-5">{note}</span>}
       </div>
     )}
     {items.length > 0 && (

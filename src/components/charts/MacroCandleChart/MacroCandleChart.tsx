@@ -855,10 +855,10 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
   const halo = { stroke: 'var(--bg-surface)', strokeWidth: 3, strokeLinejoin: 'round', paintOrder: 'stroke' } as const;
   const textProps = { fontSize, fontFamily: CHART_FONT, className: 'num' };
 
-  // 현재가 배지: 전일보다 올랐으면 빨강 (화면 위쪽 등락 색과 같은 기준)
+  // 현재가 배지: 최신 봉과 같은 색
   const currentY = getY(currentPrice);
-  const prevClose = totalCandles > 1 ? baseData[totalCandles - 2].close : latestCandle.open;
-  const currentColor = currentPrice >= prevClose ? upColor : downColor;
+  const showCurrent = currentPrice > 0 && currentY >= paddingTop && currentY <= chartHeight - paddingBottom;
+  const currentColor = latestCandle && latestCandle.close < latestCandle.open ? downColor : upColor;
 
   // 이동·확대 버튼 묶음 (PC, 차트 아래)
   const navButtons = [
@@ -1044,7 +1044,6 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
           showValues={hoverIndex !== null}
           candle={baseData[infoGlobalIdx]}
           formatValue={valueText}
-          note={isInverted ? '가격축 뒤집힘' : undefined}
         />
         <div
           ref={fixedSize ? undefined : plotRef}
@@ -1079,7 +1078,7 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
             <g key={tick.val}>
               <line x1={0} x2={chartWidth - paddingRight} y1={tick.y} y2={tick.y} stroke="var(--border-hairline-soft)" shapeRendering="crispEdges" />
               {/* 현재가 배지와 겹치는 눈금 글씨는 뺌 */}
-              {Math.abs(tick.y - currentY) > 18 && (
+              {(!showCurrent || Math.abs(tick.y - currentY) > 18) && (
                 <text x={chartWidth - 6} y={tick.y + fontSize * 0.35} textAnchor="end" fill="var(--text-muted)" {...textProps}>
                   {tickTexts[i]}
                 </text>
@@ -1145,7 +1144,7 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
             ))}
           </g>
 
-          {currentPrice > 0 && currentY >= paddingTop && currentY <= chartHeight - paddingBottom && (
+          {showCurrent && (
             <g pointerEvents="none">
               <line
                 x1={getX(data.length - 1)}
@@ -1252,6 +1251,12 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
             <div className="px-3 py-1.5 rounded-pill bg-surface border border-hairline text-xs text-ink">
               ⌘/Ctrl + 스크롤로 확대
             </div>
+          </div>
+        )}
+
+        {isInverted && (
+          <div className="absolute top-0 left-1/2 -translate-x-1/2 px-2 rounded-pill bg-primary text-on-primary text-[11px] leading-5 whitespace-nowrap pointer-events-none">
+            가격축 뒤집힘
           </div>
         )}
 
