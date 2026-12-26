@@ -98,7 +98,7 @@ const slot = (time: string, f: number, o: number, p: number, index: number | nul
   index_close: index,
 });
 
-describe('누가 사고 팔았나 (TODO 125)', () => {
+describe('일별 수급 (TODO 125)', () => {
   it('정규장(09:00~15:40)만 그리고 합계는 마지막 집계', () => {
     const d = buildDayFlow({
       market_type: 'KOSPI',

@@ -155,14 +155,17 @@ export function Segmented<T extends string>({ label, options, value, onChange, s
   );
 }
 
-/** 큰 지수 값. 누르면 지수 화면으로 */
-export const HeroValue: React.FC<{ quote: Quote; onNavigate: Nav }> = ({ quote, onNavigate }) => {
+/** 큰 지수 값. 누르면 지수 화면으로. name 은 값 왼쪽에 (휴대폰은 자리가 좁아 값 위에) */
+export const HeroValue: React.FC<{ quote: Quote; name?: string; onNavigate: Nav }> = ({ quote, name, onNavigate }) => {
   const nav = indexNav(quote.code);
   return (
     <button type="button" onClick={() => onNavigate('MARKET', nav.item, nav.symbol)} aria-label={`${quote.title} 자세히 보기`} className={`group text-left rounded-md cursor-pointer ${FOCUS}`}>
-      <span className="flex items-center text-[32px] sm:text-[38px] leading-tight font-bold tracking-tight text-ink num">
-        {formatSummaryValue(quote.value, quote.code)}
-        <ChevronRight aria-hidden className="w-5 h-5 ml-1 text-muted group-hover:text-ink" />
+      <span className="sm:flex sm:items-baseline sm:gap-2.5">
+        {name && <span className="block text-[17px] sm:text-[26px] leading-tight font-bold tracking-tight text-ink">{name}</span>}
+        <span className="flex items-center text-[32px] sm:text-[38px] leading-tight font-bold tracking-tight text-ink num">
+          {formatSummaryValue(quote.value, quote.code)}
+          <ChevronRight aria-hidden className="w-5 h-5 ml-1 text-muted group-hover:text-ink" />
+        </span>
       </span>
       <span className="font-semibold text-[15px]">
         <Change quote={quote} />{' '}

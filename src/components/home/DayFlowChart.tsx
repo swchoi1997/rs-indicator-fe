@@ -155,7 +155,7 @@ export const DayFlowChart: React.FC<{
         <div className="flex flex-wrap items-center justify-between gap-x-3 -mt-2 -mb-1.5 max-[374px]:mb-0.5 sm:mt-4 sm:mb-1">
           <h3>
             <button type="button" onClick={onOpenFlow} className={`min-h-11 sm:min-h-8 text-[15px] font-semibold text-ink hover:underline underline-offset-4 cursor-pointer ${FOCUS}`}>
-              누가 사고 팔았나
+              일별 수급
             </button>
           </h3>
           {/* 문장이 두 줄로 넘어간 화면에서 값을 읽는 동안 아래 줄이 움직이지 않게 자리를 남김 */}

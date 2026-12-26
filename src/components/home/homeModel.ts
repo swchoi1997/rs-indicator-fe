@@ -87,7 +87,7 @@ export function policySpreads(rates: Record<string, number | undefined>): { krUs
   return { krUs: diff(kr, us), usJp: diff(us, jp), usEu: diff(us, eu) };
 }
 
-// ---- 누가 사고 팔았나 (TODO 125) ----
+// ---- 일별 수급 (TODO 125) ----
 export type FlowKey = 'foreigner' | 'institution' | 'individual';
 export const FLOW_ROWS: { key: FlowKey; label: string }[] = [
   { key: 'foreigner', label: '외국인' },

@@ -57,7 +57,7 @@ export const KrSummary: React.FC<{ data: SummaryData; index: KrIndex; onIndexCha
       <Card className="lg:col-span-8">
         <div className="flex flex-wrap items-start justify-between gap-3 mb-2 sm:mb-3.5">
           <SectionBody section={data.indices} what="지수" onRetry={onRetry} skeleton="h-16 max-w-48">
-            {() => (series ? <HeroValue quote={series.quote} onNavigate={onNavigate} /> : <NoData />)}
+            {() => (series ? <HeroValue quote={series.quote} name={name} onNavigate={onNavigate} /> : <NoData />)}
           </SectionBody>
           <Segmented small label="지수" options={INDEX_OPTIONS} value={index} onChange={onIndexChange} />
         </div>
