@@ -196,7 +196,7 @@ export const InvestorCumulativeView: React.FC<InvestorCumulativeViewProps> = ({
             </button>
           </div>
           <div className="flex shrink-0">
-            <PillSwitch label="시장" options={CUM_MARKETS} value={market} onChange={setMarket} className="h-[50px] sm:h-8" />
+            <PillSwitch label="시장" options={CUM_MARKETS} value={market} onChange={setMarket} className="w-full h-[50px] sm:w-auto sm:h-8 [&>button]:flex-1 sm:[&>button]:flex-none" />
           </div>
         </div>
 
