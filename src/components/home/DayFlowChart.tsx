@@ -12,7 +12,7 @@ const DOT = 6;
 const ROW_PAD = 6;
 // 휴대폰에서는 한 화면에 더 들어오게 낮춤
 const SIZE = { index: 190, rows: 118, minRow: 34 };
-const SIZE_MOBILE = { index: 120, rows: 78, minRow: 26 };
+const SIZE_MOBILE = { index: 120, rows: 54, minRow: 20 };
 
 const formatIndex = (v: number) => v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -99,7 +99,7 @@ const FlowRow: React.FC<{ row: DayFlowRow; xs: number[]; plot: number; unit: num
   ];
 
   return (
-    <div className="flex items-center gap-2.5 py-1 sm:py-1.5">
+    <div className="flex items-center gap-2.5 py-0.5 sm:py-1.5">
       <div className="shrink-0" style={{ width: plot + DOT, height }}>
         <svg width={plot + DOT} height={height} role="img" aria-label={`${row.label} 순매수 흐름`} className="block overflow-visible">
           {halves.map((h) => (
@@ -152,7 +152,7 @@ export const DayFlowChart: React.FC<{
         {...handlers}
       >
         {width > 0 && hasIndex && <IndexLine flow={flow} xs={xs} plot={plot} width={width} active={active} title={title} height={size.index} />}
-        <div className="flex flex-wrap items-center justify-between gap-x-3 mt-1.5 sm:mt-4 sm:mb-1">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 -mt-2 -mb-1.5 max-[374px]:mb-0.5 sm:mt-4 sm:mb-1">
           <h3>
             <button type="button" onClick={onOpenFlow} className={`min-h-11 sm:min-h-8 text-[15px] font-semibold text-ink hover:underline underline-offset-4 cursor-pointer ${FOCUS}`}>
               누가 사고 팔았나
