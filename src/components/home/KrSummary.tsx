@@ -88,7 +88,7 @@ export const KrSummary: React.FC<{ data: SummaryData; index: KrIndex; onIndexCha
             </SectionBody>
           </div>
           <div className="min-w-0">
-            <TitleLink onClick={() => onNavigate('INVESTOR', INVESTOR_CUM_ITEM_CODE, INVESTOR_CUM_SYMBOL)}>외국인, 2년 누적</TitleLink>
+            <TitleLink onClick={() => onNavigate('INVESTOR', INVESTOR_CUM_ITEM_CODE, index === 'KOSDAQ' ? index : INVESTOR_CUM_SYMBOL)}>외국인, 2년 누적</TitleLink>
             <SectionBody section={data.foreignTotal} what="외국인 2년 누적" onRetry={onRetry} skeleton="h-32 sm:h-60">
               {(points) => (
                 <>
