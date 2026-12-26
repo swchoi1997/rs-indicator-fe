@@ -26,7 +26,7 @@ export const CardTitle: React.FC<{ children: React.ReactNode; note?: string }> =
 
 /** 제목을 누르면 해당 화면으로 */
 export const TitleLink: React.FC<{ onClick: () => void; children: React.ReactNode }> = ({ onClick, children }) => (
-  <button type="button" onClick={onClick} className={`group min-h-11 -mt-2 -mb-2 sm:my-0 sm:min-h-0 inline-flex items-center gap-0.5 text-[15px] font-semibold text-ink cursor-pointer ${FOCUS}`}>
+  <button type="button" onClick={onClick} className={`group min-h-11 -mt-2 -mb-2 sm:my-0 sm:min-h-0 inline-flex items-center gap-0.5 text-left leading-tight text-[15px] font-semibold text-ink cursor-pointer ${FOCUS}`}>
     {children}
     <ChevronRight aria-hidden className="w-4 h-4 text-muted group-hover:text-ink" />
   </button>
