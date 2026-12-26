@@ -2,7 +2,7 @@
  * 캔들 차트 다시 그리기 (TODO 124): 실제 픽셀 크기로 그리는 계산
  */
 import { describe, it, expect } from './harness.ts';
-import { axisTexts, candleBox, dateTickCount, spreadLabels } from '../src/components/charts/MacroCandleChart/candleChartModel.ts';
+import { axisTexts, candleBox, dateTickCount, plotWidthWithRoom, spreadLabels } from '../src/components/charts/MacroCandleChart/candleChartModel.ts';
 import { calculateNiceTicks } from '../src/utils/chartScale.ts';
 
 describe('캔들 차트 계산 (TODO 124)', () => {
@@ -43,6 +43,17 @@ describe('캔들 차트 계산 (TODO 124)', () => {
     expect(axisTexts(['4.500 %', '4.750 %'])).toEqual(['4.500%', '4.750%']);
     expect(axisTexts(['$ 140.00', '$ 142.50'])).toEqual(['$140.00', '$142.50']);
     expect(axisTexts(['155.000 엔'])).toEqual(['155']);
+  });
+
+  it('선 끝 숫자 자리: 모자랄 때만 봉 폭을 줄임', () => {
+    // 뒤에 빈 칸이 없으면 자리만큼 줄임
+    expect(plotWidthWithRoom(300, 100, 100, 30)).toBe(270);
+    // 구름 칸 20개(60px)로 충분하면 그대로
+    expect(plotWidthWithRoom(300, 100, 80, 30)).toBe(300);
+    // 일부만 있으면 마지막 봉의 오른쪽 끝이 정확히 자리 앞에 옴
+    const w = plotWidthWithRoom(300, 100, 95, 30);
+    expect(Math.round((w * 95) / 100)).toBe(270);
+    expect(plotWidthWithRoom(300, 0, 0, 30)).toBe(300);
   });
 
   it('날짜 눈금 수는 폭에 맞춤', () => {

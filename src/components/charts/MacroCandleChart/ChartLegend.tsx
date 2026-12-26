@@ -1,100 +1,70 @@
-import React, { type ReactNode } from 'react';
-import { ChevronDown, ChevronUp, Eye, EyeOff, X } from 'lucide-react';
-import { formatVal } from '../../../utils/formatters';
+import React from 'react';
+import type { MacroCandleItem } from '../../../types';
+import { formatDateShort } from '../../../utils/formatters';
 
-export interface LegendIndicator {
+export interface LegendItem {
   key: string;
+  label: string;
+  /** 화면 읽기 프로그램용 이름 */
   name: string;
+  /** 색 견본 (CSS background 값) */
+  swatch: string;
+  value: string;
   visible: boolean;
-  // 평소엔 label(기간·구성), 차트에 포인터가 있으면 value를 표시. 글씨 색 = 선 색
-  items: { label: string; value: number | null | undefined; color: string }[];
-  onToggleVisible: () => void;
-  onRemove: () => void;
+  onToggle: () => void;
 }
 
 interface ChartLegendProps {
-  symbol: string;
-  // 값 표시 형식 (없으면 심볼별 기본 규칙)
-  formatValue?: (v: number | null | undefined) => string;
-  isMobile: boolean;
-  isHovering: boolean;
-  indicators: LegendIndicator[];
-  // 접힘 상태는 차트가 위쪽 여백 계산에 쓰므로 부모가 관리
-  collapsed: boolean;
-  onToggleCollapsed: () => void;
-  // 범례 맨 아래에 붙일 상태 표시 (예: 가격축 뒤집힘) — 범례와 겹치지 않게 같은 세로 흐름에 배치
-  footer?: ReactNode;
+  items: LegendItem[];
+  /** 봉을 가리키는 동안 지표 값도 보임 */
+  showValues: boolean;
+  /** 가리킨 봉 (없으면 보이는 마지막 봉) */
+  candle: MacroCandleItem | undefined;
+  formatValue: (v: number | null | undefined) => string;
+  /** 상태 표시 (예: 가격축 뒤집힘) */
+  note?: string;
 }
 
-// TradingView식 차트 범례: 왼쪽 위 오버레이 (지표 줄 + 접기)
-// 빈 공간은 pointer-events-none 이라 차트 드래그·십자선을 막지 않음
-export const ChartLegend: React.FC<ChartLegendProps> = ({
-  symbol,
-  formatValue,
-  isMobile,
-  isHovering,
-  indicators,
-  collapsed,
-  onToggleCollapsed,
-  footer,
-}) => {
-  if (indicators.length === 0 && !footer) return null;
-
-  const rowBase =
-    'inline-flex items-center gap-2 h-5 px-1.5 rounded bg-surface/90 whitespace-nowrap leading-none';
-
-  return (
-    <div className="absolute top-1 left-1 z-10 flex flex-col items-start gap-0.5 text-[11px] font-mono num pointer-events-none max-w-[calc(100%-5rem)]">
-      {/* 지표 줄: 줄에 마우스를 올리면(모바일은 항상) 값 뒤에 눈·X 버튼 노출 (TradingView와 같은 위치) */}
-      {!collapsed &&
-        indicators.map((ind) => (
-          <div key={ind.key} className={`${rowBase} group pointer-events-auto max-w-full overflow-hidden`}>
-            <span className={`inline-flex items-center gap-2 ${ind.visible ? '' : 'opacity-40'}`}>
-              <span className="font-sans text-ink">{ind.name}</span>
-              {ind.items.map((item) => (
-                <span key={item.label} style={{ color: item.color }}>
-                  {isHovering ? (formatValue ? formatValue(item.value) : formatVal(item.value, symbol)) : item.label}
-                </span>
-              ))}
-            </span>
-            <span
-              className={`${isMobile ? 'inline-flex' : 'hidden group-hover:inline-flex'} items-center gap-0.5`}
-            >
-              <button
-                type="button"
-                onClick={ind.onToggleVisible}
-                title={ind.visible ? `${ind.name} 숨기기` : `${ind.name} 보이기`}
-                aria-label={ind.visible ? `${ind.name} 숨기기` : `${ind.name} 보이기`}
-                className="w-4 h-4 flex items-center justify-center rounded text-muted hover:text-ink hover:bg-surface-soft cursor-pointer"
-              >
-                {ind.visible ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
-              </button>
-              <button
-                type="button"
-                onClick={ind.onRemove}
-                title={`${ind.name} 제거`}
-                aria-label={`${ind.name} 제거`}
-                className="w-4 h-4 flex items-center justify-center rounded text-muted hover:text-ink hover:bg-surface-soft cursor-pointer"
-              >
-                <X className="w-3 h-3" />
-              </button>
-            </span>
-          </div>
+// 차트 바로 위 두 줄: 봉의 시가·고가·저가·종가 / 지표 켜고 끄기 (좁으면 옆으로 밀어서 봄)
+export const ChartLegend: React.FC<ChartLegendProps> = ({ items, showValues, candle, formatValue, note }) => (
+  <div>
+    {candle && (
+      <div className="flex items-center gap-x-1.5 sm:gap-x-3.5 min-h-5 text-[11px] sm:text-[13px] tracking-tighter min-[380px]:tracking-normal text-muted num whitespace-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <span>{formatDateShort(candle.date)}</span>
+        {([
+          ['시', candle.open],
+          ['고', candle.high],
+          ['저', candle.low],
+          ['종', candle.close],
+        ] as const).map(([label, v]) => (
+          <span key={label}>
+            {label}
+            <span className="hidden sm:inline">가</span> <span className="font-semibold text-ink">{formatValue(v)}</span>
+          </span>
         ))}
-
-      {/* 지표 줄 접기·펼치기 */}
-      {indicators.length > 0 && (
-      <button
-        type="button"
-        onClick={onToggleCollapsed}
-        title={collapsed ? '보조지표 펼치기' : '보조지표 접기'}
-        aria-label={collapsed ? '보조지표 펼치기' : '보조지표 접기'}
-        className="pointer-events-auto w-5 h-5 flex items-center justify-center rounded bg-surface/90 border border-hairline text-muted hover:text-ink cursor-pointer"
-      >
-        {collapsed ? <ChevronDown className="w-3 h-3" /> : <ChevronUp className="w-3 h-3" />}
-      </button>
-      )}
-      {footer}
-    </div>
-  );
-};
+        {note && <span className="px-2 rounded-pill bg-primary text-on-primary text-[11px] leading-5">{note}</span>}
+      </div>
+    )}
+    {items.length > 0 && (
+      <div role="group" aria-label="차트에 그릴 지표" className="flex items-center -mx-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {items.map((item) => (
+          <button
+            key={item.key}
+            type="button"
+            aria-pressed={item.visible}
+            aria-label={item.name}
+            title={`${item.name} ${item.visible ? '숨기기' : '보이기'}`}
+            onClick={item.onToggle}
+            className={`h-11 sm:h-8 min-w-11 sm:min-w-0 px-2 sm:px-2.5 shrink-0 inline-flex items-center justify-center gap-1.5 rounded-pill text-xs whitespace-nowrap cursor-pointer transition-colors hover:bg-surface-soft ${
+              item.visible ? 'text-ink' : 'text-muted line-through opacity-60'
+            }`}
+          >
+            <span aria-hidden="true" className="w-3 h-1 rounded-full shrink-0" style={{ background: item.swatch }} />
+            {item.label}
+            {showValues && item.visible && <span className="num text-muted">{item.value}</span>}
+          </button>
+        ))}
+      </div>
+    )}
+  </div>
+);

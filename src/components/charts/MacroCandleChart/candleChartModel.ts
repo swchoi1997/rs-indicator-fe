@@ -30,6 +30,10 @@ export function spreadLabels(ys: number[], gap: number, min: number, max: number
   return out;
 }
 
+/** 봉을 그릴 폭: 마지막 봉 뒤(미래 구름 칸)에 선 끝 숫자 자리(room)가 모자란 만큼만 줄임 */
+export const plotWidthWithRoom = (width: number, slots: number, candles: number, room: number): number =>
+  candles > 0 ? Math.max(1, Math.min(width, ((width - room) * slots) / candles)) : width;
+
 /** 단위(pt·원·엔)와 % 앞뒤 빈칸을 뺀 짧은 값 */
 export const shortValue = (text: string): string => text.replace(/\s*(pt|원|엔)$/, '').replace(/\s+/g, '');
 

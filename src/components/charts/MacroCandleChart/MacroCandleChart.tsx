@@ -19,15 +19,11 @@ import {
 } from '../../../utils/indicators';
 import { calculateNiceTicks } from '../../../utils/chartScale';
 import { formatDateShort, formatVal } from '../../../utils/formatters';
-import { ChartLegend, type LegendIndicator } from './ChartLegend';
+import { BOLLINGER_LINE, CANDLE_DOWN, CANDLE_UP, CLOUD_OPACITY, MA_LINES } from '../../../constants/candleChart';
+import { ChartLegend, type LegendItem } from './ChartLegend';
+import { axisTexts, candleBox, dateTickCount, plotWidthWithRoom, shortValue, spreadLabels } from './candleChartModel';
 
-// 드롭다운·범례의 이동평균선 색 (차트 MA 5/20/60/120/200 선 색과 동일)
-const MA_DOT_COLORS = ['#F59E0B', '#06B6D4', '#10B981', '#8B5CF6', '#F43F5E'];
-const MA_PERIODS = [5, 20, 60, 120, 200];
-const BOLLINGER_COLOR = '#60A5FA';
-// 일목 구름 경계선 (선행스팬1·2) — 범례 글씨 색과 동일
-const ICHIMOKU_SPAN_A_COLOR = '#F87171';
-const ICHIMOKU_SPAN_B_COLOR = '#818CF8';
+const CHART_FONT = 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
 
 interface MacroCandleChartProps {
   data: MacroCandleItem[];
@@ -70,14 +66,12 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
   const [showMA, setShowMA] = useState<boolean>(true);
   const [showBollinger, setShowBollinger] = useState<boolean>(false);
   const [showIchimoku, setShowIchimoku] = useState<boolean>(true);
-  // 범례 눈 아이콘: 켜진 지표를 차트에서만 잠시 숨김
-  const [maVisible, setMaVisible] = useState(true);
+  // 차트 위 줄의 버튼: 켜 둔 지표를 하나씩 잠시 숨김 (이동평균선은 선마다)
+  const [hiddenMA, setHiddenMA] = useState<number[]>([]);
   const [bbVisible, setBbVisible] = useState(true);
   const [ichVisible, setIchVisible] = useState(true);
-  const drawMA = showMA && maVisible;
   const drawBollinger = showBollinger && bbVisible;
   const drawIchimoku = showIchimoku && ichVisible;
-  const [legendCollapsed, setLegendCollapsed] = useState(false);
   // 가격축 뒤집기 (TradingView 'Invert scale'): 상승·하락 편향 점검용
   const [isInverted, setIsInverted] = useState(false);
   const isPointerInsideRef = useRef(false);
@@ -195,7 +189,7 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
       checked: showMA,
       toggle: () => {
         setShowMA((prev) => !prev);
-        setMaVisible(true);
+        setHiddenMA([]);
       },
       isDefault: true,
     },
@@ -257,12 +251,8 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
   });
 
   // 2. Memoized full calculations
-  const ma5Full = useMemo(() => (!rawData?.length ? [] : calcSMA(rawData, 5)), [rawData]);
-  const ma20Full = useMemo(() => (!rawData?.length ? [] : calcSMA(rawData, 20)), [rawData]);
-  const ma60Full = useMemo(() => (!rawData?.length ? [] : calcSMA(rawData, 60)), [rawData]);
-  const ma120Full = useMemo(() => (!rawData?.length ? [] : calcSMA(rawData, 120)), [rawData]);
-  const ma200Full = useMemo(() => (!rawData?.length ? [] : calcSMA(rawData, 200)), [rawData]);
-  const bbandsFull = useMemo(() => (!rawData?.length ? [] : calcBollingerBands(rawData, ma20Full)), [rawData, ma20Full]);
+  const maFull = useMemo(() => MA_LINES.map((l) => (rawData?.length ? calcSMA(rawData, l.period) : [])), [rawData]);
+  const bbandsFull = useMemo(() => (!rawData?.length ? [] : calcBollingerBands(rawData, calcSMA(rawData, 20))), [rawData]);
   const ichimokuFull = useMemo(() => (!rawData?.length ? [] : calcIchimoku(rawData, 26)), [rawData]);
 
   // 3. 전체 데이터 중 보이는 구간 계산 (처음 화면 = visibleFrom ~ visibleTo)
@@ -309,11 +299,7 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
 
     const sliceEnd = Math.min(totalCandles, effectiveEnd + 1);
     const data = baseData.slice(effectiveStart, sliceEnd);
-    const ma5 = ma5Full.slice(effectiveStart, sliceEnd);
-    const ma20 = ma20Full.slice(effectiveStart, sliceEnd);
-    const ma60 = ma60Full.slice(effectiveStart, sliceEnd);
-    const ma120 = ma120Full.slice(effectiveStart, sliceEnd);
-    const ma200 = ma200Full.slice(effectiveStart, sliceEnd);
+    const maSeries = maFull.map((series) => series.slice(effectiveStart, sliceEnd));
     const bbands = bbandsFull.slice(effectiveStart, sliceEnd);
     const ichimoku = ichimokuFull.slice(effectiveStart, effectiveEnd + 1);
 
@@ -327,11 +313,7 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
       isZoomed,
       totalSlots,
       data,
-      ma5,
-      ma20,
-      ma60,
-      ma120,
-      ma200,
+      maSeries,
       bbands,
       ichimoku,
     };
@@ -340,11 +322,7 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
     visibleFrom,
     visibleTo,
     viewRange,
-    ma5Full,
-    ma20Full,
-    ma60Full,
-    ma120Full,
-    ma200Full,
+    maFull,
     bbandsFull,
     ichimokuFull,
   ]);
@@ -384,40 +362,36 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
     isZoomed,
     totalSlots,
     data,
-    ma5,
-    ma20,
-    ma60,
-    ma120,
-    ma200,
+    maSeries,
     bbands,
     ichimoku,
   } = baseDataCalculations;
 
-  const CHART_FONT =
-    '"JetBrains Mono", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace';
-
   const { width: chartWidth, height: chartHeight } = fixedSize ?? measured;
-  const paddingTop = isMobile ? 26 : 22;
-  const paddingBottom = isMobile ? 40 : 34;
-  const paddingLeft = isMobile ? 18 : 20;
-  const paddingRight = isMobile ? 106 : 76;
-  const usableHeight = chartHeight - paddingTop - paddingBottom;
-  const usableWidth = chartWidth - paddingLeft - paddingRight;
+  const compact = isMobile && !fixedSize;
+  const fontSize = compact ? 11 : 12;
+  const charW = fontSize * 0.62;
+  const paddingTop = 24;
+  const paddingBottom = 28;
+  const paddingLeft = 2;
+  const usableHeight = Math.max(1, chartHeight - paddingTop - paddingBottom);
+  const upColor = CANDLE_UP[theme];
+  const downColor = CANDLE_DOWN[theme];
+  const maLines = MA_LINES.map((l, i) => ({ period: l.period, color: l.color[theme], values: maSeries[i] })).filter(
+    (l) => showMA && !hiddenMA.includes(l.period)
+  );
 
   // Y-range calculation
   let allMin = Math.min(...data.map((d) => d.low));
   let allMax = Math.max(...data.map((d) => d.high));
 
-  if (drawMA) {
-    [ma5, ma20, ma60, ma120, ma200].forEach((series) => {
-      series.forEach((v) => {
-        if (v != null) {
-          if (v < allMin) allMin = v;
-          if (v > allMax) allMax = v;
-        }
-      });
+  maLines.forEach((line) => {
+    line.values.forEach((v) => {
+      if (v == null) return;
+      if (v < allMin) allMin = v;
+      if (v > allMax) allMax = v;
     });
-  }
+  });
 
   if (drawBollinger) {
     bbands.forEach((b) => {
@@ -441,14 +415,30 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
     });
   }
 
-  const margin = (allMax - allMin) * 0.05 || 1;
-  // 범례가 캔들과 겹치지 않도록 위쪽만 범례 줄 수에 비례해 더 비워 둠 (접으면 기본 6%)
-  const legendRows = legendCollapsed ? 0 : [showMA, showIchimoku, showBollinger].filter(Boolean).length;
-  const topHeadroom = (allMax - allMin) * (0.06 + 0.05 * legendRows) || 1;
-  const ticksLayout = { paddingTop, usableHeight, isInverted };
-  const { ticks: yTicks, min: minVal, range } = isInverted
-    ? calculateNiceTicks(allMin - topHeadroom, allMax + margin, ticksLayout, 6)
-    : calculateNiceTicks(allMin - margin, allMax + topHeadroom, ticksLayout, 6);
+  // 위아래 여백 5%. 낮은 차트에서는 최고/최저 글씨가 봉을 덮지 않게 20px 까지 넓힘
+  const margin = (allMax - allMin) * Math.max(0.05, 20 / Math.max(80, usableHeight - 40)) || 1;
+  const { ticks: yTicks, min: minVal, range } = calculateNiceTicks(
+    allMin - margin,
+    allMax + margin,
+    { paddingTop, usableHeight, isInverted, fit: true },
+    compact ? 5 : 7
+  );
+  const tickTexts = axisTexts(yTicks.map((t) => fmtVal(t.val)));
+
+  // 현재가 표시는 보이는 구간과 관계없이 전체 데이터의 최신 봉 기준
+  const latestCandle = baseData[totalCandles - 1];
+  const currentPrice = latestCandle ? latestCandle.close ?? latestCandle.value : 0;
+  const currentText = shortValue(fmtVal(currentPrice));
+  // 가격축 폭: 가장 긴 글씨에 맞춤
+  const paddingRight = Math.ceil(Math.max(currentText.length, ...tickTexts.map((t) => t.length)) * charW) + 18;
+  // 선 끝 숫자가 마지막 봉을 덮지 않게 오른쪽 자리를 남김
+  const maLabelRoom = Math.max(0, ...maLines.map((l) => String(l.period).length * charW + 7));
+  const usableWidth = plotWidthWithRoom(
+    Math.max(1, chartWidth - paddingLeft - paddingRight),
+    totalSlots,
+    data.length,
+    maLabelRoom
+  );
 
   // 값 → 화면 y (뒤집기 시 작은 값이 위)
   const getY = (val: number) => {
@@ -456,20 +446,20 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
     return paddingTop + usableHeight * (isInverted ? ratio : 1 - ratio);
   };
 
-  // 최고가·최저가 라벨 위치: 점 위(↓) 또는 아래(↑), 화면 끝에 닿으면 반대쪽
-  const placeExtremeLabel = (y: number, preferAbove: boolean) => {
-    const nearTop = y < paddingTop + (isMobile ? 26 : 18);
-    const nearBottom = y > chartHeight - paddingBottom - 25;
-    const above = preferAbove ? !nearTop : nearBottom;
-    return above
-      ? { textY: y - (isMobile ? 13 : 9), arrowY: y - 2, arrow: '↓' }
-      : { textY: y + (isMobile ? 26 : 18), arrowY: y + (isMobile ? 10 : 8), arrow: '↑' };
+  // 최고가·최저가 글씨 높이: 점 위 또는 아래, 화면 끝에 닿으면 반대쪽
+  const extremeLabelY = (y: number, preferAbove: boolean) => {
+    const above = preferAbove ? y >= paddingTop - 4 : y > chartHeight - paddingBottom - 18;
+    return above ? y - 8 : y + 8 + fontSize * 0.75;
   };
 
   const getX = (idx: number) => {
     const slotWidth = usableWidth / totalSlots;
     return paddingLeft + idx * slotWidth + slotWidth / 2;
   };
+
+  // 화면 끝에서 잘리지 않게 가운데 정렬 글씨의 x 를 안쪽으로
+  const clampX = (x: number, width: number) =>
+    Math.max(paddingLeft + width / 2, Math.min(chartWidth - paddingRight - width / 2, x));
 
   // 정보칸에 표시할 봉 (전체 데이터 기준 인덱스)
   const infoLocalIdx = hoverIndex !== null && hoverIndex < data.length ? hoverIndex : data.length - 1;
@@ -484,23 +474,8 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
 
   const maxCandle = data[maxIdx];
   const minCandle = data[minIdx];
-  // 현재가 표시는 보이는 구간과 관계없이 전체 데이터의 최신 봉 기준
-  const latestCandle = baseData[totalCandles - 1];
-  const currentPrice = latestCandle ? latestCandle.close ?? latestCandle.value : 0;
 
-  const maxDiffPct =
-    maxCandle && maxCandle.high ? ((currentPrice - maxCandle.high) / maxCandle.high) * 100 : 0;
-  const minDiffPct =
-    minCandle && minCandle.low ? ((currentPrice - minCandle.low) / minCandle.low) * 100 : 0;
-
-  const getSmartAnchor = (idx: number) => {
-    const x = getX(idx);
-    if (x < paddingLeft + 140) return 'start';
-    if (x > chartWidth - paddingRight - 140) return 'end';
-    return 'middle';
-  };
-
-  const maxLabels = 6;
+  const maxLabels = dateTickCount(usableWidth);
   const labelIndices: number[] = [];
   if (totalSlots > 0) {
     for (let k = 0; k < maxLabels; k++) {
@@ -570,7 +545,7 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
   const getPointer = (rect: DOMRect, clientX: number, clientY: number) => {
     const viewBoxX = ((clientX - rect.left) / rect.width) * chartWidth;
     const viewBoxY = ((clientY - rect.top) / rect.height) * chartHeight;
-    if (viewBoxX < paddingLeft || viewBoxX > chartWidth - paddingRight) return null;
+    if (viewBoxX < paddingLeft || viewBoxX > paddingLeft + usableWidth) return null;
     const index = Math.floor((viewBoxX - paddingLeft) / (usableWidth / totalSlots));
     if (index < 0 || index >= data.length) return null;
     const y = Math.max(paddingTop, Math.min(chartHeight - paddingBottom, viewBoxY));
@@ -802,117 +777,121 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
     return d;
   };
 
-  const createCloudSegments = () => {
-    const segments: { path: string; isBullish: boolean }[] = [];
-
+  // 구름 면: 선행스팬1이 위면 상승(빨강), 아래면 하락(파랑). 두 선이 만나는 곳에서 나눔
+  const cloudPath = (bullish: boolean) => {
+    let path = '';
     for (let i = 1; i < ichimoku.length; i++) {
-      const ichPrev = ichimoku[i - 1];
-      const ichCurr = ichimoku[i];
-
-      if (
-        ichPrev &&
-        ichCurr &&
-        ichPrev.spanA != null &&
-        ichPrev.spanB != null &&
-        ichCurr.spanA != null &&
-        ichCurr.spanB != null
-      ) {
-        const xPrev = getX(i - 1);
-        const xCurr = getX(i);
-
-        const yA_prev = getY(ichPrev.spanA);
-        const yB_prev = getY(ichPrev.spanB);
-        const yA_curr = getY(ichCurr.spanA);
-        const yB_curr = getY(ichCurr.spanB);
-
-        const isBullish = (ichPrev.spanA + ichCurr.spanA) / 2 >= (ichPrev.spanB + ichCurr.spanB) / 2;
-        const path = `M ${xPrev} ${yA_prev} L ${xCurr} ${yA_curr} L ${xCurr} ${yB_curr} L ${xPrev} ${yB_prev} Z`;
-        segments.push({ path, isBullish });
+      const p = ichimoku[i - 1];
+      const c = ichimoku[i];
+      if (!p || !c || p.spanA == null || p.spanB == null || c.spanA == null || c.spanB == null) continue;
+      const before = p.spanA - p.spanB;
+      const after = c.spanA - c.spanB;
+      const quad = (x1: number, a1: number, b1: number, x2: number, a2: number, b2: number) =>
+        `M${x1},${getY(a1)}L${x2},${getY(a2)}L${x2},${getY(b2)}L${x1},${getY(b1)}Z`;
+      const x1 = getX(i - 1);
+      const x2 = getX(i);
+      if (before * after < 0) {
+        const t = before / (before - after);
+        const xm = x1 + (x2 - x1) * t;
+        const meet = p.spanA + (c.spanA - p.spanA) * t;
+        path += before > 0 === bullish ? quad(x1, p.spanA, p.spanB, xm, meet, meet) : quad(xm, meet, meet, x2, c.spanA, c.spanB);
+      } else if (before + after >= 0 === bullish) {
+        path += quad(x1, p.spanA, p.spanB, x2, c.spanA, c.spanB);
       }
     }
-
-    return segments;
+    return path;
   };
 
-  // TradingView식 범례 지표 줄 (평소엔 기간, 포인터가 있으면 그 봉의 값)
-  const legendIndicators: LegendIndicator[] = [];
+  // 차트 위 줄: 눌러서 켜고 끄고, 봉을 가리키면 그 봉의 값도 보임
+  const legendItems: LegendItem[] = [];
+  const valueText = (v: number | null | undefined) => shortValue(fmtVal(v));
   if (showMA) {
-    legendIndicators.push({
-      key: 'ma',
-      name: '이동평균선',
-      visible: maVisible,
-      items: [ma5Full, ma20Full, ma60Full, ma120Full, ma200Full].map((series, i) => ({
-        label: String(MA_PERIODS[i]),
-        value: series[infoGlobalIdx],
-        color: MA_DOT_COLORS[i],
-      })),
-      onToggleVisible: () => setMaVisible((v) => !v),
-      onRemove: () => setShowMA(false),
+    MA_LINES.forEach((l, i) => {
+      const off = hiddenMA.includes(l.period);
+      legendItems.push({
+        key: `ma${l.period}`,
+        label: `${l.period}`,
+        name: `${l.period} 이동평균선`,
+        swatch: l.color[theme],
+        value: valueText(maFull[i][infoGlobalIdx]),
+        visible: !off,
+        onToggle: () => setHiddenMA((prev) => (off ? prev.filter((p) => p !== l.period) : [...prev, l.period])),
+      });
     });
   }
   if (showIchimoku) {
     const ich = ichimokuFull[infoGlobalIdx];
-    legendIndicators.push({
+    legendItems.push({
       key: 'ichimoku',
-      name: '일목균형표',
+      label: '일목 구름',
+      name: '일목 구름',
+      swatch: `linear-gradient(90deg, ${upColor} 50%, ${downColor} 50%)`,
+      value: `${valueText(ich?.spanA)} / ${valueText(ich?.spanB)}`,
       visible: ichVisible,
-      items: [
-        { label: '선행1', value: ich?.spanA, color: ICHIMOKU_SPAN_A_COLOR },
-        { label: '선행2', value: ich?.spanB, color: ICHIMOKU_SPAN_B_COLOR },
-      ],
-      onToggleVisible: () => setIchVisible((v) => !v),
-      onRemove: () => setShowIchimoku(false),
+      onToggle: () => setIchVisible((v) => !v),
     });
   }
   if (showBollinger) {
     const bb = bbandsFull[infoGlobalIdx];
-    legendIndicators.push({
+    legendItems.push({
       key: 'bollinger',
+      label: '볼린저',
       name: '볼린저 밴드',
+      swatch: BOLLINGER_LINE[theme],
+      value: `${valueText(bb?.upper)} / ${valueText(bb?.lower)}`,
       visible: bbVisible,
-      items: [
-        { label: '20', value: bb?.upper, color: BOLLINGER_COLOR },
-        { label: '2σ', value: bb?.lower, color: BOLLINGER_COLOR },
-      ],
-      onToggleVisible: () => setBbVisible((v) => !v),
-      onRemove: () => setShowBollinger(false),
+      onToggle: () => setBbVisible((v) => !v),
     });
   }
 
-  // 이동·확대 버튼 묶음 (PC 오버레이)
+  // 선 끝 숫자: 보이는 마지막 봉의 이동평균 옆 (겹치면 벌림)
+  const maEnds = maLines.flatMap((l) => {
+    const v = l.values[data.length - 1];
+    return v == null ? [] : [{ period: l.period, color: l.color, y: getY(v) }];
+  });
+  const maEndYs = spreadLabels(maEnds.map((e) => e.y), fontSize + 2, paddingTop, chartHeight - paddingBottom);
+  const halo = { stroke: 'var(--bg-surface)', strokeWidth: 3, strokeLinejoin: 'round', paintOrder: 'stroke' } as const;
+  const textProps = { fontSize, fontFamily: CHART_FONT, className: 'num' };
+
+  // 현재가 배지: 전일보다 올랐으면 빨강 (화면 위쪽 등락 색과 같은 기준)
+  const currentY = getY(currentPrice);
+  const prevClose = totalCandles > 1 ? baseData[totalCandles - 2].close : latestCandle.open;
+  const currentColor = currentPrice >= prevClose ? upColor : downColor;
+
+  // 이동·확대 버튼 묶음 (PC, 차트 아래)
   const navButtons = [
     {
       key: 'left',
       title: '과거로 이동',
-      icon: <ChevronLeft className="w-3.5 h-3.5" />,
+      icon: <ChevronLeft className="w-4 h-4" />,
       onClick: () => panByCandles(-Math.max(1, Math.round((effectiveEnd - effectiveStart) * 0.25))),
       disabled: effectiveStart <= 0,
     },
     {
       key: 'out',
       title: '축소',
-      icon: <Minus className="w-3.5 h-3.5" />,
+      icon: <Minus className="w-4 h-4" />,
       onClick: () => zoomAt(0.5, 1.25),
       disabled: effectiveStart <= 0 && effectiveEnd >= maxAllowedEnd,
     },
     {
       key: 'in',
       title: '확대',
-      icon: <Plus className="w-3.5 h-3.5" />,
+      icon: <Plus className="w-4 h-4" />,
       onClick: () => zoomAt(0.5, 0.8),
       disabled: effectiveEnd - effectiveStart + 1 <= 5,
     },
     {
       key: 'right',
       title: '최근으로 이동',
-      icon: <ChevronRight className="w-3.5 h-3.5" />,
+      icon: <ChevronRight className="w-4 h-4" />,
       onClick: () => panByCandles(Math.max(1, Math.round((effectiveEnd - effectiveStart) * 0.25))),
       disabled: effectiveEnd >= maxAllowedEnd,
     },
     {
       key: 'reset',
       title: '처음 화면으로 (더블클릭)',
-      icon: <RotateCcw className="w-3.5 h-3.5" />,
+      icon: <RotateCcw className="w-4 h-4" />,
       onClick: () => {
         setViewRange(null);
         clearHover();
@@ -927,7 +906,7 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
       aria-label={btn.title}
       onClick={btn.onClick}
       disabled={btn.disabled}
-      className="w-7 h-7 flex items-center justify-center rounded-pill text-ink hover:bg-surface-soft transition active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+      className="w-9 h-8 flex items-center justify-center rounded-pill text-muted hover:text-ink hover:bg-surface-soft transition active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
     >
       {btn.icon}
     </button>
@@ -937,7 +916,7 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
     <div className="space-y-3">
       {/* 차트 위 한 줄: [봉 주기 등 toolbarStart] [보조지표 드롭다운] */}
       <div className="relative flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex items-center gap-1 min-[380px]:gap-2 min-w-0">
         {toolbarStart}
         <div className="sm:relative min-w-0">
           <button
@@ -945,10 +924,10 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
             onClick={() => setIsIndicatorDropdownOpen(!isIndicatorDropdownOpen)}
             aria-haspopup="listbox"
             aria-expanded={isIndicatorDropdownOpen}
-            className="h-7 flex items-center justify-between gap-1.5 px-2.5 rounded-pill bg-surface-soft border border-hairline text-xs text-ink hover:border-ink transition cursor-pointer"
+            className="h-7 flex items-center justify-between gap-1 px-1.5 min-[380px]:gap-1.5 min-[380px]:px-2.5 rounded-pill bg-surface-soft border border-hairline text-xs text-ink hover:border-ink transition cursor-pointer"
           >
             <span className="flex items-center gap-1.5 min-w-0">
-              <TrendingUp className="w-3 h-3 text-ink shrink-0" />
+              <TrendingUp className="hidden min-[380px]:block w-3 h-3 text-ink shrink-0" />
               <span className="text-muted shrink-0">보조지표</span>
               <span className="hidden sm:inline font-semibold truncate">
                 {indicatorOptions
@@ -1001,11 +980,11 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
                     </span>
                     {opt.key === 'ma' && (
                       <span className="flex items-center gap-1 shrink-0">
-                        {MA_DOT_COLORS.map((color) => (
+                        {MA_LINES.map(({ period, color }) => (
                           <span
-                            key={color}
+                            key={period}
                             className="w-1.5 h-1.5 rounded-full"
-                            style={{ backgroundColor: color }}
+                            style={{ backgroundColor: color[theme] }}
                           />
                         ))}
                       </span>
@@ -1048,13 +1027,17 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
 
       </div>
 
-      <div
-        ref={containerRef}
-        className="relative w-full h-[306px] sm:h-[560px] lg:h-[600px] xl:h-[640px] flex flex-col select-none font-sans bg-surface rounded-panel p-2 border border-hairline overflow-hidden shadow-none"
-      >
+      <div ref={containerRef} className="space-y-1 select-none">
+        <ChartLegend
+          items={legendItems}
+          showValues={hoverIndex !== null}
+          candle={baseData[infoGlobalIdx]}
+          formatValue={valueText}
+          note={isInverted ? '가격축 뒤집힘' : undefined}
+        />
         <div
           ref={fixedSize ? undefined : plotRef}
-          className="relative flex-1 min-h-0"
+          className="relative w-full h-[290px] sm:h-[480px] lg:h-[520px] xl:h-[560px] overflow-hidden"
           onMouseEnter={() => {
             isPointerInsideRef.current = true;
           }}
@@ -1062,25 +1045,6 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
             isPointerInsideRef.current = false;
           }}
         >
-        {/* TradingView식 범례: 지표 값 (포인터가 가리키는 봉, 없으면 보이는 구간의 최근 봉) */}
-        <ChartLegend
-          symbol={symbol}
-          formatValue={fmtVal}
-          isMobile={isMobile}
-          isHovering={hoverIndex !== null}
-          indicators={legendIndicators}
-          collapsed={legendCollapsed}
-          onToggleCollapsed={() => setLegendCollapsed((prev) => !prev)}
-          footer={
-            // 뒤집힌 상태 표시 (잘못 읽지 않도록)
-            isInverted ? (
-              <span className="inline-flex items-center gap-1 h-5 px-2 rounded-pill bg-primary text-on-primary text-[11px] font-sans">
-                <FlipVertical2 className="w-3 h-3" />
-                가격축 뒤집힘
-              </span>
-            ) : undefined
-          }
-        />
         <svg
           ref={svgRef}
           className="w-full h-full select-none"
@@ -1107,356 +1071,164 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
           {chartWidth > 0 && (
           <>
           {yTicks.map((tick, i) => (
-            <g key={i}>
-              <line
-                x1={paddingLeft}
-                y1={tick.y}
-                x2={chartWidth - paddingRight}
-                y2={tick.y}
-                stroke={theme === 'light' ? '#f0f0f0' : '#2a2a2a'}
-                strokeDasharray="2 2"
-                strokeWidth="1"
-                shapeRendering="crispEdges"
-              />
-              <text
-                x={chartWidth - paddingRight + 6}
-                y={tick.y + (isMobile ? 5 : 3.5)}
-                fill={theme === 'light' ? '#767676' : '#a3a3a3'}
-                fontSize={isMobile ? '14' : '11'}
-                fontWeight={isMobile ? '500' : '400'}
-                fontFamily={CHART_FONT}
-                style={{ letterSpacing: '-0.2px' }}
-                textAnchor="start"
-                className="num"
-              >
-                {fmtVal(tick.val)}
-              </text>
+            <g key={tick.val}>
+              <line x1={0} x2={chartWidth - paddingRight} y1={tick.y} y2={tick.y} stroke="var(--border-hairline-soft)" shapeRendering="crispEdges" />
+              {/* 현재가 배지와 겹치는 눈금 글씨는 뺌 */}
+              {Math.abs(tick.y - currentY) > 18 && (
+                <text x={chartWidth - 6} y={tick.y + fontSize * 0.35} textAnchor="end" fill="var(--text-muted)" {...textProps}>
+                  {tickTexts[i]}
+                </text>
+              )}
             </g>
           ))}
 
           {drawIchimoku && (
-            <g pointerEvents="none">
-              {createCloudSegments().map((seg, idx) => (
-                <path
-                  key={idx}
-                  d={seg.path}
-                  fill={seg.isBullish ? 'rgba(239, 68, 68, 0.22)' : 'rgba(59, 130, 246, 0.22)'}
-                  stroke="none"
-                />
-              ))}
-              {/* 구름 경계: 선행스팬1·2 */}
-              <path d={createPathD(ichimoku.map((ich) => (ich ? ich.spanA : null)))} stroke={ICHIMOKU_SPAN_A_COLOR} strokeWidth="1" fill="none" />
-              <path d={createPathD(ichimoku.map((ich) => (ich ? ich.spanB : null)))} stroke={ICHIMOKU_SPAN_B_COLOR} strokeWidth="1" fill="none" />
+            <g pointerEvents="none" shapeRendering="crispEdges">
+              <path d={cloudPath(true)} fill={upColor} fillOpacity={CLOUD_OPACITY} />
+              <path d={cloudPath(false)} fill={downColor} fillOpacity={CLOUD_OPACITY} />
             </g>
           )}
 
           {drawBollinger && (
-            <>
-              <path d={createBandFillPath()} fill="rgba(96, 165, 250, 0.08)" />
-              <path
-                d={createPathD(bbands.map((b) => (b ? b.upper : null)))}
-                stroke={BOLLINGER_COLOR}
-                strokeWidth="1.2"
-                strokeDasharray="3 3"
-                fill="none"
-              />
-              <path
-                d={createPathD(bbands.map((b) => (b ? b.lower : null)))}
-                stroke={BOLLINGER_COLOR}
-                strokeWidth="1.2"
-                strokeDasharray="3 3"
-                fill="none"
-              />
-            </>
-          )}
-
-          {drawMA && (
-            <>
-              <path d={createPathD(ma5)} stroke="#F59E0B" strokeWidth="1.5" fill="none" />
-              <path d={createPathD(ma20)} stroke="#06B6D4" strokeWidth="1.5" fill="none" />
-              <path d={createPathD(ma60)} stroke="#10B981" strokeWidth="1.5" fill="none" />
-              <path d={createPathD(ma120)} stroke="#8B5CF6" strokeWidth="1.5" fill="none" />
-              <path d={createPathD(ma200)} stroke="#F43F5E" strokeWidth="1.5" fill="none" />
-            </>
+            <g pointerEvents="none" fill="none" stroke={BOLLINGER_LINE[theme]}>
+              <path d={createBandFillPath()} fill={BOLLINGER_LINE[theme]} fillOpacity={0.07} stroke="none" />
+              <path d={createPathD(bbands.map((b) => (b ? b.upper : null)))} strokeWidth={1.2} strokeDasharray="3 3" />
+              <path d={createPathD(bbands.map((b) => (b ? b.lower : null)))} strokeWidth={1.2} strokeDasharray="3 3" />
+            </g>
           )}
 
           {labelIndices.map((i, k) => {
-            const dateStr = getLabelDateStr(i);
-            const x = getX(i);
             const isFirst = k === 0;
             const isLast = k === labelIndices.length - 1;
-            const anchor = isFirst ? 'start' : isLast ? 'end' : 'middle';
-            const posX = isFirst ? paddingLeft : isLast ? chartWidth - paddingRight : x;
-
             return (
               <text
                 key={i}
-                x={posX}
-                y={chartHeight - (isMobile ? 14 : 10)}
-                fill={theme === 'light' ? '#767676' : '#a3a3a3'}
-                fontSize={isMobile ? '14' : '11'}
-                fontWeight={isMobile ? '500' : '400'}
-                fontFamily={CHART_FONT}
-                style={{ letterSpacing: '-0.2px' }}
-                textAnchor={anchor}
-                className="num"
+                x={isFirst ? 0 : isLast ? paddingLeft + usableWidth : getX(i)}
+                y={chartHeight - 8}
+                textAnchor={isFirst ? 'start' : isLast ? 'end' : 'middle'}
+                fill="var(--text-muted)"
+                {...textProps}
               >
-                {dateStr}
+                {getLabelDateStr(i)}
               </text>
             );
           })}
 
           {data.map((d, i) => {
-            const slotWidth = usableWidth / totalSlots;
-            const centerX = getX(i);
-            const bodyWidth = Math.max(slotWidth * 0.65, 2.5);
-            const candleX = centerX - bodyWidth / 2;
-
-            const isUp = d.close >= d.open;
-            const color = isUp ? '#EF4444' : '#3B82F6';
-
-            const yOpen = getY(d.open);
-            const yClose = getY(d.close);
-            const yHigh = getY(d.high);
-            const yLow = getY(d.low);
-
-            const candleTop = Math.min(yOpen, yClose);
-            const candleHeight = Math.max(Math.abs(yClose - yOpen), 1.5);
-
+            const x = getX(i);
+            const color = d.close >= d.open ? upColor : downColor;
+            const box = candleBox(x, usableWidth / totalSlots, getY(d.open), getY(d.close));
             return (
-              <g key={i} shapeRendering="crispEdges">
+              <g key={d.date}>
                 <line
-                  x1={centerX}
-                  y1={yHigh}
-                  x2={centerX}
-                  y2={yLow}
+                  x1={x}
+                  x2={x}
+                  y1={getY(d.high)}
+                  y2={getY(d.low)}
                   stroke={color}
-                  strokeWidth={1.5}
-                  shapeRendering="crispEdges"
+                  strokeWidth={Math.min(1.2, box.width)}
+                  strokeLinecap="round"
                 />
-                <rect
-                  x={candleX}
-                  y={candleTop}
-                  width={bodyWidth}
-                  height={candleHeight}
-                  fill={color}
-                  stroke={color}
-                  strokeWidth={1}
-                  shapeRendering="crispEdges"
-                />
+                <rect x={box.x} y={box.y} width={box.width} height={box.height} rx={box.radius} fill={color} />
               </g>
             );
           })}
 
-          {currentPrice > 0 && (() => {
-            const yCurrent = getY(currentPrice);
-            if (yCurrent < paddingTop || yCurrent > chartHeight - paddingBottom) return null;
-            const strVal = fmtVal(currentPrice);
-            const isPriceUp = latestCandle && latestCandle.close >= latestCandle.open;
-            const badgeColor = isPriceUp ? '#F04452' : '#3182F6';
-            const badgeWidth = isMobile
-              ? Math.min(Math.max(strVal.length * 9.2 + 14, 70), paddingRight - 2)
-              : Math.min(Math.max(strVal.length * 6.8 + 10, 52), 84);
-            const badgeX = chartWidth - paddingRight + 1;
+          <g pointerEvents="none" fill="none" strokeLinejoin="round" strokeLinecap="round">
+            {maLines.map((l) => (
+              <path key={l.period} d={createPathD(l.values)} stroke={l.color} strokeWidth={compact ? 1.4 : 1.6} />
+            ))}
+          </g>
+
+          {currentPrice > 0 && currentY >= paddingTop && currentY <= chartHeight - paddingBottom && (
+            <g pointerEvents="none">
+              <line
+                x1={getX(data.length - 1)}
+                x2={chartWidth - paddingRight}
+                y1={currentY}
+                y2={currentY}
+                stroke={currentColor}
+                strokeDasharray="2 3"
+              />
+              <rect x={chartWidth - paddingRight + 2} y={currentY - 11} width={paddingRight - 2} height={22} rx={11} fill={currentColor} />
+              <text
+                x={chartWidth - paddingRight / 2 + 1}
+                y={currentY + fontSize * 0.35}
+                textAnchor="middle"
+                fill="#FFFFFF"
+                fontWeight="700"
+                {...textProps}
+              >
+                {currentText}
+              </text>
+            </g>
+          )}
+
+          <g pointerEvents="none" fontWeight="600">
+            {maEnds.map((e, i) => (
+              <text
+                key={e.period}
+                x={Math.min(getX(data.length - 1) + Math.max(7, usableWidth / totalSlots / 2 + 3), chartWidth - paddingRight - String(e.period).length * charW)}
+                y={maEndYs[i] + fontSize * 0.35}
+                fill={e.color}
+                {...halo}
+                {...textProps}
+              >
+                {e.period}
+              </text>
+            ))}
+          </g>
+
+          {[
+            { name: '최고', idx: maxIdx, value: maxCandle?.high, above: !isInverted },
+            { name: '최저', idx: minIdx, value: minCandle?.low, above: isInverted },
+          ].map(({ name, idx, value, above }) => {
+            if (value == null) return null;
+            const text = `${name} ${valueText(value)}`;
             return (
-              <g pointerEvents="none">
-                <line
-                  x1={paddingLeft}
-                  y1={yCurrent}
-                  x2={chartWidth - paddingRight}
-                  y2={yCurrent}
-                  stroke={badgeColor}
-                  strokeDasharray="2 2"
-                  strokeWidth="1.2"
-                  shapeRendering="crispEdges"
-                />
-                <rect
-                  x={badgeX}
-                  y={isMobile ? yCurrent - 11 : yCurrent - 9}
-                  width={badgeWidth}
-                  height={isMobile ? '22' : '18'}
-                  rx={isMobile ? '4' : '3'}
-                  fill={badgeColor}
-                />
-                <text
-                  x={badgeX + badgeWidth / 2}
-                  y={isMobile ? yCurrent + 4.5 : yCurrent + 3.5}
-                  fill="#FFFFFF"
-                  fontSize={isMobile ? '14' : '11'}
-                  fontWeight="700"
-                  fontFamily={CHART_FONT}
-                  style={{ letterSpacing: '-0.2px' }}
-                  textAnchor="middle"
-                  className="num"
-                >
-                  {strVal}
-                </text>
-              </g>
+              <text
+                key={name}
+                x={clampX(getX(idx), text.length * charW + 10)}
+                y={extremeLabelY(getY(value), above)}
+                textAnchor="middle"
+                fill="var(--text-ink)"
+                fontWeight="500"
+                pointerEvents="none"
+                {...halo}
+                {...textProps}
+              >
+                {text}
+              </text>
             );
-          })()}
-
-          {maxCandle && maxCandle.high != null && (() => {
-            const x = getX(maxIdx);
-            const y = getY(maxCandle.high);
-            const anchor = getSmartAnchor(maxIdx);
-            const diffText = `${maxDiffPct >= 0 ? '+' : ''}${maxDiffPct.toFixed(1)}%`;
-
-            // 평소엔 점 위, 뒤집기 시 최고가가 화면 아래쪽이므로 점 아래
-            const { textY, arrowY, arrow } = placeExtremeLabel(y, !isInverted);
-
-            return (
-              <g pointerEvents="none">
-                <text
-                  x={x}
-                  y={arrowY}
-                  fill="#F04452"
-                  fontSize={isMobile ? '13' : '11'}
-                  fontWeight="700"
-                  fontFamily={CHART_FONT}
-                  textAnchor="middle"
-                >
-                  {arrow}
-                </text>
-                <text
-                  x={x}
-                  y={textY}
-                  fill="#F04452"
-                  fontSize={isMobile ? '14' : '11'}
-                  fontWeight="600"
-                  fontFamily={CHART_FONT}
-                  style={{ letterSpacing: '-0.2px' }}
-                  textAnchor={anchor}
-                  className="num"
-                >
-                  {fmtVal(maxCandle.high)} ({diffText}, {formatDateShort(maxCandle.date)})
-                </text>
-              </g>
-            );
-          })()}
-
-          {minCandle && minCandle.low != null && (() => {
-            const x = getX(minIdx);
-            const y = getY(minCandle.low);
-            const anchor = getSmartAnchor(minIdx);
-            const diffText = `${minDiffPct >= 0 ? '+' : ''}${minDiffPct.toFixed(1)}%`;
-
-            // 평소엔 점 아래, 뒤집기 시 최저가가 화면 위쪽이므로 점 위
-            const { textY, arrowY, arrow } = placeExtremeLabel(y, isInverted);
-
-            return (
-              <g pointerEvents="none">
-                <text
-                  x={x}
-                  y={arrowY}
-                  fill="#3182F6"
-                  fontSize={isMobile ? '13' : '11'}
-                  fontWeight="700"
-                  fontFamily={CHART_FONT}
-                  textAnchor="middle"
-                >
-                  {arrow}
-                </text>
-                <text
-                  x={x}
-                  y={textY}
-                  fill="#3182F6"
-                  fontSize={isMobile ? '14' : '11'}
-                  fontWeight="600"
-                  fontFamily={CHART_FONT}
-                  style={{ letterSpacing: '-0.2px' }}
-                  textAnchor={anchor}
-                  className="num"
-                >
-                  {fmtVal(minCandle.low)} ({diffText}, {formatDateShort(minCandle.date)})
-                </text>
-              </g>
-            );
-          })()}
+          })}
 
           {/* 십자선: 세로·가로 점선 + 오른쪽 가격 배지 + 아래 날짜 배지 */}
           {hoverIndex !== null && hoverIndex >= 0 && hoverIndex < data.length && (() => {
-            const centerX = getX(hoverIndex);
-            const lineColor = theme === 'light' ? '#8a8580' : '#8f8f8f';
-            const badgeFill = theme === 'light' ? '#37352f' : '#e5e5e5';
-            const badgeText = theme === 'light' ? '#ffffff' : '#111111';
-            const fontSize = isMobile ? 14 : 11;
-            const badgeH = isMobile ? 22 : 18;
+            const x = getX(hoverIndex);
             const yRatio = hoverY != null ? (hoverY - paddingTop) / usableHeight : 0;
-            const priceVal = hoverY != null ? minVal + (isInverted ? yRatio : 1 - yRatio) * range : null;
-            const priceStr = priceVal != null ? fmtVal(priceVal) : '';
-            // 가격축 영역(paddingRight) 밖으로 넘치지 않게 제한
-            const priceW = Math.min(
-              paddingRight - 2,
-              isMobile
-                ? Math.max(priceStr.length * 9.2 + 14, 70)
-                : Math.max(priceStr.length * 6.8 + 10, 52)
-            );
-            const dateStr = formatDateShort(data[hoverIndex].date);
-            const dateW = isMobile ? dateStr.length * 8.8 + 14 : dateStr.length * 7 + 12;
-            const dateX = Math.max(paddingLeft, Math.min(chartWidth - paddingRight - dateW, centerX - dateW / 2));
-            const dateY = chartHeight - paddingBottom + 2;
-
+            const priceText = valueText(minVal + (isInverted ? yRatio : 1 - yRatio) * range);
+            const dateText = formatDateShort(data[hoverIndex].date);
+            const dateW = dateText.length * charW + 18;
+            const dateX = clampX(x, dateW);
+            const badgeText = { textAnchor: 'middle', fill: 'var(--bg-surface)', fontWeight: 600, ...textProps } as const;
             return (
               <g pointerEvents="none">
-                <line
-                  x1={centerX}
-                  y1={paddingTop}
-                  x2={centerX}
-                  y2={chartHeight - paddingBottom}
-                  stroke={lineColor}
-                  strokeDasharray="4 3"
-                  strokeWidth={1}
-                  shapeRendering="crispEdges"
-                />
+                <g stroke="var(--text-subtle)" strokeDasharray="3 3" shapeRendering="crispEdges">
+                  <line x1={x} x2={x} y1={paddingTop - 10} y2={chartHeight - paddingBottom} />
+                  {hoverY != null && <line x1={0} x2={chartWidth - paddingRight} y1={hoverY} y2={hoverY} />}
+                </g>
+                <circle cx={x} cy={getY(data[hoverIndex].close)} r={4} fill="var(--text-ink)" stroke="var(--bg-surface)" strokeWidth={2} />
                 {hoverY != null && (
-                  <line
-                    x1={paddingLeft}
-                    y1={hoverY}
-                    x2={chartWidth - paddingRight}
-                    y2={hoverY}
-                    stroke={lineColor}
-                    strokeDasharray="4 3"
-                    strokeWidth={1}
-                    shapeRendering="crispEdges"
-                  />
-                )}
-                <circle cx={centerX} cy={getY(data[hoverIndex].close)} r={3.5} fill={lineColor} />
-                {hoverY != null && (
-                  <g>
-                    <rect
-                      x={chartWidth - paddingRight + 1}
-                      y={hoverY - badgeH / 2}
-                      width={priceW}
-                      height={badgeH}
-                      rx={3}
-                      fill={badgeFill}
-                    />
-                    <text
-                      x={chartWidth - paddingRight + 1 + priceW / 2}
-                      y={hoverY + fontSize * 0.35}
-                      fill={badgeText}
-                      fontSize={fontSize}
-                      fontWeight="600"
-                      fontFamily={CHART_FONT}
-                      textAnchor="middle"
-                      className="num"
-                    >
-                      {priceStr}
+                  <>
+                    <rect x={chartWidth - paddingRight + 2} y={hoverY - 11} width={paddingRight - 2} height={22} rx={11} fill="var(--text-ink)" />
+                    <text x={chartWidth - paddingRight / 2 + 1} y={hoverY + fontSize * 0.35} {...badgeText}>
+                      {priceText}
                     </text>
-                  </g>
+                  </>
                 )}
-                <rect x={dateX} y={dateY} width={dateW} height={badgeH} rx={3} fill={badgeFill} />
-                <text
-                  x={dateX + dateW / 2}
-                  y={dateY + badgeH / 2 + fontSize * 0.35}
-                  fill={badgeText}
-                  fontSize={fontSize}
-                  fontWeight="600"
-                  fontFamily={CHART_FONT}
-                  textAnchor="middle"
-                  className="num"
-                >
-                  {dateStr}
+                <rect x={dateX - dateW / 2} y={chartHeight - paddingBottom + 4} width={dateW} height={22} rx={11} fill="var(--text-ink)" />
+                <text x={dateX} y={chartHeight - paddingBottom + 15 + fontSize * 0.35} {...badgeText}>
+                  {dateText}
                 </text>
               </g>
             );
@@ -1481,15 +1253,11 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
           </div>
         )}
 
-        {/* 이동·확대 버튼 (PC 전용 오버레이, 모바일은 제스처·두 번 탭으로 조작) */}
-        <div className="hidden sm:flex absolute right-2 bottom-10 z-10 items-center gap-1 p-1 bg-surface border border-hairline rounded-pill">
-          {navButtons}
-        </div>
         </div>
 
-
+        {/* 이동·확대 버튼 (PC 전용, 모바일은 제스처·두 번 탭으로 조작) */}
+        <div className="hidden sm:flex justify-end gap-1">{navButtons}</div>
       </div>
-
     </div>
   );
 };
