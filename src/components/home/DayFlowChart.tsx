@@ -158,7 +158,11 @@ export const DayFlowChart: React.FC<{
               누가 사고 팔았나
             </button>
           </h3>
-          <span className="text-[13px] text-muted num">{active === null ? flowSentence(flow.rows) : `${flow.times[active]}까지 합계`}</span>
+          {/* 문장이 두 줄로 넘어간 화면에서 값을 읽는 동안 아래 줄이 움직이지 않게 자리를 남김 */}
+          <span className="grid max-[374px]:-mt-2.5 pointer-events-none text-[13px] text-muted num">
+            <span className={`col-start-1 row-start-1 ${active === null ? '' : 'invisible'}`}>{flowSentence(flow.rows)}</span>
+            {active !== null && <span className="col-start-1 row-start-1 sm:text-right">{flow.times[active]}까지 합계</span>}
+          </span>
         </div>
         {xs.length > 0 ? (
           width > 0 && (

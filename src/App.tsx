@@ -108,6 +108,8 @@ export default function App() {
     }
 
     if (activeCategory === 'INVESTOR') {
+      // 주소의 시장으로 열고, 주소가 바뀌면 다시 엶
+      const investorMarket = targetSymbol === 'KOSDAQ' ? 'KOSDAQ' : 'KOSPI';
       if (activeItemCode === INVESTOR_CUM_ITEM_CODE) {
         return (
           <InvestorCumulativeView
@@ -121,18 +123,20 @@ export default function App() {
       if (activeItemCode === 'INVESTOR_DAILY_NET') {
         return (
           <InvestorDailyNetView
+            key={investorMarket}
             theme={theme}
             refreshKey={refreshKey}
             intradayDate={intradayDate}
             onIntradayDateChange={setIntradayDate}
-            initialMarket={targetSymbol === 'KOSDAQ' ? 'KOSDAQ' : 'KOSPI'}
+            initialMarket={investorMarket}
           />
         );
       }
       if (activeItemCode === 'INVESTOR_NET') {
         return (
           <InvestorNetView
-            initialMarket={targetSymbol === 'KOSDAQ' ? 'KOSDAQ' : 'KOSPI'}
+            key={investorMarket}
+            initialMarket={investorMarket}
             startDate={startDate}
             endDate={endDate}
             periodType={periodType}

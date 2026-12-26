@@ -40,6 +40,10 @@ const KrRateRow: React.FC<{ section: Section<PolicyRatesResponse>; onOpen: () =>
   );
 };
 
+const ForeignAmount: React.FC<{ value: number; compact: boolean }> = ({ value, compact }) => (
+  <p className="text-lg sm:text-[22px] font-bold tracking-tight text-ink num mt-0.5">{compact ? formatFlow(value) : formatCurrencyDetail(value)}</p>
+);
+
 export const KrSummary: React.FC<{ data: SummaryData; index: KrIndex; onIndexChange: (v: KrIndex) => void } & MarketViewProps> = ({ data, index, onIndexChange, onNavigate, onRetry }) => {
   const name = index === 'KOSPI' ? '코스피' : '코스닥';
   const series = data.indices.data?.[index];
@@ -71,34 +75,32 @@ export const KrSummary: React.FC<{ data: SummaryData; index: KrIndex; onIndexCha
       </Card>
 
       <Card className="lg:col-span-4">
-        <SectionBody section={data.foreign} what="외국인 수급" onRetry={onRetry} skeleton="h-44 sm:h-[440px]">
-          {({ recent, cumulative }) => (
-            <div className="grid grid-cols-2 lg:grid-cols-1 gap-4 sm:gap-7">
-              <div className="min-w-0">
-                <TitleLink onClick={() => onNavigate('INVESTOR', 'INVESTOR_NET', index)}>외국인, 최근 20일</TitleLink>
-                {recent ? (
-                  <>
-                    <p className="text-lg sm:text-[22px] font-bold tracking-tight text-ink num mt-0.5">{isMobile ? formatFlow(recent.total) : formatCurrencyDetail(recent.total)}</p>
-                    <NetBars key={index} items={recent.items} note={`${name} 하루 순매수`} height={isMobile ? 72 : 110} />
-                  </>
-                ) : (
-                  <NoData />
-                )}
-              </div>
-              <div className="min-w-0">
-                <TitleLink onClick={() => onNavigate('INVESTOR', INVESTOR_CUM_ITEM_CODE, INVESTOR_CUM_SYMBOL)}>외국인, 2년 누적</TitleLink>
-                {cumulative.length > 0 ? (
-                  <>
-                    <p className="text-lg sm:text-[22px] font-bold tracking-tight text-ink num mt-0.5 mb-2.5">{isMobile ? formatFlow(cumulative[cumulative.length - 1].value) : formatCurrencyDetail(cumulative[cumulative.length - 1].value)}</p>
-                    <TrendChart points={cumulative} height={isMobile ? 116 : 240} tone="foreigner" withYear label={`${name} 외국인 2년 누적 순매수`} format={formatFlow} />
-                  </>
-                ) : (
-                  <NoData />
-                )}
-              </div>
-            </div>
-          )}
-        </SectionBody>
+        <div className="grid grid-cols-2 lg:grid-cols-1 gap-4 sm:gap-7">
+          <div className="min-w-0">
+            <TitleLink onClick={() => onNavigate('INVESTOR', 'INVESTOR_NET', index)}>외국인, 최근 20일</TitleLink>
+            <SectionBody section={data.foreignRecent} what="외국인 최근 20일" onRetry={onRetry} skeleton="h-32 sm:h-44">
+              {({ items, total }) => (
+                <>
+                  <ForeignAmount value={total} compact={isMobile} />
+                  <NetBars key={index} items={items} note={`${name} 하루 순매수`} height={isMobile ? 72 : 110} />
+                </>
+              )}
+            </SectionBody>
+          </div>
+          <div className="min-w-0">
+            <TitleLink onClick={() => onNavigate('INVESTOR', INVESTOR_CUM_ITEM_CODE, INVESTOR_CUM_SYMBOL)}>외국인, 2년 누적</TitleLink>
+            <SectionBody section={data.foreignTotal} what="외국인 2년 누적" onRetry={onRetry} skeleton="h-32 sm:h-60">
+              {(points) => (
+                <>
+                  <div className="mb-2.5">
+                    <ForeignAmount value={points[points.length - 1].value} compact={isMobile} />
+                  </div>
+                  <TrendChart points={points} height={isMobile ? 116 : 240} tone="foreigner" withYear label={`${name} 외국인 2년 누적 순매수`} format={formatFlow} />
+                </>
+              )}
+            </SectionBody>
+          </div>
+        </div>
       </Card>
 
       <div className="lg:col-span-12 grid gap-2.5 sm:gap-3.5 md:grid-cols-2 lg:grid-cols-3">

@@ -74,11 +74,19 @@ export const TrendChart: React.FC<{
   );
 };
 
-/** 십자선 옆 말풍선: 오른쪽 절반에서는 왼쪽에 붙임 */
+// 이보다 좁은 그래프는 십자선 옆에 말풍선 자리가 없음
+const TIP_SIDE_MIN = 260;
+
+/** 십자선 말풍선: 오른쪽 절반에서는 왼쪽에 붙임. 좁은 그래프에서는 십자선 위에 겹쳐 그래프 밖으로 나가지 않게 함 */
+const tipStyle = (x: number, width: number): React.CSSProperties => {
+  if (width < TIP_SIDE_MIN) return { left: x, transform: `translateX(-${(x / width) * 100}%)` };
+  return x > width / 2 ? { right: width - x + 10 } : { left: x + 10 };
+};
+
 export const Tip: React.FC<{ x: number; width: number; children: React.ReactNode }> = ({ x, width, children }) => (
   <div
     className="absolute top-0 z-10 pointer-events-none rounded-md bg-ink text-canvas text-xs num px-2.5 py-1.5 whitespace-nowrap"
-    style={x > width / 2 ? { right: width - x + 10 } : { left: x + 10 }}
+    style={tipStyle(x, width)}
   >
     {children}
   </div>

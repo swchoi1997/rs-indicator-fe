@@ -113,28 +113,24 @@ const loadMacro = () =>
 
 const loadRates = (): Promise<PolicyRatesResponse> => getPolicyRates(daysAgo(HISTORY_DAYS), today());
 
-export interface ForeignFlow {
-  recent: { items: DatedValue[]; total: number } | null;
-  cumulative: DatedValue[];
-}
+type ForeignRecent = NonNullable<ReturnType<typeof recentForeignNets>>;
 
-const loadForeign = async (market: KrIndex): Promise<ForeignFlow> => {
-  const [nets, cum] = await Promise.all([
-    getInvestorNet(daysAgo(45), today(), market),
-    getInvestorNetCumulative(dayjs().subtract(2, 'year').format(DATE), today(), market),
-  ]);
-  return {
-    recent: recentForeignNets(nets),
-    cumulative: [...cum].sort((a, b) => a.dt.localeCompare(b.dt)).map((c) => ({ date: c.dt, value: c.foreigner_cum_net ?? 0 })),
-  };
+const loadForeignRecent = async (market: KrIndex): Promise<ForeignRecent | null> => recentForeignNets(await getInvestorNet(daysAgo(45), today(), market));
+
+const loadForeignTotal = async (market: KrIndex): Promise<DatedValue[] | null> => {
+  const rows = await getInvestorNetCumulative(dayjs().subtract(2, 'year').format(DATE), today(), market);
+  if (rows.length === 0) return null;
+  return [...rows].sort((a, b) => a.dt.localeCompare(b.dt)).map((c) => ({ date: c.dt, value: c.foreigner_cum_net ?? 0 }));
 };
 
 const loadDay = async (market: KrIndex): Promise<DayFlow | null> => buildDayFlow(await getInvestorDailyNet(market));
 
 const loadDayKospi = () => loadDay('KOSPI');
 const loadDayKosdaq = () => loadDay('KOSDAQ');
-const loadForeignKospi = () => loadForeign('KOSPI');
-const loadForeignKosdaq = () => loadForeign('KOSDAQ');
+const loadRecentKospi = () => loadForeignRecent('KOSPI');
+const loadRecentKosdaq = () => loadForeignRecent('KOSDAQ');
+const loadTotalKospi = () => loadForeignTotal('KOSPI');
+const loadTotalKosdaq = () => loadForeignTotal('KOSDAQ');
 
 export interface StockRow {
   code: string;
@@ -200,7 +196,8 @@ export interface SummaryData {
   macro: Section<SeriesMap>;
   rates: Section<PolicyRatesResponse>;
   day: Section<DayFlow>;
-  foreign: Section<ForeignFlow>;
+  foreignRecent: Section<ForeignRecent>;
+  foreignTotal: Section<DatedValue[]>;
   krStocks: Section<StockList>;
   usStocks: Section<StockList>;
   inflation: Section<MacroSeries[]>;
@@ -221,8 +218,10 @@ export function useSummaryData(market: Market, krIndex: KrIndex) {
   const rates = useSection('기준금리', loadRates, true, reloadKey);
   const dayKospi = useSection('코스피 수급', loadDayKospi, on('KOSPI'), reloadKey);
   const dayKosdaq = useSection('코스닥 수급', loadDayKosdaq, on('KOSDAQ'), reloadKey);
-  const foreignKospi = useSection('코스피 외국인', loadForeignKospi, on('KOSPI'), reloadKey);
-  const foreignKosdaq = useSection('코스닥 외국인', loadForeignKosdaq, on('KOSDAQ'), reloadKey);
+  const recentKospi = useSection('코스피 외국인 20일', loadRecentKospi, on('KOSPI'), reloadKey);
+  const recentKosdaq = useSection('코스닥 외국인 20일', loadRecentKosdaq, on('KOSDAQ'), reloadKey);
+  const totalKospi = useSection('코스피 외국인 누적', loadTotalKospi, on('KOSPI'), reloadKey);
+  const totalKosdaq = useSection('코스닥 외국인 누적', loadTotalKosdaq, on('KOSDAQ'), reloadKey);
   const krStocks = useSection('국내 관심 종목', loadKrStocks, on('KR'), reloadKey);
   const usStocks = useSection('미국 관심 종목', loadUsStocks, on('US'), reloadKey);
   const inflation = useSection('물가', loadInflation, on('US'), reloadKey);
@@ -230,10 +229,11 @@ export function useSummaryData(market: Market, krIndex: KrIndex) {
 
   const isKospi = krIndex === 'KOSPI';
   const day = isKospi ? dayKospi : dayKosdaq;
-  const foreign = isKospi ? foreignKospi : foreignKosdaq;
-  const shown = market === 'KR' ? [indices, macro, rates, day, foreign, krStocks] : [indices, macro, rates, usStocks, inflation, employment];
+  const foreignRecent = isKospi ? recentKospi : recentKosdaq;
+  const foreignTotal = isKospi ? totalKospi : totalKosdaq;
+  const shown = market === 'KR' ? [indices, macro, rates, day, foreignRecent, foreignTotal, krStocks] : [indices, macro, rates, usStocks, inflation, employment];
 
-  const data: SummaryData = { indices, macro, rates, day, foreign, krStocks, usStocks, inflation, employment };
+  const data: SummaryData = { indices, macro, rates, day, foreignRecent, foreignTotal, krStocks, usStocks, inflation, employment };
   return {
     data,
     refreshing: shown.some((s) => s.settledKey !== reloadKey),
