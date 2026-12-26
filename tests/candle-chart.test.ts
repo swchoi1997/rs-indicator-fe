@@ -2,7 +2,7 @@
  * 캔들 차트 다시 그리기 (TODO 124): 실제 픽셀 크기로 그리는 계산
  */
 import { describe, it, expect } from './harness.ts';
-import { axisTexts, candleBox, dateTickCount, plotWidthWithRoom, spreadLabels } from '../src/components/charts/MacroCandleChart/candleChartModel.ts';
+import { axisTexts, candleBox, clearOfEndLabels, dateTickCount, plotWidthWithRoom, spreadLabels } from '../src/components/charts/MacroCandleChart/candleChartModel.ts';
 import { calculateNiceTicks } from '../src/utils/chartScale.ts';
 
 describe('캔들 차트 계산 (TODO 124)', () => {
@@ -54,6 +54,13 @@ describe('캔들 차트 계산 (TODO 124)', () => {
     const w = plotWidthWithRoom(300, 100, 95, 30);
     expect(Math.round((w * 95) / 100)).toBe(270);
     expect(plotWidthWithRoom(300, 0, 0, 30)).toBe(300);
+  });
+
+  it('최고/최저 글씨가 선 끝 숫자와 겹치면 왼쪽으로 비킴', () => {
+    expect(clearOfEndLabels(260, 100, 80, 250, [105, 200], 14)).toBe(206);
+    // 높이가 다르거나 이미 왼쪽이면 그대로
+    expect(clearOfEndLabels(260, 100, 80, 250, [130, 200], 14)).toBe(260);
+    expect(clearOfEndLabels(120, 100, 80, 250, [105], 14)).toBe(120);
   });
 
   it('날짜 눈금 수는 폭에 맞춤', () => {

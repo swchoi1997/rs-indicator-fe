@@ -55,7 +55,7 @@ export const ChartLegend: React.FC<ChartLegendProps> = ({ items, showValues, can
             aria-label={item.name}
             title={`${item.name} ${item.visible ? '숨기기' : '보이기'}`}
             onClick={item.onToggle}
-            className={`h-11 sm:h-8 min-w-11 sm:min-w-0 px-2 sm:px-2.5 shrink-0 inline-flex items-center justify-center gap-1.5 rounded-pill text-xs whitespace-nowrap cursor-pointer transition-colors hover:bg-surface-soft ${
+            className={`h-11 md:h-8 min-w-11 md:min-w-0 px-2 sm:px-2.5 shrink-0 inline-flex items-center justify-center gap-1.5 rounded-pill text-xs whitespace-nowrap cursor-pointer transition-colors hover:bg-surface-soft ${
               item.visible ? 'text-ink' : 'text-muted line-through opacity-60'
             }`}
           >

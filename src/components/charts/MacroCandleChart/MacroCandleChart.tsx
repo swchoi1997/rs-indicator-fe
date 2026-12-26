@@ -21,7 +21,7 @@ import { calculateNiceTicks } from '../../../utils/chartScale';
 import { formatDateShort, formatVal } from '../../../utils/formatters';
 import { BOLLINGER_LINE, CANDLE_DOWN, CANDLE_UP, CLOUD_OPACITY, MA_LINES } from '../../../constants/candleChart';
 import { ChartLegend, type LegendItem } from './ChartLegend';
-import { axisTexts, candleBox, dateTickCount, plotWidthWithRoom, shortValue, spreadLabels } from './candleChartModel';
+import { axisTexts, candleBox, clearOfEndLabels, dateTickCount, plotWidthWithRoom, shortValue, spreadLabels } from './candleChartModel';
 
 const CHART_FONT = 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
 
@@ -369,7 +369,8 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
 
   const { width: chartWidth, height: chartHeight } = fixedSize ?? measured;
   const compact = isMobile && !fixedSize;
-  const fontSize = compact ? 11 : 12;
+  // 기도원 화면(고정 크기)은 멀리서 보므로 크게
+  const fontSize = fixedSize ? 14 : compact ? 11 : 12;
   const charW = fontSize * 0.62;
   const paddingTop = 24;
   const paddingBottom = 28;
@@ -850,6 +851,7 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
     return v == null ? [] : [{ period: l.period, color: l.color, y: getY(v) }];
   });
   const maEndYs = spreadLabels(maEnds.map((e) => e.y), fontSize + 2, paddingTop, chartHeight - paddingBottom);
+  const maEndX = getX(data.length - 1) + Math.max(7, usableWidth / totalSlots / 2 + 3);
   const halo = { stroke: 'var(--bg-surface)', strokeWidth: 3, strokeLinejoin: 'round', paintOrder: 'stroke' } as const;
   const textProps = { fontSize, fontFamily: CHART_FONT, className: 'num' };
 
@@ -1027,7 +1029,16 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
 
       </div>
 
-      <div ref={containerRef} className="space-y-1 select-none">
+      <div
+        ref={containerRef}
+        className="space-y-1 select-none"
+        onMouseEnter={() => {
+          isPointerInsideRef.current = true;
+        }}
+        onMouseLeave={() => {
+          isPointerInsideRef.current = false;
+        }}
+      >
         <ChartLegend
           items={legendItems}
           showValues={hoverIndex !== null}
@@ -1038,12 +1049,6 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
         <div
           ref={fixedSize ? undefined : plotRef}
           className="relative w-full h-[290px] sm:h-[480px] lg:h-[520px] xl:h-[560px] overflow-hidden"
-          onMouseEnter={() => {
-            isPointerInsideRef.current = true;
-          }}
-          onMouseLeave={() => {
-            isPointerInsideRef.current = false;
-          }}
         >
         <svg
           ref={svgRef}
@@ -1168,7 +1173,7 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
             {maEnds.map((e, i) => (
               <text
                 key={e.period}
-                x={Math.min(getX(data.length - 1) + Math.max(7, usableWidth / totalSlots / 2 + 3), chartWidth - paddingRight - String(e.period).length * charW)}
+                x={Math.min(maEndX, chartWidth - paddingRight - String(e.period).length * charW)}
                 y={maEndYs[i] + fontSize * 0.35}
                 fill={e.color}
                 {...halo}
@@ -1185,11 +1190,13 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
           ].map(({ name, idx, value, above }) => {
             if (value == null) return null;
             const text = `${name} ${valueText(value)}`;
+            const width = text.length * charW + 10;
+            const y = extremeLabelY(getY(value), above);
             return (
               <text
                 key={name}
-                x={clampX(getX(idx), text.length * charW + 10)}
-                y={extremeLabelY(getY(value), above)}
+                x={clearOfEndLabels(clampX(getX(idx), width), y - fontSize * 0.35, width, maEndX, maEndYs, fontSize + 2)}
+                y={y}
                 textAnchor="middle"
                 fill="var(--text-ink)"
                 fontWeight="500"
@@ -1207,6 +1214,8 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
             const x = getX(hoverIndex);
             const yRatio = hoverY != null ? (hoverY - paddingTop) / usableHeight : 0;
             const priceText = valueText(minVal + (isInverted ? yRatio : 1 - yRatio) * range);
+            // 축 글씨보다 긴 값(소수)이면 배지를 왼쪽으로 넓힘
+            const priceW = Math.max(paddingRight - 2, priceText.length * charW + 16);
             const dateText = formatDateShort(data[hoverIndex].date);
             const dateW = dateText.length * charW + 18;
             const dateX = clampX(x, dateW);
@@ -1220,8 +1229,8 @@ export const MacroCandleChart: React.FC<MacroCandleChartProps> = ({
                 <circle cx={x} cy={getY(data[hoverIndex].close)} r={4} fill="var(--text-ink)" stroke="var(--bg-surface)" strokeWidth={2} />
                 {hoverY != null && (
                   <>
-                    <rect x={chartWidth - paddingRight + 2} y={hoverY - 11} width={paddingRight - 2} height={22} rx={11} fill="var(--text-ink)" />
-                    <text x={chartWidth - paddingRight / 2 + 1} y={hoverY + fontSize * 0.35} {...badgeText}>
+                    <rect x={chartWidth - priceW} y={hoverY - 11} width={priceW} height={22} rx={11} fill="var(--text-ink)" />
+                    <text x={chartWidth - priceW / 2} y={hoverY + fontSize * 0.35} {...badgeText}>
                       {priceText}
                     </text>
                   </>

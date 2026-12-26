@@ -30,6 +30,10 @@ export function spreadLabels(ys: number[], gap: number, min: number, max: number
   return out;
 }
 
+/** 가운데 정렬 글씨가 오른쪽 선 끝 숫자(endX 부터, 세로 endYs)와 높이가 겹치면 그 왼쪽으로 옮긴 x */
+export const clearOfEndLabels = (x: number, y: number, width: number, endX: number, endYs: number[], gap: number): number =>
+  endYs.some((e) => Math.abs(e - y) < gap) ? Math.min(x, endX - 4 - width / 2) : x;
+
 /** 봉을 그릴 폭: 마지막 봉 뒤(미래 구름 칸)에 선 끝 숫자 자리(room)가 모자란 만큼만 줄임 */
 export const plotWidthWithRoom = (width: number, slots: number, candles: number, room: number): number =>
   candles > 0 ? Math.max(1, Math.min(width, ((width - room) * slots) / candles)) : width;
