@@ -18,6 +18,7 @@ import { PopupHost } from './components/notice/PopupHost';
 import { INVESTOR_CUM_ITEM_CODE, customCodeFromItem, isCustomMenuItem } from './constants/menu';
 
 import { InvestorCumulativeView } from './components/views/InvestorCumulativeView';
+import { cumMarketFromSymbol } from './components/views/investorCumulativeModel';
 import { InvestorDailyNetView } from './components/views/InvestorDailyNetView';
 import { InvestorNetView } from './components/views/InvestorNetView';
 import { MacroIndicatorView } from './components/views/MacroIndicatorView';
@@ -111,8 +112,11 @@ export default function App() {
       // 주소의 시장으로 열고, 주소가 바뀌면 다시 엶
       const investorMarket = targetSymbol === 'KOSDAQ' ? 'KOSDAQ' : 'KOSPI';
       if (activeItemCode === INVESTOR_CUM_ITEM_CODE) {
+        const cumMarket = cumMarketFromSymbol(targetSymbol);
         return (
           <InvestorCumulativeView
+            key={cumMarket}
+            initialMarket={cumMarket}
             startDate={startDate}
             endDate={endDate}
             theme={theme}
