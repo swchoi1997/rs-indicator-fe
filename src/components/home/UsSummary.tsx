@@ -19,7 +19,7 @@ type UsIndex = (typeof INDEX_OPTIONS)[number][0];
 
 const TREND_DAYS = 64;
 
-const Hero: React.FC<{ series: Series; onNavigate: Nav }> = ({ series, onNavigate }) => {
+const Hero: React.FC<{ series: Series; name?: string; onNavigate: Nav }> = ({ series, name, onNavigate }) => {
   const isMobile = useIsMobile(PHONE_MAX);
   const points = series.points.slice(-TREND_DAYS);
   const first = points[0].value;
@@ -27,7 +27,7 @@ const Hero: React.FC<{ series: Series; onNavigate: Nav }> = ({ series, onNavigat
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1 sm:block mb-1.5">
-        <HeroValue quote={series.quote} onNavigate={onNavigate} />
+        <HeroValue quote={series.quote} name={name} onNavigate={onNavigate} />
         <p className="text-[13px] leading-6 text-muted sm:mt-3.5 sm:leading-normal">
           최근 3개월 <span className={`font-semibold num ${toneClass(pct)}`}>{pct > 0 ? '+' : ''}{pct.toFixed(2)}%</span>
         </p>
@@ -153,7 +153,7 @@ export const UsSummary: React.FC<{ data: SummaryData } & MarketViewProps> = ({ d
         <SectionBody section={data.indices} what="지수" onRetry={onRetry} skeleton="h-64 sm:h-[380px]">
           {(map) =>
             map[index] ? (
-              <Hero key={index} series={map[index]} onNavigate={onNavigate} />
+              <Hero key={index} series={map[index]} name={INDEX_OPTIONS.find(([code]) => code === index)?.[1]} onNavigate={onNavigate} />
             ) : (
               <NoData />
             )
