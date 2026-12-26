@@ -252,14 +252,27 @@ export default function App() {
                 : 'pb-[calc(7.5rem+env(safe-area-inset-bottom))]'
           }`}
         >
-          {activeCategory === 'HOME' ? (
+          {activeCategory === 'HOME' && activeItemCode === 'SUMMARY' ? (
+            // 전체 요약 (TODO 129): 내용이 밀리지 않게 광고는 넓은 PC 는 오른쪽, 그 밖에는 맨 아래
+            <div className="flex items-start justify-center w-full max-w-[1400px] mx-auto">
+              <div className="flex-1 min-w-0 max-w-[1200px]">
+                <ErrorBoundary>
+                  <HomePage onNavigate={(cat, item, sym) => navigateTo(cat, item, sym)} theme={theme} initialView="SUMMARY" />
+                  <IndicatorDoc category="HOME" itemCode={activeItemCode} />
+                  <AdSlot key={`home:${activeItemCode}`} place="home" sideAllowed />
+                </ErrorBoundary>
+              </div>
+              <ErrorBoundary fallback={<></>}>
+                <AdSideSlot key={`side:${activeItemCode}`} />
+              </ErrorBoundary>
+            </div>
+          ) : activeCategory === 'HOME' ? (
             <ErrorBoundary>
               {/* 홈 맨 위 광고 (TODO 035, 112). 오류가 나면 ErrorBoundary 가 함께 숨김 */}
               <AdSlot key={`home:${activeItemCode}`} place="home" />
               <HomePage
                 onNavigate={(cat, item, sym) => navigateTo(cat, item, sym)}
                 theme={theme}
-                initialView={activeItemCode === 'SUMMARY' ? 'SUMMARY' : 'CHOICE'}
               />
               {/* 화면 설명 (TODO 061): 차트를 가리지 않게 내용 아래에 */}
               <div className="w-full max-w-[1400px] mx-auto">
