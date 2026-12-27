@@ -114,7 +114,7 @@ export function StockDailyTrends({ stockCode, startDate, endDate, theme, refresh
       ) : error ? (
         <div className="rounded-input border border-hairline border-rose-500/20 p-4 text-center text-sm font-bold text-rose-500">{error}</div>
       ) : !hasData ? (
-        <EmptyState className="py-10" description="토스에서 수집한 값이 아직 없습니다" />
+        <EmptyState className="py-10" description="아직 수집한 값이 없습니다" />
       ) : (
         <>
           <div className="h-[220px] sm:h-[260px]">
