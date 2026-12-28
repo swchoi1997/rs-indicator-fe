@@ -12,7 +12,7 @@ const roundTrip = (category: string, item: string, symbol: string) => {
 
 describe('경로 주소 만들기 (TODO 045)', () => {
   it('홈·전체 요약', () => {
-    expect(buildRoutePath({ category: 'HOME', item: 'HOME', symbol: 'HOME' })).toBe('/');
+    expect(buildRoutePath({ category: 'HOME', item: 'HOME', symbol: 'HOME' })).toBe('/home');
     expect(buildRoutePath({ category: 'HOME', item: 'SUMMARY', symbol: 'SUMMARY' })).toBe('/summary');
   });
   it('읽기 쉬운 경로 (symbol 이 기본값이면 생략)', () => {
@@ -67,7 +67,12 @@ describe('경로 → 화면 → 경로 왕복 (TODO 045)', () => {
 });
 
 describe('주소 읽기 (TODO 045)', () => {
-  it('알 수 없는 경로는 null (홈으로)', () => {
+  it("'/' 는 주식 기도원, 지표 홈은 '/home' (TODO 133)", () => {
+    expect(parseRoutePath('/')).toEqual({ category: 'FUN', item: 'TEMPLE', symbol: 'TEMPLE' });
+    expect(parseRoutePath('/home')).toEqual({ category: 'HOME', item: 'HOME', symbol: 'HOME' });
+    expect(parseRoutePath('/Home/')).toEqual({ category: 'HOME', item: 'HOME', symbol: 'HOME' });
+  });
+  it('알 수 없는 경로는 null (기도원으로)', () => {
     expect(parseRoutePath('/nope')).toBe(null);
     expect(parseRoutePath('/stock')).toBe(null);
     expect(parseRoutePath('/stock/005930/a/b')).toBe(null);

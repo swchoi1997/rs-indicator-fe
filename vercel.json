@@ -6,6 +6,50 @@
       "destination": "https://api.rsindicatortracker.xyz/api/:path*"
     },
     {
+      "source": "/fun/temple",
+      "destination": "/"
+    },
+    {
+      "source": "/home/:path*",
+      "destination": "/locked"
+    },
+    {
+      "source": "/summary/:path*",
+      "destination": "/locked"
+    },
+    {
+      "source": "/investor/:path*",
+      "destination": "/locked"
+    },
+    {
+      "source": "/macro/:path*",
+      "destination": "/locked"
+    },
+    {
+      "source": "/market/:path*",
+      "destination": "/locked"
+    },
+    {
+      "source": "/stock/:path*",
+      "destination": "/locked"
+    },
+    {
+      "source": "/us/:path*",
+      "destination": "/locked"
+    },
+    {
+      "source": "/custom/:path*",
+      "destination": "/locked"
+    },
+    {
+      "source": "/fun/:path*",
+      "destination": "/locked"
+    },
+    {
+      "source": "/_/:path*",
+      "destination": "/locked"
+    },
+    {
       "source": "/(.*)",
       "destination": "/"
     }

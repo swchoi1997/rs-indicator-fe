@@ -1,4 +1,4 @@
-// 지표 판 창 (TODO 101 C3): 회랑 판을 누르면 그 지표의 큰 그래프·최근 값·등락·날짜, "자세히 보기"는 그 지표 화면으로 (사원을 나감).
+// 지표 판 창 (TODO 101 C3): 회랑 판을 누르면 그 지표의 큰 그래프·최근 값·등락·날짜, 로그인했으면 "자세히 보기"로 그 지표 화면으로 (사원을 나감).
 // 창 모양은 팻말 고르기 창과 같은 TempleSheet (variant chart): PC 는 가운데 창(Esc 로 닫기), 휴대폰은 화면 전체. 전체화면에서도 사원 층 안에 뜬다.
 import React, { useMemo } from 'react';
 import { ArrowRight } from 'lucide-react';
@@ -10,8 +10,8 @@ interface Props {
   spec: PanelSpec;
   state: PanelState | undefined;
   onClose: () => void;
-  /** 그 지표 화면으로 */
-  onOpen: () => void;
+  /** 그 지표 화면으로. 없으면(로그인 안 함) "자세히 보기"를 안 보임 */
+  onOpen?: () => void;
 }
 
 /** 그래프 크기 (SVG 좌표): PC 는 넓게, 휴대폰은 덜 넓게 (글자가 너무 작아지지 않게) */
@@ -130,16 +130,18 @@ const TempleIndicatorDetail: React.FC<Props> = ({ spec, state, onClose, onOpen }
             <DetailChart view={view} box={WIDE} className="hidden md:block" />
           </>
         )}
-        <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={onOpen}
-            className={`h-12 sm:h-10 px-4 inline-flex items-center gap-2 rounded-pill border border-hairline text-ink hover:bg-surface-soft cursor-pointer ${FOCUS}`}
-          >
-            자세히 보기
-            <ArrowRight className="w-4 h-4" />
-          </button>
-        </div>
+        {onOpen && (
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={onOpen}
+              className={`h-12 sm:h-10 px-4 inline-flex items-center gap-2 rounded-pill border border-hairline text-ink hover:bg-surface-soft cursor-pointer ${FOCUS}`}
+            >
+              자세히 보기
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+        )}
       </div>
     </TempleSheet>
   );

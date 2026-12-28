@@ -110,9 +110,9 @@ export function shouldShowVotePopup(today: VoteToday | null, shownOn: string | n
   return shownOn !== todayIso;
 }
 
-/** '이어하기' 주소: 사이트 첫 화면 + ?link=토큰 */
+/** '이어하기' 주소: 투표 화면 + ?link=토큰 (첫 화면 '/' 은 기도원이라 이 창이 없음, TODO 133) */
 export function buildLinkUrl(origin: string, token: string): string {
-  return `${origin}/?${LINK_QUERY_KEY}=${encodeURIComponent(token)}`;
+  return `${origin}/fun/vote?${LINK_QUERY_KEY}=${encodeURIComponent(token)}`;
 }
 
 export function readLinkToken(search: string): string | null {

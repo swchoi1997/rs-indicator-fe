@@ -66,7 +66,8 @@ export const LinkDevicePopup: React.FC<{ token: string; onClose: () => void }> =
     <PopupShell
       title="다른 기기에서 이어하기"
       icon={<Link2 className="w-5 h-5 mt-0.5 shrink-0 text-(--color-notion-blue)" aria-hidden="true" />}
-      onClose={onClose}
+      // 이은 뒤에는 어떻게 닫아도 투표 화면을 새로 엶: 뒤에 떠 있던 화면은 잇기 전 기록을 보여 줌 (TODO 133)
+      onClose={linked ? () => window.location.assign(VOTE_PAGE_PATH) : onClose}
       footer={
         linked ? (
           <a href={VOTE_PAGE_PATH} className={POPUP_BTN_PRIMARY}>

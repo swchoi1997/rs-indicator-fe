@@ -1,17 +1,15 @@
 import { useState } from 'react';
 import { Bug, Mail, Copy, Check, X, Menu, Sun, Moon } from 'lucide-react';
 import { SectionTabs } from './layout/SectionTabs';
-import type { Section } from './layout/sectionModel';
 
 interface HeaderProps {
   onToggleMobileMenu?: () => void;
   isMobileMenuOpen?: boolean;
   theme?: 'dark' | 'light';
   onToggleTheme?: () => void;
-  /** 맨 위 두 탭 (TODO 113). 기도원 탭에서는 지표 메뉴가 없어 햄버거도 숨김 */
-  section: Section;
-  showTemple: boolean;
-  onSelectSection: (section: Section) => void;
+  /** 기도원에서는 지표 메뉴가 없어 햄버거도 숨김 */
+  inTemple?: boolean;
+  onOpenTemple?: () => void;
 }
 
 export function Header({
@@ -19,9 +17,8 @@ export function Header({
   isMobileMenuOpen,
   theme,
   onToggleTheme,
-  section,
-  showTemple,
-  onSelectSection,
+  inTemple = false,
+  onOpenTemple,
 }: HeaderProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -30,8 +27,8 @@ export function Header({
     <>
       <header className="h-14 lg:h-16 bg-canvas border-b border-hairline pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))] flex items-center justify-between sticky top-0 z-50 transition-colors">
         <div className="flex items-center self-stretch gap-1 sm:gap-3">
-          {/* 모바일 햄버거 메뉴 토글 버튼 (최소 44px 터치 타깃 확보, 틴티드 디스크 제거). 지표 추적자 탭에서만 */}
-          {section === 'INDICATOR' && (
+          {/* 모바일 햄버거 메뉴 토글 버튼 (최소 44px 터치 타깃 확보, 틴티드 디스크 제거). 지표 화면에서만 */}
+          {!inTemple && (
             <button
               onClick={onToggleMobileMenu}
               className="lg:hidden w-11 h-11 flex items-center justify-center text-ink hover:bg-surface-soft rounded-md transition-colors cursor-pointer shrink-0"
@@ -42,8 +39,7 @@ export function Header({
             </button>
           )}
 
-          {/* 큰 분류 두 탭 (TODO 113): 예전 'Indicator Tracker' 글자 자리 */}
-          <SectionTabs section={section} showTemple={showTemple} onSelect={onSelectSection} />
+          <SectionTabs inTemple={inTemple} onOpenTemple={onOpenTemple} />
         </div>
 
         <div className="flex items-center space-x-2 sm:space-x-2.5">

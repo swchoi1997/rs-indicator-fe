@@ -361,7 +361,7 @@ export const MenuAdmin: React.FC<MenuAdminProps> = ({ onUnauthorized, focusKey =
       description="대시보드 사이드바의 카테고리·항목 이름, 보이기, 순서를 바꿉니다. 바로 반영되며 방문자는 새로고침하면 보입니다."
       actions={
         <>
-          <a href="/" target="_blank" rel="noreferrer" className="h-10 sm:h-9 px-3 inline-flex items-center gap-1.5 rounded-pill text-sm text-muted hover:text-ink hover:bg-surface-soft">
+          <a href="/home" target="_blank" rel="noreferrer" className="h-10 sm:h-9 px-3 inline-flex items-center gap-1.5 rounded-pill text-sm text-muted hover:text-ink hover:bg-surface-soft">
             <ExternalLink className="w-4 h-4" />
             대시보드 열기
           </a>

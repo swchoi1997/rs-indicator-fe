@@ -1,9 +1,10 @@
 // 경로별 검색·공유용 제목과 설명 (TODO 050, 순수 함수)
-// 빌드 때 페이지별 HTML 을 만드는 vite.config.ts(seoPages)와, 화면 이동 때 head 를 바꾸는 useDocumentMeta 가 같이 씀
+// 빌드 때 공개 화면 HTML 을 만드는 vite.config.ts(seoPages)와, 화면 이동 때 head 를 바꾸는 utils/documentMeta.ts 가 같이 씀
+// 공개 화면은 기도원과 개인정보 처리방침뿐 (TODO 133). 지표 화면 제목은 로그인한 뒤 탭 제목으로만 쓰임
 import type { RouteNav } from '../utils/routePath.ts';
 
 export const SITE_NAME = 'Indicator Tracker';
-/** 한글 이름까지 붙인 이름: '지표추적자' 검색용으로 홈·사이트 소개에만 씀 (TODO 117) */
+/** 한글 이름까지 붙인 이름: 지표 홈에만 씀 (TODO 117) */
 const SITE_NAME_WITH_KO = `${SITE_NAME}(지표추적자)`;
 export const SITE_ORIGIN = 'https://www.rsindicatortracker.xyz';
 export const OG_IMAGE_PATH = '/og-default.png';
@@ -17,13 +18,18 @@ export interface RouteMeta {
 const DEFAULT_DESCRIPTION =
   '코스피·코스닥·나스닥 지수, 외국인·기관·개인 수급, 금리·환율·원자재 거시지표와 관심 종목 시세를 한 화면에서 확인하는 무료 대시보드입니다.';
 
-// index.html 의 기본 head 값과 같아야 함 (tests/route-meta.test.ts 가 검사)
 const HOME_META: RouteMeta = {
   title: `${SITE_NAME_WITH_KO} · 국내외 지수·수급·거시지표 대시보드`,
   description: `지표추적자는 ${DEFAULT_DESCRIPTION}`,
 };
 
 const withSite = (title: string) => `${title} · ${SITE_NAME}`;
+
+/** 첫 화면(기도원). index.html 의 기본 head 값과 같아야 함 (tests/route-meta.test.ts 가 검사) */
+export const TEMPLE_META: RouteMeta = {
+  title: withSite('주식 기도원 · 코스피·코스닥·나스닥 차트 앞에서 다 함께 영차'),
+  description: '코스피·코스닥 일봉이 놓인 국내관과 나스닥·S&P500 일봉이 놓인 미국관, 금리·환율·원자재·수급 지표가 걸린 회랑이 있는 3D 사원에 최대 100명이 실시간으로 모여 영! 차!를 외칩니다. 24시간 열려 있고, 셔츠를 직접 그리고, 롱·숏 동작으로 내 생각을 표시하고, 순간이동 발판으로 오가며 기도 게이지를 함께 채워 보세요. 로그인 없이 닉네임만으로 들어갑니다.',
+};
 
 /** 메뉴 제목 '카테고리 > 이름' 에서 이름만 (없으면 null) */
 export function menuItemName(menuTitle: string | null | undefined): string | null {
@@ -112,12 +118,7 @@ export function routeMeta(nav: RouteNav, name?: string | null): RouteMeta {
           description: '코스피·코스닥·나스닥·S&P500·금·원/달러의 실제 일봉이 3D 캔들이 됩니다. WASD와 마우스로 개미를 움직이고 스페이스를 꾹 눌러 뛰어, 코로나 폭락이나 2022 하락장 같은 구간의 마지막 캔들까지 올라가 보세요.',
         };
       }
-      if (item === 'TEMPLE') {
-        return {
-          title: withSite('주식 기도원 · 코스피·코스닥·나스닥 차트 앞에서 다 함께 영차'),
-          description: '코스피·코스닥 일봉이 놓인 국내관과 나스닥·S&P500 일봉이 놓인 미국관, 금리·환율·원자재·수급 지표가 걸린 회랑이 있는 3D 사원에 최대 100명이 실시간으로 모여 영! 차!를 외칩니다. 24시간 열려 있고, 셔츠를 직접 그리고, 롱·숏 동작으로 내 생각을 표시하고, 순간이동 발판으로 오가며 기도 게이지를 함께 채워 보세요. 로그인 없이 닉네임만으로 들어갑니다.',
-        };
-      }
+      if (item === 'TEMPLE') return TEMPLE_META;
       return { title: withSite(label), description: DEFAULT_DESCRIPTION };
     case 'CUSTOM':
       return {
@@ -137,15 +138,10 @@ export const PRIVACY_META: RouteMeta = {
   description: `${SITE_NAME} 개인정보 처리방침입니다.`,
 };
 
-// 글 위주 페이지 (TODO 061)
-export const ABOUT_META: RouteMeta = {
-  title: withSite('사이트 소개'),
-  description: `${SITE_NAME_WITH_KO}가 무엇을 보여 주는지, 데이터는 어디서 오는지, 이용 시 유의사항을 안내합니다.`,
-};
-
-export const GUIDE_META: RouteMeta = {
-  title: withSite('이용 가이드와 용어집'),
-  description: '대시보드 사용법과 캔들·이동평균선·수급·기준금리·국채 금리·환율 등 시장 용어를 쉽게 정리했습니다.',
+/** 잠긴 지표 화면 (TODO 133). 주소를 공유하거나 검색 로봇이 와도 내용이 드러나지 않게 */
+export const LOCKED_META: RouteMeta = {
+  title: withSite('로그인'),
+  description: '비밀번호가 필요한 화면입니다.',
 };
 
 /** 절대 주소 (경로는 '/' 로 시작) */
@@ -178,6 +174,10 @@ export function applyMetaToHtml(html: string, meta: RouteMeta, path: string): st
   out = setContent(out, 'name', 'twitter:description', description);
   return out;
 }
+
+/** 색인 금지 태그를 넣음 */
+export const withNoindex = (html: string): string =>
+  html.replace('</head>', '  <meta name="robots" content="noindex" />\n  </head>');
 
 /** sitemap.xml 내용 (경로 목록, lastmod = YYYY-MM-DD) */
 export function buildSitemap(paths: string[], lastmod: string): string {

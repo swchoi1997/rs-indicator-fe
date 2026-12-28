@@ -1,4 +1,4 @@
-// 주식 기도원 화면 (TODO 066): 로비 → 연결 → 사원 안 → 오류. three.js 는 App 에서 React.lazy 로 이 묶음에만 들어간다.
+// 주식 기도원 화면 (TODO 066): 로비 → 연결 → 사원 안 → 오류. three.js 는 TempleApp 에서 React.lazy 로 이 묶음에만 들어간다.
 // 실시간 통신은 Rust 서버(TODO 065). 아무것도 저장하지 않는다 (닉네임·마지막 셔츠만 이 브라우저에 기억).
 // 일주문 아래 시세 전광판 (TODO 077): 입장할 때 지수·거시 시세를 한 번 받아 그림으로 그려 장면에 붙인다.
 // 제단 뒤 큰 화면 2개에 서비스 지수 차트·실시간 수급 차트(TempleChartScreens), 전체화면 (TODO 069). 점프: 스페이스·휴대폰 버튼 (TODO 070).
@@ -101,8 +101,8 @@ const freshFeeds = (): Record<RoomId, RoomFeed> => ({
 
 interface Props {
   theme: ThemeMode;
-  /** 다른 화면으로 (지표 판 창의 "자세히 보기", App 의 navigateTo) */
-  onNavigate: (category: string, item: string, symbol: string) => void;
+  /** 지표 화면으로 (지표 판 창의 "자세히 보기"). 로그인하지 않았으면 없고, 버튼도 안 보임 (TODO 133) */
+  onNavigate?: (category: string, item: string, symbol: string) => void;
 }
 
 const MOVE_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
@@ -1347,7 +1347,7 @@ const TempleView: React.FC<Props> = ({ theme, onNavigate }) => {
           spec={detailSpec}
           state={indicators.states[detailSpec.key]}
           onClose={() => setDetailKey(null)}
-          onOpen={() => onNavigate(detailSpec.nav.category, detailSpec.nav.item, detailSpec.nav.symbol)}
+          onOpen={onNavigate && (() => onNavigate(detailSpec.nav.category, detailSpec.nav.item, detailSpec.nav.symbol))}
         />
       )}
       <TempleChartScreens theme={theme} variant="kr" onScreen={onScreenKr} onBoard={onBoardKr} onNotice={onNotice} />

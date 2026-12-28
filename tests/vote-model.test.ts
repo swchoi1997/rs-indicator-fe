@@ -101,7 +101,7 @@ describe('vote: 팝업', () => {
 
 describe('vote: 이어하기 링크', () => {
   it('만들기·읽기', () => {
-    expect(buildLinkUrl('https://a.xyz', 'TOKEN_abc-123')).toBe('https://a.xyz/?link=TOKEN_abc-123');
+    expect(buildLinkUrl('https://a.xyz', 'TOKEN_abc-123')).toBe('https://a.xyz/fun/vote?link=TOKEN_abc-123');
     expect(readLinkToken('?link=TOKEN_abc-123')).toBe('TOKEN_abc-123');
     expect(readLinkToken('?link=short')).toBeNull();
     expect(readLinkToken('')).toBeNull();

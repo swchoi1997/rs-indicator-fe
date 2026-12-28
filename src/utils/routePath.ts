@@ -1,5 +1,6 @@
 // 화면 ↔ 주소 경로 변환 (TODO 045, 순수 함수). 라우터 라이브러리 없이 useNavigation 이 사용
-// 예: 홈 '/', 전체 요약 '/summary', 국내 종목 '/stock/005930', 시장 지수 '/market/kospi',
+// '/' 는 공개 화면인 주식 기도원 (TODO 133), 나머지 지표 화면은 로그인이 필요하다 (utils/siteRoute.ts)
+// 예: 지표 홈 '/home', 전체 요약 '/summary', 국내 종목 '/stock/005930', 시장 지수 '/market/kospi',
 //     미국 다른 종목 '/us/other/NASDAQ:AAPL', 사용자 지표 '/custom/<코드>'
 // 예전 '?category=…&item=…&symbol=…' 주소는 parseLegacyQuery 로 읽어 새 경로로 바꿔 줌
 import {
@@ -18,6 +19,8 @@ export interface RouteNav {
 }
 
 export const HOME_NAV: RouteNav = { category: 'HOME', item: 'HOME', symbol: 'HOME' };
+export const TEMPLE_NAV: RouteNav = { category: 'FUN', item: 'TEMPLE', symbol: 'TEMPLE' };
+const HOME_SLUG = 'home';
 const SUMMARY_SLUG = 'summary';
 // 일반 규칙으로 되돌릴 수 없는 항목 코드를 그대로 담는 표시
 const RAW_MARKER = '_';
@@ -96,7 +99,7 @@ export function defaultSymbol(category: string, item: string): string {
 
 /** 화면 → 주소 경로 */
 export function buildRoutePath({ category, item, symbol }: RouteNav): string {
-  if (category === 'HOME') return item === 'SUMMARY' ? `/${SUMMARY_SLUG}` : '/';
+  if (category === 'HOME') return `/${item === 'SUMMARY' ? SUMMARY_SLUG : HOME_SLUG}`;
   const catSlug = CATEGORY_SLUGS[category];
   const parts: string[] = [];
   if (catSlug) {
@@ -119,7 +122,8 @@ export function buildRoutePath({ category, item, symbol }: RouteNav): string {
 /** 주소 경로 → 화면 (알 수 없는 경로면 null) */
 export function parseRoutePath(pathname: string): RouteNav | null {
   const parts = pathname.split('/').filter((p) => p.length > 0);
-  if (parts.length === 0) return HOME_NAV;
+  if (parts.length === 0) return TEMPLE_NAV;
+  if (parts.length === 1 && parts[0].toLowerCase() === HOME_SLUG) return HOME_NAV;
   if (parts.length === 1 && parts[0].toLowerCase() === SUMMARY_SLUG) {
     return { category: 'HOME', item: 'SUMMARY', symbol: 'SUMMARY' };
   }
