@@ -1,13 +1,10 @@
-// 개인정보 처리방침 (TODO 035): /privacy 주소에서 main.tsx 가 그림. 광고(AdSense) 신청과 방문자 안내에 필요
-// 내용은 실제 동작 기준: 방문 통계(utils/analytics.ts → /analytics/ping), 브라우저 저장소, 광고 쿠키, TradingView 위젯
+// 개인정보 처리방침 (TODO 035): /privacy 주소에서 main.tsx 가 그림
+// 내용은 실제 동작 기준: 방문 통계(utils/analytics.ts → /analytics/ping), 브라우저 저장소, 로그인 쿠키(TODO 133), TradingView 위젯
 // 문의처는 코드에 넣지 않고 VITE_CONTACT_EMAIL 로 받음 (없으면 문의처 줄을 숨김)
 import React from 'react';
 import { ChevronLeft } from 'lucide-react';
-import { adConfig } from './ads/adConfig';
 
-// 광고 설명은 지금 쓰는 광고사에 맞춤 (TODO 112)
-const AD_PROVIDER = adConfig(import.meta.env).provider;
-const EFFECTIVE_DATE = AD_PROVIDER === 'adfit' ? '2026년 12월 16일' : '2026년 11월 29일';
+const EFFECTIVE_DATE = '2026년 12월 28일';
 const EMAIL_RE = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/;
 const contactEmail = (import.meta.env.VITE_CONTACT_EMAIL ?? '').trim();
 const CONTACT = EMAIL_RE.test(contactEmail) ? contactEmail : null;
@@ -21,18 +18,12 @@ const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title
   </section>
 );
 
-const ExtLink: React.FC<{ href: string; children: React.ReactNode }> = ({ href, children }) => (
-  <a href={href} target="_blank" rel="noopener noreferrer" className={linkClass}>
-    {children}
-  </a>
-);
-
 export const PrivacyPolicy: React.FC = () => (
   <div className="min-h-screen bg-canvas text-ink font-sans">
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-6 sm:space-y-8">
       <a href="/" className="inline-flex items-center gap-1 min-h-11 text-sm text-muted hover:text-ink transition-colors">
         <ChevronLeft className="w-4 h-4" aria-hidden="true" />
-        대시보드로 돌아가기
+        주식 기도원으로 돌아가기
       </a>
 
       <header className="space-y-1.5">
@@ -56,44 +47,18 @@ export const PrivacyPolicy: React.FC = () => (
 
       <Section title="2. 브라우저 저장소">
         <p>
-          화면 설정(밝은·어두운 화면, 마지막으로 본 지표, 차트 보조지표 등)과 방문자 구분 값은 이용자 기기의 브라우저 저장소(localStorage)에
+          화면 설정(밝은·어두운 화면, 차트 보조지표, 기도원 닉네임·셔츠 등)과 방문자 구분 값은 이용자 기기의 브라우저 저장소(localStorage)에
           저장됩니다. 브라우저 설정에서 사이트 데이터를 지우면 함께 지워집니다.
         </p>
       </Section>
 
-      {AD_PROVIDER === 'adfit' ? (
-        <Section title="3. 광고와 쿠키 (카카오 애드핏)">
-          <p>
-            사이트는 카카오 애드핏(Kakao AdFit) 광고를 보여 줍니다. 광고를 보여 주는 과정에서 카카오와 광고 사업자가 쿠키나 브라우저 저장소 같은 기술로
-            방문·광고 이용 기록을 수집해 광고에 쓸 수 있습니다.
-          </p>
-          <ul className="list-disc pl-5 space-y-1">
-            <li>
-              카카오가 정보를 다루는 방법: <ExtLink href="https://www.kakao.com/policy/privacy">카카오 개인정보 처리방침</ExtLink>
-            </li>
-            <li>쿠키 저장은 브라우저 설정에서 막거나 지울 수 있습니다.</li>
-          </ul>
-        </Section>
-      ) : (
-        <Section title="3. 광고와 쿠키 (Google AdSense)">
-          <p>
-            사이트는 Google AdSense 광고를 보여 줍니다. Google을 포함한 제3자 광고 사업자는 쿠키를 사용해, 이용자가 이 사이트나 다른 사이트를
-            방문한 기록을 바탕으로 광고를 보여 줄 수 있습니다.
-          </p>
-          <ul className="list-disc pl-5 space-y-1">
-            <li>
-              Google이 광고에 정보를 쓰는 방법:{' '}
-              <ExtLink href="https://policies.google.com/technologies/ads">policies.google.com/technologies/ads</ExtLink>
-            </li>
-            <li>
-              맞춤 광고 끄기: <ExtLink href="https://adssettings.google.com">Google 광고 설정</ExtLink>
-            </li>
-            <li>
-              다른 광고 사업자의 맞춤 광고 끄기: <ExtLink href="https://www.aboutads.info/choices">www.aboutads.info/choices</ExtLink>
-            </li>
-          </ul>
-        </Section>
-      )}
+      <Section title="3. 쿠키와 광고">
+        <p>
+          지표 화면은 비밀번호로 로그인해야 볼 수 있습니다. 로그인하면 로그인 상태를 유지하는 쿠키 1개가 브라우저에 30일 동안 저장됩니다. 이 쿠키는
+          로그인 확인에만 쓰고, 로그인하지 않으면 만들어지지 않습니다. 주식 기도원은 로그인 없이 이용할 수 있습니다.
+        </p>
+        <p>사이트는 광고를 싣지 않으며, 광고용 쿠키도 쓰지 않습니다.</p>
+      </Section>
 
       <Section title="4. 외부 차트 서비스">
         <p>
