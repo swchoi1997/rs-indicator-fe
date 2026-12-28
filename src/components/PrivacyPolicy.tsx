@@ -1,10 +1,13 @@
 // 개인정보 처리방침 (TODO 035): /privacy 주소에서 main.tsx 가 그림
-// 내용은 실제 동작 기준: 방문 통계(utils/analytics.ts → /analytics/ping), 브라우저 저장소, 로그인 쿠키(TODO 133), TradingView 위젯
+// 내용은 실제 동작 기준: 방문 통계(utils/analytics.ts → /analytics/ping), 브라우저 저장소, 로그인 쿠키(TODO 133), 광고 쿠키(TODO 134), TradingView 위젯
 // 문의처는 코드에 넣지 않고 VITE_CONTACT_EMAIL 로 받음 (없으면 문의처 줄을 숨김)
 import React from 'react';
 import { ChevronLeft } from 'lucide-react';
+import { adConfig } from './ads/adConfig';
 
-const EFFECTIVE_DATE = '2026년 12월 28일';
+// 광고 설명은 지금 쓰는 광고사에 맞춤 (TODO 112, 134)
+const AD_PROVIDER = adConfig(import.meta.env).provider;
+const EFFECTIVE_DATE = '2026년 12월 29일';
 const EMAIL_RE = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/;
 const contactEmail = (import.meta.env.VITE_CONTACT_EMAIL ?? '').trim();
 const CONTACT = EMAIL_RE.test(contactEmail) ? contactEmail : null;
@@ -16,6 +19,12 @@ const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title
     <h2 className="text-base sm:text-lg font-semibold text-ink">{title}</h2>
     <div className="space-y-2 text-sm leading-relaxed text-ink">{children}</div>
   </section>
+);
+
+const ExtLink: React.FC<{ href: string; children: React.ReactNode }> = ({ href, children }) => (
+  <a href={href} target="_blank" rel="noopener noreferrer" className={linkClass}>
+    {children}
+  </a>
 );
 
 export const PrivacyPolicy: React.FC = () => (
@@ -52,15 +61,48 @@ export const PrivacyPolicy: React.FC = () => (
         </p>
       </Section>
 
-      <Section title="3. 쿠키와 광고">
+      <Section title="3. 로그인 쿠키">
         <p>
           지표 화면은 비밀번호로 로그인해야 볼 수 있습니다. 로그인하면 로그인 상태를 유지하는 쿠키 1개가 브라우저에 30일 동안 저장됩니다. 이 쿠키는
           로그인 확인에만 쓰고, 로그인하지 않으면 만들어지지 않습니다. 주식 기도원은 로그인 없이 이용할 수 있습니다.
         </p>
-        <p>사이트는 광고를 싣지 않으며, 광고용 쿠키도 쓰지 않습니다.</p>
       </Section>
 
-      <Section title="4. 외부 차트 서비스">
+      {AD_PROVIDER === 'adfit' ? (
+        <Section title="4. 광고와 쿠키 (카카오 애드핏)">
+          <p>
+            주식 기도원 화면에는 카카오 애드핏(Kakao AdFit) 광고가 나옵니다. 광고를 보여 주는 과정에서 카카오와 광고 사업자가 쿠키나 브라우저 저장소 같은 기술로
+            방문·광고 이용 기록을 수집해 광고에 쓸 수 있습니다.
+          </p>
+          <ul className="list-disc pl-5 space-y-1">
+            <li>
+              카카오가 정보를 다루는 방법: <ExtLink href="https://www.kakao.com/policy/privacy">카카오 개인정보 처리방침</ExtLink>
+            </li>
+            <li>쿠키 저장은 브라우저 설정에서 막거나 지울 수 있습니다.</li>
+          </ul>
+        </Section>
+      ) : (
+        <Section title="4. 광고와 쿠키 (Google AdSense)">
+          <p>
+            주식 기도원 화면에는 Google AdSense 광고가 나옵니다. Google을 포함한 제3자 광고 사업자는 쿠키를 사용해, 이용자가 이 사이트나 다른 사이트를
+            방문한 기록을 바탕으로 광고를 보여 줄 수 있습니다.
+          </p>
+          <ul className="list-disc pl-5 space-y-1">
+            <li>
+              Google이 광고에 정보를 쓰는 방법:{' '}
+              <ExtLink href="https://policies.google.com/technologies/ads">policies.google.com/technologies/ads</ExtLink>
+            </li>
+            <li>
+              맞춤 광고 끄기: <ExtLink href="https://adssettings.google.com">Google 광고 설정</ExtLink>
+            </li>
+            <li>
+              다른 광고 사업자의 맞춤 광고 끄기: <ExtLink href="https://www.aboutads.info/choices">www.aboutads.info/choices</ExtLink>
+            </li>
+          </ul>
+        </Section>
+      )}
+
+      <Section title="5. 외부 차트 서비스">
         <p>
           미국 종목 차트는 TradingView 위젯으로 보여 줍니다. 이 차트 안에서는 TradingView의 개인정보 처리방침이 적용되며, TradingView가 쿠키를 쓸 수
           있습니다.
@@ -68,7 +110,7 @@ export const PrivacyPolicy: React.FC = () => (
       </Section>
 
       {CONTACT && (
-        <Section title="5. 문의">
+        <Section title="6. 문의">
           <p>
             개인정보와 관련한 문의나 삭제 요청은 아래 주소로 보내 주세요.
             <br />
@@ -79,7 +121,7 @@ export const PrivacyPolicy: React.FC = () => (
         </Section>
       )}
 
-      <Section title={`${CONTACT ? 6 : 5}. 방침 변경`}>
+      <Section title={`${CONTACT ? 7 : 6}. 방침 변경`}>
         <p>내용이 바뀌면 이 페이지에 시행일과 함께 알립니다.</p>
       </Section>
     </div>

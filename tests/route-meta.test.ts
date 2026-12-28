@@ -3,6 +3,7 @@
  */
 import fs from 'node:fs';
 import { describe, it, expect } from './harness.ts';
+import { adsenseMetaTag } from '../src/components/ads/adConfig.ts';
 import {
   LOCKED_META,
   SITE_NAME,
@@ -141,9 +142,14 @@ describe('빌드 파일 목록 (TODO 050, 133)', () => {
     expect(file('index.html').includes('noindex')).toBe(false);
     expect(file('privacy.html').includes('noindex')).toBe(false);
   });
-  it('광고 태그 없음', () => {
-    const config = fs.readFileSync(new URL('../vite.config.ts', import.meta.url), 'utf8');
-    expect(/adsense|ads\.txt/i.test(template + config)).toBe(false);
+  it('사이트 확인 태그(AdSense)는 공개 화면에만 (TODO 134)', () => {
+    const tag = adsenseMetaTag({ VITE_ADSENSE_CLIENT: 'ca-pub-1234567890123456' }) ?? '';
+    expect(tag.length > 0).toBe(true);
+    const built = buildSeoFiles(template.replace('</head>', `    ${tag}\n  </head>`), '2026-12-06');
+    const html = (path: string) => built.find((f) => f.path === path)?.content ?? '';
+    expect(html('index.html')).toContain(tag);
+    expect(html('locked.html').includes('google-adsense-account')).toBe(false);
+    expect(html('locked.html')).toContain('</head>');
   });
 });
 

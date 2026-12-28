@@ -9,6 +9,7 @@ import { applyDocumentMeta } from '../utils/documentMeta';
 import { TEMPLE_NAV, buildRoutePath, type RouteNav } from '../utils/routePath';
 import { TEMPLE_PATH } from '../utils/siteRoute';
 import { Header } from './Header';
+import { AdSlot } from './ads/AdSlot';
 import { ErrorBoundary } from './common/ErrorBoundary';
 import { LoadingSpinner } from './common/LoadingSpinner';
 import { DocPanel } from './content/DocPanel';
@@ -59,6 +60,10 @@ export function TempleApp({ onOpenIndicator }: { onOpenIndicator: (nav: RouteNav
                   onNavigate={loggedIn ? (category, item, symbol) => onOpenIndicator({ category, item, symbol }) : undefined}
                 />
               </Suspense>
+              {/* 기도원 바로 아래 가로 광고 (TODO 134). 지표 화면에는 광고 없음. 오류가 나면 이 칸만 숨김 */}
+              <ErrorBoundary fallback={<></>}>
+                <AdSlot place="view" />
+              </ErrorBoundary>
               <DocPanel doc={TEMPLE_DOC} />
             </ErrorBoundary>
           </div>
