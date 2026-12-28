@@ -4,14 +4,19 @@
 import fs from 'node:fs';
 import { describe, it, expect } from './harness.ts';
 import {
+  LOCKED_META,
   SITE_NAME,
+  TEMPLE_META,
   applyMetaToHtml,
   buildRobotsTxt,
   buildSitemap,
   menuItemName,
   routeMeta,
 } from '../src/seo/routeMeta.ts';
-import { buildSeoFiles, routeToFile } from '../src/seo/seoPages.ts';
+import { LOCKED_PATH, buildSeoFiles } from '../src/seo/seoPages.ts';
+import { ORDERED_MENU_ITEMS } from '../src/constants/menu.ts';
+import { buildRoutePath } from '../src/utils/routePath.ts';
+import { siteScreenOf } from '../src/utils/siteRoute.ts';
 
 describe('경로별 제목·설명 (TODO 050)', () => {
   it('홈은 사이트 이름으로 시작, 나머지는 사이트 이름으로 끝남', () => {
@@ -73,10 +78,14 @@ describe('한글 이름 "지표추적자" (TODO 117)', () => {
   const template = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const home = routeMeta({ category: 'HOME', item: 'HOME', symbol: 'HOME' });
 
-  it('홈 제목·설명에 한글 이름이 있고, index.html 기본값과 같음', () => {
+  it('지표 홈 제목·설명에 한글 이름이 있음', () => {
     expect(home.title).toContain('Indicator Tracker(지표추적자)');
     expect(home.description.startsWith('지표추적자는 ')).toBe(true);
-    expect(applyMetaToHtml(template, home, '/')).toBe(template);
+  });
+  it('index.html 기본값은 기도원 제목·설명 (TODO 133)', () => {
+    expect(routeMeta({ category: 'FUN', item: 'TEMPLE', symbol: 'TEMPLE' })).toEqual(TEMPLE_META);
+    expect(TEMPLE_META.title.startsWith('주식 기도원')).toBe(true);
+    expect(applyMetaToHtml(template, TEMPLE_META, '/')).toBe(template);
   });
   it('사이트 이름 구조화 데이터에 별칭', () => {
     const json = template.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1] ?? '{}';
@@ -109,38 +118,51 @@ describe('sitemap·robots (TODO 050)', () => {
   });
 });
 
-describe('빌드 파일 목록 (TODO 050)', () => {
+describe('빌드 파일 목록 (TODO 050, 133)', () => {
   const template = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const files = buildSeoFiles(template, '2026-12-06');
+  const file = (path: string) => files.find((f) => f.path === path)?.content ?? '';
 
-  it('경로 → dist 파일 경로, 경로 밖으로 나가는 조각은 거부', () => {
-    expect(routeToFile('/market/kospi')).toBe('market/kospi.html');
-    expect(routeToFile('/us/other/NASDAQ:AAPL')).toBe('us/other/NASDAQ:AAPL.html');
-    expect(routeToFile('/_/X/%2E%2E')).toBeNull();
-    expect(routeToFile('/_/X/a%2Fb')).toBeNull();
-    expect(routeToFile('/')).toBeNull();
+  it('공개 화면과 잠금 화면만 만들고 지표별 페이지는 없음', () => {
+    expect(files.map((f) => f.path)).toEqual(['index.html', 'privacy.html', 'locked.html', 'sitemap.xml', 'robots.txt']);
   });
-  it('API 를 못 받으면 고정 메뉴로 만들고, sitemap 에 홈 포함', () => {
-    const result = buildSeoFiles(template, null, null, '2026-12-06');
-    expect(result.usedFallbackMenu).toBe(true);
-    const paths = result.files.map((f) => f.path);
-    expect(paths).toContain('market/kospi.html');
-    expect(paths).toContain('stock/005930.html');
-    expect(paths).toContain('summary.html');
-    expect(paths).toContain('privacy.html');
-    expect(paths).toContain('robots.txt');
-    const sitemap = result.files.find((f) => f.path === 'sitemap.xml')!.content;
-    expect(sitemap).toContain('<loc>https://www.rsindicatortracker.xyz/</loc>');
-    expect((sitemap.match(/<url>/g) ?? []).length).toBe(result.pageCount + 1);
+  it('sitemap 은 공개 주소만', () => {
+    const urls = [...file('sitemap.xml').matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1]);
+    expect(urls).toEqual(['https://www.rsindicatortracker.xyz/', 'https://www.rsindicatortracker.xyz/privacy']);
   });
-  it('메뉴 트리 + 관심 종목이면 이름이 제목에 들어감', () => {
-    const tree = [{ id: 1, category_code: 'MARKET', category_name: '시장 지수', icon: '', display_order: 1, is_active: true,
-      items: [{ id: 1, category_code: 'MARKET', item_code: 'SOX', item_name: '필라델피아 반도체', target_type: 'MARKET_INDEX', target_symbol: 'SOX', route_path: '', display_order: 1, is_active: true }] }];
-    const stocks = [{ id: 1, stock_code: '005930', stock_name: '삼성전자', market: 'KOSPI', is_active: true }];
-    const result = buildSeoFiles(template, tree, stocks, '2026-12-06');
-    expect(result.usedFallbackMenu).toBe(false);
-    const sox = result.files.find((f) => f.path === 'market/sox.html')!.content;
-    expect(sox).toContain('<title>필라델피아 반도체 지수 차트 · Indicator Tracker</title>');
-    const samsung = result.files.find((f) => f.path === 'stock/005930.html')!.content;
-    expect(samsung).toContain('삼성전자(005930) 주가·수급');
+  it('잠금 화면: 색인 금지, 본문 글 없음, 지표 이름도 없음', () => {
+    const html = file('locked.html');
+    expect(html).toContain('<meta name="robots" content="noindex" />');
+    expect(html).toContain('<div id="root"></div>');
+    expect(html).toContain(`<title>${LOCKED_META.title}</title>`);
+    expect(html.includes('주식 기도원')).toBe(false);
+  });
+  it('공개 화면은 색인을 막지 않음', () => {
+    expect(file('index.html').includes('noindex')).toBe(false);
+    expect(file('privacy.html').includes('noindex')).toBe(false);
+  });
+  it('광고 태그 없음', () => {
+    const config = fs.readFileSync(new URL('../vite.config.ts', import.meta.url), 'utf8');
+    expect(/adsense|ads\.txt/i.test(template + config)).toBe(false);
+  });
+});
+
+describe('vercel.json 주소 연결 (TODO 133)', () => {
+  const { rewrites } = JSON.parse(fs.readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')) as {
+    rewrites: { source: string; destination: string }[];
+  };
+  // Vercel 처럼 위에서부터 처음 맞는 규칙 하나
+  const destinationOf = (path: string) =>
+    rewrites.find(({ source }) => new RegExp(`^${source.replace('/:path*', '(?:/.*)?')}$`).test(path))?.destination;
+
+  it('지표 주소는 모두 잠금 HTML, 나머지는 첫 화면', () => {
+    const indicators = ORDERED_MENU_ITEMS.map((m) => buildRoutePath({ category: m.categoryCode, item: m.itemCode, symbol: m.symbol }));
+    for (const path of [...indicators, '/home', '/summary', '/custom/myIdx', '/_/NEWCAT/x1', '/us/other/NASDAQ:AAPL', '/', '/about', '/guide', '/nope']) {
+      const expected = siteScreenOf(path, '') === 'INDICATOR' ? LOCKED_PATH : '/';
+      expect(`${path} → ${destinationOf(path)}`).toBe(`${path} → ${expected}`);
+    }
+  });
+  it('API 는 백엔드로', () => {
+    expect(destinationOf('/api/v1/session')).toBe('https://api.rsindicatortracker.xyz/api/:path*');
   });
 });

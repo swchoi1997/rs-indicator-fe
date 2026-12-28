@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import { describe, it, expect } from './harness.ts';
 import { getIndicatorDoc } from '../src/content/indicatorDocs.ts';
-import { ABOUT_DOC, GUIDE_DOC } from '../src/content/sitePages.ts';
+import { TEMPLE_DOC } from '../src/content/templeDoc.ts';
 import { docToHtml, injectRootContent, staticBodyHtml } from '../src/content/docHtml.ts';
 import { ORDERED_MENU_ITEMS } from '../src/constants/menu.ts';
 import { buildSeoFiles } from '../src/seo/seoPages.ts';
@@ -33,7 +33,7 @@ describe('지표 설명 찾기 (TODO 061)', () => {
     expect(getIndicatorDoc('NOPE', 'X')).toBeNull();
   });
   it('투자 권유 문구 없이 안내 문구 포함', () => {
-    const text = JSON.stringify([getIndicatorDoc('MARKET', 'KOSPI'), ABOUT_DOC, GUIDE_DOC]);
+    const text = JSON.stringify([getIndicatorDoc('MARKET', 'KOSPI'), TEMPLE_DOC]);
     expect(text.includes('투자 권유가 아닙니다') || text.includes('권유하지 않습니다')).toBe(true);
   });
 });
@@ -51,25 +51,20 @@ describe('정적 HTML 변환 (TODO 061)', () => {
     expect(injectRootContent('<div id="app"></div>', 'x')).toBe('<div id="app"></div>');
   });
   it('공통 링크', () => {
-    expect(staticBodyHtml(ABOUT_DOC, [{ href: '/guide', label: '가이드' }])).toContain('<nav><a href="/guide">가이드</a></nav>');
+    expect(staticBodyHtml(TEMPLE_DOC, [{ href: '/privacy', label: '방침' }])).toContain('<nav><a href="/privacy">방침</a></nav>');
   });
 });
 
 describe('빌드 결과 본문 (TODO 061)', () => {
   const template = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const result = buildSeoFiles(template, null, null, '2026-12-06');
-  const file = (path: string) => result.files.find((f) => f.path === path)?.content ?? '';
+  const files = buildSeoFiles(template, '2026-12-06');
+  const file = (path: string) => files.find((f) => f.path === path)?.content ?? '';
 
-  it('지표 페이지·소개·가이드·홈 HTML 본문에 글이 있음', () => {
-    expect(file('market/kospi.html')).toContain('<h1>코스피(KOSPI) 지수는?</h1>');
-    expect(file('about.html')).toContain('<h1>사이트 소개</h1>');
-    expect(file('guide.html')).toContain('<dt>볼린저밴드</dt>');
-    expect(file('index.html')).toContain('<h1>Indicator Tracker(지표추적자)는?</h1>');
-    expect(file('about.html')).toContain('<p>Indicator Tracker(지표추적자)는 ');
+  it('첫 화면 HTML 본문에 기도원 글이 있음', () => {
+    expect(file('index.html')).toContain('<h1>&quot;주식 기도원&quot;은?</h1>');
+    expect(file('index.html')).toContain('<a href="/privacy">');
   });
-  it('개인정보 처리방침은 본문을 넣지 않음, sitemap 에 소개·가이드', () => {
+  it('개인정보 처리방침은 본문을 넣지 않음', () => {
     expect(file('privacy.html')).toContain('<div id="root"></div>');
-    expect(file('sitemap.xml')).toContain('/about</loc>');
-    expect(file('sitemap.xml')).toContain('/guide</loc>');
   });
 });
