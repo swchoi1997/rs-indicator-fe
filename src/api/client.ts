@@ -58,6 +58,7 @@ import type {
   VoteRanking,
   VoteResults,
   VoteToday,
+  SiteSession,
 } from './types';
 
 
@@ -68,6 +69,35 @@ const api = axios.create({
     'Content-Type': 'application/json',
   },
 });
+
+// ==========================================
+// 사이트 로그인 (TODO 133): 토큰은 HttpOnly 쿠키라 여기서 읽거나 보관하지 않는다
+// ==========================================
+export const getSiteSession = async (signal?: AbortSignal): Promise<SiteSession> => {
+  const { data } = await api.get<SiteSession>('/session', { signal });
+  return data;
+};
+
+export const siteLogin = async (password: string): Promise<SiteSession> => {
+  const { data } = await api.post<SiteSession>('/session/login', { password });
+  return data;
+};
+
+let siteUnauthorizedHandler: (() => void) | null = null;
+
+/** 지표 화면이 열려 있는 동안 로그인이 풀렸을 수 있으면 부름 (SiteGate). 관리자 API 는 관리자 화면이 따로 처리 */
+export const setSiteUnauthorizedHandler = (handler: (() => void) | null) => {
+  siteUnauthorizedHandler = handler;
+};
+
+api.interceptors.response.use(undefined, (err: unknown) => {
+  if (isUnauthorizedError(err) && !isLoginCheckExempt(err)) siteUnauthorizedHandler?.();
+  return Promise.reject(err);
+});
+
+// 관리자 API 와 로그인 자체의 401 은 사이트 로그인이 풀린 것이 아님
+const isLoginCheckExempt = (err: unknown): boolean =>
+  axios.isAxiosError(err) && /^\/(admin|session)(\/|$)/.test(err.config?.url ?? '');
 
 export const getIndexCandles = async (
   startDate: string,
@@ -230,13 +260,6 @@ export const getCustomIndicatorCandles = async (
         period_type: periodType,
       },
     }
-  );
-  return data;
-};
-
-export const getBatchRunRequest = async (requestId: string): Promise<BatchRunRequestStatus> => {
-  const { data } = await api.get<BatchRunRequestStatus>(
-    `/market/batch-run-requests/${encodeURIComponent(requestId)}`
   );
   return data;
 };
@@ -609,6 +632,15 @@ export const adminListRunRequests = async (limit = 30): Promise<AdminRunRequest[
     ...adminConfig(),
     params: { limit },
   });
+  return data;
+};
+
+/** 실행 요청 1건의 처리 상태·결과 (미리보기·재계산을 기다릴 때 반복 조회) */
+export const adminGetRunRequest = async (requestId: string): Promise<BatchRunRequestStatus> => {
+  const { data } = await api.get<BatchRunRequestStatus>(
+    `/admin/batch/run-requests/${encodeURIComponent(requestId)}`,
+    adminConfig()
+  );
   return data;
 };
 

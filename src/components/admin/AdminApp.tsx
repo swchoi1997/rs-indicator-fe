@@ -151,7 +151,7 @@ export default function AdminApp() {
         </div>
         <div className="flex items-center gap-1 shrink-0">
           <a
-            href="/"
+            href="/home"
             className="h-10 sm:h-9 px-3 flex items-center gap-1.5 rounded-pill text-sm text-muted hover:text-ink hover:bg-surface-soft"
           >
             <ArrowLeft className="w-4 h-4" />

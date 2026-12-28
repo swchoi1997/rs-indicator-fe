@@ -9,7 +9,7 @@ import {
   adminRecomputeCustomIndicator,
   adminUpdateCustomIndicator,
   getApiErrorMessage,
-  getBatchRunRequest,
+  adminGetRunRequest,
   isUnauthorizedError,
 } from '../../api/client';
 import type { CustomIndicatorDetail, CustomIndicatorMenuLink, CustomIndicatorPreview, ThemeMode } from '../../types';
@@ -199,7 +199,7 @@ export const CustomIndicatorEditor: React.FC<CustomIndicatorEditorProps> = ({
       while (mountedRef.current) {
         await wait(POLL_INTERVAL_MS);
         if (!mountedRef.current) return;
-        const req = await getBatchRunRequest(accepted.request_id);
+        const req = await adminGetRunRequest(accepted.request_id);
         if (req.status === 'SUCCESS' || req.status === 'FAILED') {
           const refreshed = await adminGetCustomIndicator(detail.code);
           if (!mountedRef.current) return;

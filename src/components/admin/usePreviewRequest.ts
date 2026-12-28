@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { adminPreviewTarget, getApiErrorMessage, getBatchRunRequest, isUnauthorizedError } from '../../api/client';
+import { adminPreviewTarget, getApiErrorMessage, adminGetRunRequest, isUnauthorizedError } from '../../api/client';
 import type { AdminRunAccepted, TargetPreviewResult } from '../../types';
 
 const POLL_MS = 1500;
@@ -49,7 +49,7 @@ export function useWorkerRequest<T>(onUnauthorized: () => void, slowMs: number =
         while (live()) {
           await wait(POLL_MS);
           if (!live()) return;
-          const req = await getBatchRunRequest(requestId);
+          const req = await adminGetRunRequest(requestId);
           if (!live()) return;
           if (req.status === 'SUCCESS') {
             setState({ state: 'done', key, result: req.result as T });

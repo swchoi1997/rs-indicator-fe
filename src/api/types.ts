@@ -842,3 +842,8 @@ export interface AdminLiveStats {
   wau: number;
   mau: number;
 }
+
+// 사이트 로그인 (TODO 133). 토큰은 쿠키로만 오고 본문에는 없음
+export interface SiteSession {
+  logged_in: boolean;
+}

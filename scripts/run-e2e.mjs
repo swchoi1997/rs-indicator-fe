@@ -61,6 +61,7 @@ import '../tests/temple-notice-board.test.ts';
 import '../tests/temple-fire-ice.test.ts';
 import '../tests/temple-festival.test.ts';
 import '../tests/section-tabs.test.ts';
+import '../tests/site-route.test.ts';
 
 const args = process.argv.slice(2);
 const jsonOutput = args.includes('--json');
