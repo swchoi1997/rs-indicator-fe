@@ -22,13 +22,16 @@ export interface SeoFile {
 /** 지표 주소가 받는 HTML 의 주소 (vercel.json rewrites 의 destination) */
 export const LOCKED_PATH = '/locked';
 
+// AdSense 사이트 확인 태그는 광고가 있는 공개 화면에만 (TODO 134)
+const withoutAdTag = (html: string) => html.replace(/\s*<meta name="google-adsense-account"[^>]*>/, '');
+
 /** template: 빌드된 index.html (head 는 이미 기도원 값) */
 export function buildSeoFiles(template: string, lastmod: string): SeoFile[] {
   const templeBody = staticBodyHtml(TEMPLE_DOC, [{ href: PRIVACY_PATH, label: '개인정보 처리방침' }]);
   return [
     { path: 'index.html', content: injectRootContent(template, templeBody) },
     { path: 'privacy.html', content: applyMetaToHtml(template, PRIVACY_META, PRIVACY_PATH) },
-    { path: 'locked.html', content: withNoindex(applyMetaToHtml(template, LOCKED_META, LOCKED_PATH)) },
+    { path: 'locked.html', content: withNoindex(applyMetaToHtml(withoutAdTag(template), LOCKED_META, LOCKED_PATH)) },
     { path: 'sitemap.xml', content: buildSitemap(['/', PRIVACY_PATH], lastmod) },
     { path: 'robots.txt', content: buildRobotsTxt() },
   ];

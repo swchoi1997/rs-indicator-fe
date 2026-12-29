@@ -44,7 +44,13 @@ describe('잠금 화면 코드 (TODO 133)', () => {
 
   it('공개 기도원 묶음은 지표 화면과 투표 창을 불러오지 않음', () => {
     const code = ['src/main.tsx', 'src/components/SiteRoot.tsx', 'src/components/TempleApp.tsx', 'src/components/notice/useNoticePopup.tsx'].map(read).join('\n');
-    expect(/^import .*(\/App['.]|PopupHost|VotePopups|Sidebar|components\/ads|indicatorDocs)/m.test(code)).toBe(false);
+    expect(/^import .*(\/App['.]|PopupHost|VotePopups|Sidebar|indicatorDocs)/m.test(code)).toBe(false);
+  });
+  it('광고는 공개 기도원에만 (TODO 134)', () => {
+    expect(read('src/components/TempleApp.tsx')).toContain('<AdSlot place="view" />');
+    for (const path of ['src/App.tsx', 'src/components/SiteRoot.tsx', 'src/components/private/SiteGate.tsx']) {
+      expect(`${path} ${/AdSlot|AdSideSlot/.test(read(path))}`).toBe(`${path} false`);
+    }
   });
   it('기도원이 부르는 API 는 백엔드 공개 목록 안에만 있음', () => {
     const PUBLIC_CALLS = [
